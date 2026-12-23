@@ -1,0 +1,341 @@
+# HAFALIN: Blueprint dan Instruksi Kerja
+
+Dokumen ini adalah acuan utama untuk AI di VS Code. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+
+> Keputusan tambahan yang sudah disetujui ada di **bagian 14**. Kalau ada yang bertentangan, bagian 14 yang berlaku.
+
+## 1. Ringkasan
+
+HAFALIN adalah aplikasi belajar kosakata. Pengguna kenalan dulu dengan sedikit kata lewat info lengkap, lalu diuji pakai kartu.
+
+Dua ciri khas yang tidak boleh hilang:
+1. Kolom "kata Indonesia yang mirip" sebagai jembatan keledai.
+2. Kata baru dianggap hafal kalau pengguna bisa mengetik jawabannya sendiri tanpa bantuan.
+
+- Nama: HAFALIN
+- Package ID: **com.lakaisha.hafalin** (final, lihat bagian 14)
+- Target versi 1: APK Android. Kode harus tetap siap untuk iOS.
+- Data: tersimpan di HP, tanpa login, bisa dipakai offline.
+- Tampilan: biru putih, modern, ringan, dengan sentuhan kaca dan pilihan tema gelap. Detail di bagian 13.
+- Bahasa aplikasi: Indonesia yang natural.
+
+## 2. Teknis
+
+- Flutter stable, Dart null safety.
+- Riverpod untuk state, go_router untuk navigasi, Drift untuk database lokal.
+- Package untuk pilih file, baca Excel/CSV, suara (text-to-speech), dan berbagi file: pilih yang masih aktif dirawat dan cocok dengan versi Flutter yang terpasang.
+- Struktur folder per fitur. Pisahkan UI, logika, dan data.
+- Aturan penilaian jawaban dan perubahan status ditulis sebagai kode terpisah dari UI, supaya bisa dites.
+
+## 3. Struktur data
+
+**Pembelajaran:** id, nama, bahasa, tanggal dibuat, terakhir dibuka (bagian 14).
+
+**Kata:** id, id pembelajaran, urutan di file, bahasa Indonesia, bahasa asing, cara baca, contoh kalimat, kata Indonesia yang mirip, status (belum/sudah hafal), level ulasan (0-5), tanggal hafal, terakhir diulas, jadwal ulas berikutnya. (Jumlah salah tidak disimpan di sini, dihitung dari Riwayat Jawaban. Lihat bagian 14.)
+
+**Sesi:** id, id pembelajaran (kosong kalau gabungan), jenis (hafalin/ulas ulang/belajar hari ini/latihan), mode, arah tebakan, daftar kata, posisi terakhir, hasil per kata, waktu mulai dan selesai, durasi aktif (bagian 14), status selesai.
+
+**Riwayat jawaban:** id, id kata, id sesi, waktu, mode, arah tebakan, percobaan pertama (ya/tidak), hasil (benar/hampir/salah/nyerah), pakai Bantuan (ya/tidak). Dicatat sejak tahap Hafalin karena dipakai Statistik dan Kata Bandel.
+
+**Riwayat status:** id kata, waktu, naik atau turun.
+
+**Rekor Kilat** dan **Pengaturan**: lihat bagian 14.
+
+Menghapus pembelajaran ikut menghapus kata, sesi, dan riwayatnya, dan harus lewat konfirmasi.
+
+## 4. File masukan
+
+Format .xlsx atau .csv. Baris pertama adalah judul kolom.
+
+| Kolom | Wajib |
+|---|---|
+| Bahasa Indonesia | Ya |
+| Bahasa Asing | Ya |
+| Cara Baca | Tidak |
+| Contoh Kalimat | Tidak |
+| Bahasa Indonesia yang Mirip | Tidak |
+
+Aturan impor:
+- Tampilkan pratinjau sebelum disimpan: jumlah kata yang siap masuk, dan baris bermasalah beserta alasannya.
+- Baris tanpa kolom wajib dilewati, bukan menggagalkan seluruh file.
+- Baris dengan pasangan Indonesia dan asing yang sama persis dianggap duplikat dan dilewati.
+- Beberapa jawaban yang sama-sama benar ditulis dengan pemisah titik koma, contoh: `das Auto; der Wagen`.
+- File bisa ditambahkan ke pembelajaran yang sudah ada. Kata lama dan progresnya tidak boleh hilang.
+- Sediakan tombol untuk mengunduh contoh template.
+
+## 5. Halaman
+
+Navigasi bawah berisi tiga menu: **Beranda, Statistik, Pengaturan**. Navigasi ini disembunyikan selama sesi belajar.
+
+### A. Beranda
+- **Tombol Belajar Hari Ini** di paling atas, dengan keterangan jumlahnya, misalnya "8 ulasan, 5 kata baru". Aturannya di bagian 7.
+- Daftar pembelajaran: nama, bahasa, jumlah kata, progres hafalan, dan jumlah kata yang waktunya diulas.
+- Tombol Tambah Pembelajaran: nama, bahasa, unggah file atau mulai kosong.
+- Ubah nama, bagikan, dan hapus pembelajaran.
+- Bagikan membuat file .xlsx 5 kolom lewat menu berbagi HP. Progres pribadi tidak ikut. Penerima membukanya lewat Tambah Pembelajaran.
+
+### B. Menu Pembelajaran
+- Jumlah Sudah Hafal dan Belum Hafal. Bisa dibuka jadi dua tab.
+- **Hafalin:** alur belajar utama.
+- **Ulas Ulang:** tampilkan jumlah kata yang waktunya diulas.
+- **Latihan:** membuka halaman F.
+- **Kelola Kata:** cari, tambah, ubah, hapus.
+- Kalau ada sesi yang belum selesai, tampilkan tombol Lanjutkan Sesi.
+
+### C. Hafalin
+1. **Pilih jumlah kata:** 5, 10, 15, atau isi sendiri. Kata diambil dari Belum Hafal, acak atau urut file. Kalau sisa kata lebih sedikit, pakai semua yang ada.
+2. **Layar Hafalan:** info lengkap hanya untuk kata yang dipilih. Layar lebar memakai tabel 5 kolom, layar HP memakai kotak ke bawah. Ikon mata untuk menyembunyikan bahasa asing atau bahasa Indonesia. Kolom kosong tidak ditampilkan di kotak HP.
+3. **Layar Kartu:** hanya kata dari kelompok tadi, dan urutannya selalu diacak supaya tidak hafal urutan. Mode awal Ketik Jawaban, arah Indonesia ke Bahasa Asing.
+
+### D. Sudah Hafal dan Ulas Ulang
+- Daftar kata hafal, terakhir diulas, dan jadwal ulas berikutnya.
+- Ulas Ulang: pilih jumlah (5, 10, semua) dan urutan (waktunya diulas, paling lama belum diulas, atau acak).
+- Tombol Kembalikan ke Belum Hafal per kata.
+
+### E. Layar Akhir Sesi
+- Jumlah hafal/bertahan, salah/keluar, dan daftar katanya.
+- Tombol Ulangi yang Salah dan Lanjut Kelompok Berikutnya.
+
+### F. Latihan
+
+| Latihan | Isi |
+|---|---|
+| **Kilat 60 Detik** | 4 Pilihan sebanyak mungkin dalam 60 detik. Tampilkan skor dan rekor pribadi per pembelajaran |
+| **der / die / das** | Muncul kata benda tanpa artikel, pilih artikelnya. Hanya untuk bahasa Jerman |
+| **Dengar dan Ketik** | Suara diputar, ketik kata asingnya. Ada tombol putar ulang dan putar pelan |
+| **Kata Bandel** | Kata yang sering salah, dengan mode Ketik |
+| **Latihan Bebas** | Atur sendiri mode, arah, sumber, dan jumlah kata |
+
+- Selain Kilat, pilih 10, 20, atau semua kata. Pilihan terakhir diingat, jadi latihan bisa dimulai dengan satu ketukan.
+- Setelah selesai, tampilkan hasil dan daftar kata yang salah. Di Kilat, jawaban yang benar terlihat sebentar setiap kali salah.
+- Latihan yang belum bisa dipakai tetap terlihat, dengan alasannya. Contoh: "Butuh minimal 5 kata benda dengan artikel" atau "Suara bahasa Jerman belum ada di HP ini".
+- Artikel dikenali dari jawaban pertama yang diawali der, die, atau das.
+
+### G. Statistik
+
+Bisa dilihat untuk semua pembelajaran atau satu saja, dalam rentang 7 hari, 30 hari, atau semua. Urutan dari atas:
+
+1. **Hari ini:** kartu dijawab, kata baru hafal, dan waktu belajar.
+2. **Hari berturut-turut:** jumlah sekarang, rekor, dan kalender bulan ini. Satu hari dihitung kalau minimal 5 kartu dijawab, memakai tanggal di HP. Hari ini yang belum terisi tidak memutus hitungan sebelum harinya lewat.
+3. **Perkembangan hafalan:** grafik garis jumlah kata berstatus Sudah Hafal dari waktu ke waktu.
+4. **Daya ingat:** persentase kata yang lulus Ulas Ulang. Ini angka terpenting, jadi beri penjelasan satu kalimat.
+5. **Ketepatan per latihan:** persentase benar pada percobaan pertama untuk tiap mode.
+6. **Ulasan 7 hari ke depan:** grafik batang jumlah kata per hari. Yang terlewat masuk ke hari ini.
+7. **Sebaran level:** jumlah kata di Belum Hafal dan level 1-5.
+8. **Kata tersulit:** 10 kata teratas, dengan tombol Latih Sekarang.
+
+Aturan statistik:
+- Semua angka dihitung dari riwayat asli. Jangan memakai data palsu.
+- Kalau data belum cukup, tulis apa yang dibutuhkan, misalnya "Selesaikan 10 ulasan untuk melihat daya ingat".
+- Waktu belajar berhenti dihitung kalau tidak ada aktivitas selama 60 detik atau aplikasi ditutup.
+- Menyentuh grafik menampilkan tanggal dan angka pastinya.
+
+### H. Pengaturan
+- Tema: terang, gelap, ikut HP.
+- Jumlah kata baru per hari dan batas ulasan per sesi.
+- Pengingat harian: nyala/mati dan jam.
+- Wajib artikel der/die/das: ya/tidak.
+- Cadangkan dan pulihkan data.
+
+## 6. Mode kartu
+
+Pengaturan sebelum main: arah tebakan, jumlah, urutan, serta tampilkan atau sembunyikan Cara Baca dan Contoh Kalimat.
+- Di Latihan Bebas, pengguna juga memilih sumber kata: Belum Hafal, Sudah Hafal, atau semua.
+- Untuk arah Indonesia ke Bahasa Asing, Cara Baca dan Contoh Kalimat bisa membocorkan jawaban. Kalau dinyalakan di mode Ketik, anggap sebagai Bantuan.
+
+| Mode | Cara main | Pengaruh ke status |
+|---|---|---|
+| Ketik Jawaban | Ketik jawaban. Ada tombol Bantuan dan Nyerah | Bisa mengubah status, lihat bagian 7 |
+| 4 Pilihan | 1 benar, 3 pengecoh dari pembelajaran yang sama | Tidak ada |
+| Kartu Bolak-Balik | Tebak, balik, lalu pilih Lupa atau Lanjut | Tidak ada |
+| Dengar dan Ketik | Dengar suara, ketik kata asingnya | Tidak ada |
+| der / die / das | Pilih artikel kata benda | Tidak ada |
+
+- **Buat kata mirip dari kartu:** setelah jawaban salah, tampilkan tombol "Buat kata mirip", atau "Ubah kata mirip" kalau sudah ada isinya. Pengguna mengetik di panel bawah tanpa keluar dari sesi, dan hasilnya langsung tersimpan ke kata itu.
+- Bantuan bertahap: tekan pertama memunculkan kata Indonesia yang mirip, tekan kedua huruf pertama. Kalau kolom mirip kosong, langsung huruf pertama.
+- 4 Pilihan butuh minimal 4 jawaban berbeda. Kalau kurang, nonaktifkan mode dan jelaskan alasannya. Pengecoh tidak boleh ikut benar.
+- Kata yang salah atau Lupa diulang di akhir sesi, kecuali di Kilat 60 Detik.
+
+## 7. Aturan status hafal
+
+**Awal:** semua kata baru berstatus Belum Hafal.
+
+**Naik ke Sudah Hafal** kalau semua ini terpenuhi:
+- Mode Ketik, arah Indonesia ke Bahasa Asing.
+- Benar pada percobaan pertama di sesi itu.
+- Tanpa Bantuan.
+
+Pengulangan di akhir sesi hanya latihan dan tidak menaikkan status, karena jawabannya baru saja ditampilkan. Kata itu bisa naik di sesi berikutnya.
+
+**Jadwal ulas.** Kata yang baru hafal dijadwalkan diulas 1 hari kemudian (level 1). Setiap lulus Ulas Ulang yang memang sudah waktunya, jaraknya naik:
+
+| Level | Jarak ulas berikutnya |
+|---|---|
+| 1 | 1 hari |
+| 2 | 3 hari |
+| 3 | 7 hari |
+| 4 | 14 hari |
+| 5 | 30 hari |
+
+Kata level 5 yang lulus tetap diulas tiap 30 hari. Mengulas sebelum waktunya boleh dan memperbarui tanggal terakhir diulas, tapi level dan jadwal tidak berubah.
+
+**Hasil Ulas Ulang** (selalu Ketik, Indonesia ke Bahasa Asing):
+- Benar tanpa Bantuan: tetap Sudah Hafal.
+- Salah, pakai Bantuan, atau Nyerah: kembali ke Belum Hafal, level jadi 0, dan info lengkap ditampilkan.
+
+**Latihan:** Latihan Bebas dan Kata Bandel boleh menaikkan status sesuai syarat di atas. Latihan lain tidak mengubah status. Semua latihan tidak pernah menurunkan status. Hanya Ulas Ulang, termasuk bagian ulasan di Belajar Hari Ini, dan tombol manual yang bisa menurunkan.
+
+**Belajar Hari Ini:**
+1. Mulai dari kata yang waktunya diulas dari semua pembelajaran, dikelompokkan per pembelajaran supaya bahasanya tidak tercampur. Yang paling lama terlewat didahulukan. Awalnya maksimal 20 kata per sesi. Aturannya sama dengan Ulas Ulang.
+2. Lanjut ke kata baru dari pembelajaran yang terakhir dibuka. Awalnya 5 kata per hari, lewat Layar Hafalan lalu Ketik. Aturannya sama dengan Hafalin.
+3. Kalau ulasan yang menumpuk lebih dari 30, kata baru dilewati dulu dan pengguna diberi tahu alasannya. Pengguna tetap boleh menambah sendiri.
+4. Kalau semua sudah selesai, tampilkan "Selesai untuk hari ini" dan pilihan untuk latihan.
+
+**Kata Bandel:** kata yang salah minimal 3 kali dari 10 jawaban percobaan pertama terakhir. Kata keluar sendiri dari daftar kalau sudah tidak memenuhi syarat itu.
+
+## 8. Penilaian jawaban ketik
+
+Periksa dengan urutan ini:
+1. Abaikan huruf besar/kecil, spasi berlebih, dan tanda baca di akhir.
+2. Cocok dengan salah satu jawaban yang dipisah titik koma: **benar**.
+3. Untuk bahasa Jerman, `ae`, `oe`, `ue`, `ss` diterima sebagai `ä`, `ö`, `ü`, `ß`. Bentuk yang tepat tetap ditampilkan.
+4. Jawaban adalah kata lain di pembelajaran yang sama dengan arti Indonesia yang sama: **tidak dihitung salah**. Tampilkan "Itu juga benar, tapi yang dicari kata lain", lalu coba lagi.
+5. Kata bendanya benar tapi artikel der/die/das salah atau tidak ditulis: **salah**, dengan pesan khusus soal artikel. Sediakan pengaturan untuk tidak mewajibkan artikel.
+6. Hanya beda 1 huruf dan jawabannya minimal 5 huruf: tampilkan "Hampir, cek ejaannya" dan beri 1 kesempatan. Kalau lalu benar, status kata tidak berubah: tidak naik, tidak turun. Di Ulas Ulang, jadwalnya menjadi besok.
+7. Selain itu: **salah**. Tampilkan jawaban dan info lengkap.
+
+## 9. Kenyamanan
+
+- Tombol huruf khusus di bawah kotak ketik, sesuai bahasa. Jerman: ä, ö, ü, ß.
+- Ikon speaker untuk kata dan contoh kalimat. Di arah Indonesia ke Bahasa Asing, speaker baru muncul setelah menjawab. Kalau suara bahasa itu tidak ada di HP, beri tahu pengguna.
+- Sesi tersimpan otomatis setiap selesai satu kartu, jadi aman kalau aplikasi tertutup.
+- Pengingat harian lewat notifikasi lokal, tanpa internet. Tawarkan setelah sesi pertama selesai, jangan saat aplikasi baru dibuka. Isinya jumlah nyata, misalnya "8 kata waktunya diulas", dan tidak dikirim kalau tidak ada ulasan. Jadwalkan 7 hari ke depan dari perkiraan ulasan, lalu perbarui setiap sesi selesai. Kalau izin ditolak, aplikasi tetap berjalan normal.
+- Cadangkan semua data, termasuk riwayat dan pengaturan, ke satu file dan pulihkan dari file itu. Beri peringatan sebelum menimpa data.
+- Setiap halaman punya tampilan memuat, kosong, dan error yang jelas.
+
+## 10. Batas versi
+
+**Versi 1:** semua di atas.
+
+**Nanti saja:** versi laptop dengan tombol pintas, sinkronisasi antar perangkat, dan rilis iOS.
+
+**Tidak dibuat:** login, peringkat, chat AI, koin, dan hadiah.
+
+## 11. Tahapan kerja
+
+1. **Persiapan:** jalankan `flutter doctor`, cek folder, buat proyek, navigasi, serta tema terang dan gelap sesuai bagian 13. Buat dulu satu contoh Beranda dan satu contoh Layar Kartu dengan data contoh, lalu tunggu persetujuan saya soal desainnya.
+2. **Data:** database, Beranda, tambah/ubah/hapus pembelajaran, Kelola Kata.
+3. **Impor:** template, unggah file, pratinjau.
+4. **Aturan inti:** penilaian jawaban dan status hafal, lengkap dengan tes otomatis untuk setiap aturan di bagian 7 dan 8.
+5. **Hafalin:** pilih jumlah, Layar Hafalan, mode Ketik, huruf khusus, buat kata mirip dari kartu, akhir sesi, simpan dan lanjutkan sesi, serta pencatatan riwayat.
+6. **Ulas Ulang dan Belajar Hari Ini:** jadwal, daftar Sudah Hafal, dan alur gabungan, lengkap dengan tes otomatis.
+7. **Cadangan dan APK percobaan:** cadangkan dan pulihkan data, buat keystore, atur signing release, lalu buat APK. Saya pakai 3-5 hari dan memberi masukan. Pakai keystore yang sama untuk semua APK berikutnya supaya pembaruan tidak menghapus data. Perubahan database setelah ini wajib memakai migrasi.
+8. **Latihan:** 4 Pilihan, Kartu Bolak-Balik, suara, dan semua latihan di halaman F.
+9. **Statistik:** semua isi halaman G. Tes otomatis untuk hari berturut-turut, daya ingat, dan pergantian hari.
+10. **Pelengkap:** pengingat harian dan bagikan pembelajaran.
+11. **APK akhir:** ikon, splash screen, nomor versi, tes menyeluruh, lalu `flutter build apk --release`.
+
+## 12. Aturan untuk AI
+
+1. Mulai dengan membaca dokumen ini, lalu sampaikan rencana dan pertanyaan. TUNGGU persetujuan saya sebelum menulis kode.
+2. Kerjakan satu tahap setiap kali. Jangan membuat tombol atau fitur palsu.
+3. Setelah tiap tahap, jalankan `flutter analyze` dan `flutter test`, perbaiki errornya, lalu jelaskan cara mengetesnya di HP. Tunggu saya bilang "lanjut".
+4. Jangan menghapus file, mengganti teknologi, atau mengubah aturan di dokumen ini tanpa izin.
+5. DILARANG melakukan `git push`. Push hanya saya lakukan sendiri.
+6. Password keystore saya isi sendiri. Masukkan keystore dan `key.properties` ke `.gitignore`, dan ingatkan saya mem-backup keystore.
+7. Di akhir, sebutkan lokasi APK dan beri checklist tes di HP asli.
+
+## 13. Desain
+
+**Kesan:** bersih, tenang, ringan. Kata yang dipelajari selalu jadi hal paling menonjol di layar.
+
+### Warna
+
+| Peran | Terang | Gelap |
+|---|---|---|
+| Latar | `#F3F7FD` | `#0C1524` |
+| Permukaan | `#FFFFFF` | `#16243A` |
+| Teks utama | `#10203A` | `#E8EFFA` |
+| Teks kedua | `#52637D` | `#9DB0CC` |
+| Biru utama | `#1F5FD6` | `#7FB0FF` |
+| Teks di tombol biru | `#FFFFFF` | `#0A1A33` |
+| Benar / hafal | `#177A4B` | `#5FD39A` |
+| Salah / keluar | `#C23434` | `#FF8F8F` |
+| Bantuan / hampir | `#8F5600` | `#F2BE5C` |
+
+- Biru dipakai untuk aksi utama dan progres saja. Hijau, merah, dan kuning hanya untuk arti di atas, bukan hiasan.
+- Benar dan salah selalu disertai ikon atau teks, tidak hanya warna.
+- Tema awal mengikuti HP. Pilihan pengguna disimpan.
+- Semua warna diambil dari satu file tema. Jangan menulis kode warna langsung di halaman.
+
+### Efek kaca
+- Pakai hanya di elemen yang melayang di atas konten: bar atas saat digulir, navigasi dan bar tombol bawah, serta bottom sheet.
+- Blur sekitar 16, permukaan 75-85% tidak tembus, garis tepi tipis 1 px.
+- Kartu soal, daftar kata, dan kotak ketik memakai permukaan solid supaya mudah dibaca dan tetap lancar.
+- Jangan memakai blur di item daftar yang digulir. Kalau animasi patah-patah di HP asli, ganti blur dengan permukaan solid.
+
+### Huruf dan bentuk
+- Font Plus Jakarta Sans, disimpan di aset aplikasi supaya jalan offline. Pastikan ä, ö, ü, ß tampil benar.
+- Kata di kartu 32-36, judul halaman 24, isi 16, keterangan 13-14. Tata letak tidak boleh rusak saat ukuran huruf HP diperbesar.
+- Jarak memakai kelipatan 4. Sudut 20 untuk kartu soal, 12 untuk tombol dan kotak ketik.
+- Area sentuh minimal 48 x 48.
+- Satu set ikon garis yang konsisten.
+
+### Gerak
+- Pindah halaman dan muncul elemen 180-250 ms, balik kartu sekitar 350 ms, tanpa efek memantul berlebihan.
+- Salah: getar halus singkat. Benar: perubahan warna lembut dan angka progres naik.
+- Hormati pengaturan kurangi animasi di HP.
+
+### Tata letak
+- Beranda: Belajar Hari Ini jadi satu-satunya tombol biru penuh. Daftar pembelajaran langsung terlihat di bawahnya, dengan nama, progres, dan jumlah kata yang waktunya diulas. Tanpa banner sambutan besar.
+- Statistik: satu kolom dengan jarak lega, bukan tumpukan kotak angka. Grafik memakai biru utama, garis bantu tipis, dan label yang terbaca di kedua tema. Hijau dan merah hanya untuk benar dan salah.
+- Latihan: daftar sederhana dengan ikon, nama, dan satu kalimat penjelasan.
+- Menu Pembelajaran: Hafalin jadi satu-satunya tombol biru penuh. Menu lain lebih tenang.
+- Layar Kartu: fokus ke soal. Hanya ada progres, kartu, kotak ketik, huruf khusus, dan tombol. Kotak ketik dan tombol tetap terlihat saat keyboard terbuka.
+
+### Yang harus dihindari
+- Gradasi ungu-biru, bola cahaya blur di latar, dan efek neon.
+- Emoji sebagai ikon.
+- Semua hal dimasukkan ke kotak berbayang dengan bentuk dan ukuran yang sama.
+- Kotak statistik atau label yang tidak membantu belajar.
+- Kalimat kosong seperti "Tingkatkan potensimu". Tulis langsung, misalnya "12 kata waktunya diulas".
+
+## 14. Keputusan yang sudah disetujui
+
+Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan bagian sebelumnya.
+
+### Lingkungan dan repo
+- **Flutter** dipasang di `C:\dev\flutter`, kanal stable. Cek dulu dengan `flutter doctor`.
+- **Package ID final:** `com.lakaisha.hafalin`.
+- **Git:** repo lokal, commit per tahap. Tidak ada remote dan tidak ada push. Keystore, `key.properties`, dan file rahasia lain sudah masuk `.gitignore` sebelum commit pertama.
+- **Perangkat uji:** HP Android asli lewat USB.
+
+### Bahasa pembelajaran
+- Pilihan tetap: Jerman, Inggris, Jepang, Korea, Arab, Mandarin, Prancis, Spanyol, Belanda, dan **Lainnya**.
+- Tiap bahasa membawa kode suara TTS, daftar huruf khusus, dan arah teks. Aturan der/die/das dan `ae/oe/ue/ss` hanya untuk Jerman.
+- Untuk **Lainnya**, pengguna boleh mengisi huruf khusus sendiri, disimpan per pembelajaran.
+- **Bahasa Arab tampil dari kanan ke kiri**: kata di kartu, kotak ketik, Layar Hafalan, dan daftar kata.
+
+### Tambahan struktur data
+- Pembelajaran: `terakhir dibuka`, dipakai Belajar Hari Ini. Juga huruf khusus kustom untuk bahasa Lainnya.
+- Sesi: `durasi aktif`, dipakai untuk waktu belajar dengan jeda maksimal 60 detik.
+- Tabel **Rekor Kilat** per pembelajaran.
+- **Pengaturan** disimpan di database supaya ikut tercadangkan.
+- **Kolom "jumlah salah" dihapus dari tabel Kata.** Jumlah salah selalu dihitung dari Riwayat Jawaban supaya angkanya tidak bisa berbeda.
+
+### Aturan status dan penilaian
+- **Level dan jadwal:** baru hafal = level 1, diulas 1 hari lagi. Lulus ulasan yang sudah waktunya di level N = level N+1 dengan jarak sesuai tabel (3, 7, 14, 30 hari). Level 5 tetap 30 hari. Ulasan sebelum waktunya hanya memperbarui `terakhir diulas`, level dan jadwal tidak berubah.
+- **"Hampir" lalu benar di Ulas Ulang:** level tetap, jadwal ulas jadi besok.
+- **"Itu juga benar, tapi yang dicari kata lain":** percobaan berikutnya masih dihitung sebagai percobaan pertama, **selama belum memakai Bantuan**.
+- **Wajib artikel der/die/das:** default **ya**.
+
+### Kata Bandel dan statistik
+- Yang dihitung salah untuk Kata Bandel: hasil **salah** dan **nyerah**. Hasil **hampir** tidak dihitung.
+- **Kartu Bolak-Balik** tidak dihitung untuk Kata Bandel dan Ketepatan per latihan, karena pengguna menilai sendiri. Tetap dihitung untuk jumlah kartu dijawab dan waktu belajar.
+
+### Cadangan
+- Satu file `.json` dengan **nomor versi format**.
+- Isi file diperiksa dulu (versi, struktur, kelengkapan) sebelum menimpa data yang ada. Kalau tidak valid, data lama tidak disentuh.
+
+### Font
+- Plus Jakarta Sans diunduh sekali dari Google Fonts, disimpan di `assets/fonts/`, bersama file lisensi OFL-nya.

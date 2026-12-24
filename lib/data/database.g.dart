@@ -512,6 +512,16 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _memorizedMeta = const VerificationMeta(
     'memorized',
   );
@@ -581,6 +591,7 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     reading,
     example,
     mnemonic,
+    note,
     memorized,
     level,
     memorizedAt,
@@ -650,6 +661,12 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
       context.handle(
         _mnemonicMeta,
         mnemonic.isAcceptableOrUnknown(data['mnemonic']!, _mnemonicMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
     if (data.containsKey('memorized')) {
@@ -732,6 +749,10 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
         DriftSqlType.string,
         data['${effectivePrefix}mnemonic'],
       )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
       memorized: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}memorized'],
@@ -770,6 +791,9 @@ class Word extends DataClass implements Insertable<Word> {
   final String reading;
   final String example;
   final String mnemonic;
+
+  /// Penjelasan singkat (sejak skema 2).
+  final String note;
   final bool memorized;
   final int level;
   final DateTime? memorizedAt;
@@ -784,6 +808,7 @@ class Word extends DataClass implements Insertable<Word> {
     required this.reading,
     required this.example,
     required this.mnemonic,
+    required this.note,
     required this.memorized,
     required this.level,
     this.memorizedAt,
@@ -801,6 +826,7 @@ class Word extends DataClass implements Insertable<Word> {
     map['reading'] = Variable<String>(reading);
     map['example'] = Variable<String>(example);
     map['mnemonic'] = Variable<String>(mnemonic);
+    map['note'] = Variable<String>(note);
     map['memorized'] = Variable<bool>(memorized);
     map['level'] = Variable<int>(level);
     if (!nullToAbsent || memorizedAt != null) {
@@ -825,6 +851,7 @@ class Word extends DataClass implements Insertable<Word> {
       reading: Value(reading),
       example: Value(example),
       mnemonic: Value(mnemonic),
+      note: Value(note),
       memorized: Value(memorized),
       level: Value(level),
       memorizedAt: memorizedAt == null && nullToAbsent
@@ -853,6 +880,7 @@ class Word extends DataClass implements Insertable<Word> {
       reading: serializer.fromJson<String>(json['reading']),
       example: serializer.fromJson<String>(json['example']),
       mnemonic: serializer.fromJson<String>(json['mnemonic']),
+      note: serializer.fromJson<String>(json['note']),
       memorized: serializer.fromJson<bool>(json['memorized']),
       level: serializer.fromJson<int>(json['level']),
       memorizedAt: serializer.fromJson<DateTime?>(json['memorizedAt']),
@@ -872,6 +900,7 @@ class Word extends DataClass implements Insertable<Word> {
       'reading': serializer.toJson<String>(reading),
       'example': serializer.toJson<String>(example),
       'mnemonic': serializer.toJson<String>(mnemonic),
+      'note': serializer.toJson<String>(note),
       'memorized': serializer.toJson<bool>(memorized),
       'level': serializer.toJson<int>(level),
       'memorizedAt': serializer.toJson<DateTime?>(memorizedAt),
@@ -889,6 +918,7 @@ class Word extends DataClass implements Insertable<Word> {
     String? reading,
     String? example,
     String? mnemonic,
+    String? note,
     bool? memorized,
     int? level,
     Value<DateTime?> memorizedAt = const Value.absent(),
@@ -903,6 +933,7 @@ class Word extends DataClass implements Insertable<Word> {
     reading: reading ?? this.reading,
     example: example ?? this.example,
     mnemonic: mnemonic ?? this.mnemonic,
+    note: note ?? this.note,
     memorized: memorized ?? this.memorized,
     level: level ?? this.level,
     memorizedAt: memorizedAt.present ? memorizedAt.value : this.memorizedAt,
@@ -923,6 +954,7 @@ class Word extends DataClass implements Insertable<Word> {
       reading: data.reading.present ? data.reading.value : this.reading,
       example: data.example.present ? data.example.value : this.example,
       mnemonic: data.mnemonic.present ? data.mnemonic.value : this.mnemonic,
+      note: data.note.present ? data.note.value : this.note,
       memorized: data.memorized.present ? data.memorized.value : this.memorized,
       level: data.level.present ? data.level.value : this.level,
       memorizedAt: data.memorizedAt.present
@@ -948,6 +980,7 @@ class Word extends DataClass implements Insertable<Word> {
           ..write('reading: $reading, ')
           ..write('example: $example, ')
           ..write('mnemonic: $mnemonic, ')
+          ..write('note: $note, ')
           ..write('memorized: $memorized, ')
           ..write('level: $level, ')
           ..write('memorizedAt: $memorizedAt, ')
@@ -967,6 +1000,7 @@ class Word extends DataClass implements Insertable<Word> {
     reading,
     example,
     mnemonic,
+    note,
     memorized,
     level,
     memorizedAt,
@@ -985,6 +1019,7 @@ class Word extends DataClass implements Insertable<Word> {
           other.reading == this.reading &&
           other.example == this.example &&
           other.mnemonic == this.mnemonic &&
+          other.note == this.note &&
           other.memorized == this.memorized &&
           other.level == this.level &&
           other.memorizedAt == this.memorizedAt &&
@@ -1001,6 +1036,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
   final Value<String> reading;
   final Value<String> example;
   final Value<String> mnemonic;
+  final Value<String> note;
   final Value<bool> memorized;
   final Value<int> level;
   final Value<DateTime?> memorizedAt;
@@ -1015,6 +1051,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.reading = const Value.absent(),
     this.example = const Value.absent(),
     this.mnemonic = const Value.absent(),
+    this.note = const Value.absent(),
     this.memorized = const Value.absent(),
     this.level = const Value.absent(),
     this.memorizedAt = const Value.absent(),
@@ -1030,6 +1067,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.reading = const Value.absent(),
     this.example = const Value.absent(),
     this.mnemonic = const Value.absent(),
+    this.note = const Value.absent(),
     this.memorized = const Value.absent(),
     this.level = const Value.absent(),
     this.memorizedAt = const Value.absent(),
@@ -1048,6 +1086,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Expression<String>? reading,
     Expression<String>? example,
     Expression<String>? mnemonic,
+    Expression<String>? note,
     Expression<bool>? memorized,
     Expression<int>? level,
     Expression<DateTime>? memorizedAt,
@@ -1063,6 +1102,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
       if (reading != null) 'reading': reading,
       if (example != null) 'example': example,
       if (mnemonic != null) 'mnemonic': mnemonic,
+      if (note != null) 'note': note,
       if (memorized != null) 'memorized': memorized,
       if (level != null) 'level': level,
       if (memorizedAt != null) 'memorized_at': memorizedAt,
@@ -1080,6 +1120,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Value<String>? reading,
     Value<String>? example,
     Value<String>? mnemonic,
+    Value<String>? note,
     Value<bool>? memorized,
     Value<int>? level,
     Value<DateTime?>? memorizedAt,
@@ -1095,6 +1136,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
       reading: reading ?? this.reading,
       example: example ?? this.example,
       mnemonic: mnemonic ?? this.mnemonic,
+      note: note ?? this.note,
       memorized: memorized ?? this.memorized,
       level: level ?? this.level,
       memorizedAt: memorizedAt ?? this.memorizedAt,
@@ -1130,6 +1172,9 @@ class WordsCompanion extends UpdateCompanion<Word> {
     if (mnemonic.present) {
       map['mnemonic'] = Variable<String>(mnemonic.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (memorized.present) {
       map['memorized'] = Variable<bool>(memorized.value);
     }
@@ -1159,6 +1204,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
           ..write('reading: $reading, ')
           ..write('example: $example, ')
           ..write('mnemonic: $mnemonic, ')
+          ..write('note: $note, ')
           ..write('memorized: $memorized, ')
           ..write('level: $level, ')
           ..write('memorizedAt: $memorizedAt, ')
@@ -4183,6 +4229,7 @@ typedef $$WordsTableCreateCompanionBuilder = WordsCompanion Function({
   Value<String> reading,
   Value<String> example,
   Value<String> mnemonic,
+  Value<String> note,
   Value<bool> memorized,
   Value<int> level,
   Value<DateTime?> memorizedAt,
@@ -4198,6 +4245,7 @@ typedef $$WordsTableUpdateCompanionBuilder = WordsCompanion Function({
   Value<String> reading,
   Value<String> example,
   Value<String> mnemonic,
+  Value<String> note,
   Value<bool> memorized,
   Value<int> level,
   Value<DateTime?> memorizedAt,
@@ -4303,6 +4351,11 @@ class $$WordsTableFilterComposer extends Composer<_$AppDatabase, $WordsTable> {
 
   ColumnFilters<String> get mnemonic => $composableBuilder(
     column: $table.mnemonic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4449,6 +4502,11 @@ class $$WordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get memorized => $composableBuilder(
     column: $table.memorized,
     builder: (column) => ColumnOrderings(column),
@@ -4529,6 +4587,9 @@ class $$WordsTableAnnotationComposer
 
   GeneratedColumn<String> get mnemonic =>
       $composableBuilder(column: $table.mnemonic, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   GeneratedColumn<bool> get memorized =>
       $composableBuilder(column: $table.memorized, builder: (column) => column);
@@ -4665,6 +4726,7 @@ class $$WordsTableTableManager
                 Value<String> reading = const Value.absent(),
                 Value<String> example = const Value.absent(),
                 Value<String> mnemonic = const Value.absent(),
+                Value<String> note = const Value.absent(),
                 Value<bool> memorized = const Value.absent(),
                 Value<int> level = const Value.absent(),
                 Value<DateTime?> memorizedAt = const Value.absent(),
@@ -4679,6 +4741,7 @@ class $$WordsTableTableManager
                 reading: reading,
                 example: example,
                 mnemonic: mnemonic,
+                note: note,
                 memorized: memorized,
                 level: level,
                 memorizedAt: memorizedAt,
@@ -4695,6 +4758,7 @@ class $$WordsTableTableManager
                 Value<String> reading = const Value.absent(),
                 Value<String> example = const Value.absent(),
                 Value<String> mnemonic = const Value.absent(),
+                Value<String> note = const Value.absent(),
                 Value<bool> memorized = const Value.absent(),
                 Value<int> level = const Value.absent(),
                 Value<DateTime?> memorizedAt = const Value.absent(),
@@ -4709,6 +4773,7 @@ class $$WordsTableTableManager
                 reading: reading,
                 example: example,
                 mnemonic: mnemonic,
+                note: note,
                 memorized: memorized,
                 level: level,
                 memorizedAt: memorizedAt,

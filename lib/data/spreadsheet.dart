@@ -54,7 +54,7 @@ class Spreadsheet {
     return v.toString();
   }
 
-  /// File .xlsx 5 kolom.
+  /// File .xlsx 6 kolom.
   Uint8List buildXlsx(List<WordDraft> words) {
     final book = Excel.createExcel();
     const name = 'Kosakata';
@@ -71,10 +71,11 @@ class Spreadsheet {
         TextCellValue(w.reading),
         TextCellValue(w.example),
         TextCellValue(w.mnemonic),
+        TextCellValue(w.note),
       ]);
     }
     for (var i = 0; i < ImportColumns.all.length; i++) {
-      sheet.setColumnWidth(i, i == 3 ? 40 : 24);
+      sheet.setColumnWidth(i, i == 3 || i == 5 ? 40 : 24);
     }
     book.setDefaultSheet(name);
     final bytes = book.encode();
@@ -104,6 +105,13 @@ class Spreadsheet {
       reading: 'der AP-fel',
       example: 'Ich esse einen Apfel.',
       mnemonic: 'apel',
+    ),
+    WordDraft(
+      indonesian: 'ini',
+      foreign: 'dieser; diese; dieses',
+      reading: 'DI-zer / DI-ze / DI-zes',
+      example: 'Dieser Kaffee ist gut.',
+      note: 'dieser untuk kata der, diese untuk die, dieses untuk das',
     ),
   ]);
 }

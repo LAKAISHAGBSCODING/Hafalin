@@ -15,6 +15,7 @@ void main() {
     bool firstAttempt = true,
     AnswerResult result = AnswerResult.benar,
     bool usedHint = false,
+    int priorMisses = 0,
     DateTime? at,
   }) => rules.apply(
     progress: p,
@@ -24,6 +25,7 @@ void main() {
     firstAttempt: firstAttempt,
     result: result,
     usedHint: usedHint,
+    priorMisses: priorMisses,
     now: at ?? now,
   );
 
@@ -178,7 +180,30 @@ void main() {
   });
 
   group('Hasil Ulas Ulang', () {
-    test('salah, Bantuan, atau Nyerah: kembali ke Belum Hafal, level 0', () {
+    test('gagal ke-1 dan ke-2: tetap hafal, level tetap, diulas besok', () {
+      for (final prior in [0, 1]) {
+        for (final r in [
+          (AnswerResult.salah, false),
+          (AnswerResult.nyerah, false),
+          (AnswerResult.benar, true),
+        ]) {
+          final c = apply(
+            memorized(3, today),
+            context: AnswerContext.ulas,
+            result: r.$1,
+            usedHint: r.$2,
+            priorMisses: prior,
+          );
+          expect(c.event, StatusEvent.none);
+          expect(c.chancesLeft, 2 - prior);
+          expect(c.progress.memorized, isTrue);
+          expect(c.progress.level, 3);
+          expect(c.progress.nextReviewAt, DateTime(2026, 12, 25));
+        }
+      }
+    });
+
+    test('gagal ke-3 berturut-turut: kembali ke Belum Hafal, level 0', () {
       for (final r in [
         (AnswerResult.salah, false),
         (AnswerResult.nyerah, false),
@@ -189,6 +214,7 @@ void main() {
           context: AnswerContext.ulas,
           result: r.$1,
           usedHint: r.$2,
+          priorMisses: 2,
         );
         expect(c.event, StatusEvent.down);
         expect(c.progress.memorized, isFalse);

@@ -8,6 +8,7 @@ import '../domain/import_parser.dart';
 import '../domain/models.dart';
 import '../domain/session_engine.dart';
 import '../domain/stats_calc.dart';
+import '../domain/status_rules.dart';
 import '../domain/today_plan.dart';
 import '../domain/word_view.dart';
 import 'database.dart';
@@ -32,6 +33,7 @@ extension WordX on Word {
     reading: reading,
     example: example,
     mnemonic: mnemonic,
+    note: note,
   );
 
   WordProgress get progress => WordProgress(
@@ -210,6 +212,7 @@ class WordRepository {
             reading: Value(d.reading.trim()),
             example: Value(d.example.trim()),
             mnemonic: Value(d.mnemonic.trim()),
+            note: Value(d.note.trim()),
           ),
         );
   }
@@ -230,6 +233,7 @@ class WordRepository {
               reading: Value(d.reading.trim()),
               example: Value(d.example.trim()),
               mnemonic: Value(d.mnemonic.trim()),
+              note: Value(d.note.trim()),
             ),
           );
         }
@@ -245,6 +249,7 @@ class WordRepository {
           reading: Value(d.reading.trim()),
           example: Value(d.example.trim()),
           mnemonic: Value(d.mnemonic.trim()),
+          note: Value(d.note.trim()),
         ),
       );
 
@@ -538,6 +543,38 @@ class LogRepository {
       if (list.length < perWord) list.add(AnswerResult.fromId(r.result));
     }
     return out;
+  }
+
+  /// Berapa kali kata ini gagal diulas berturut-turut sejak [since] (saat
+  /// terakhir masuk Sudah Hafal). Jawaban benar mengulang hitungan dari nol;
+  /// "hampir" tidak dihitung ke mana pun.
+  Future<int> consecutiveReviewMisses(int wordId, {DateTime? since}) async {
+    final reviewIds = [
+      for (final c in AnswerContext.values)
+        if (c.isReview) c.id,
+    ];
+    final q = db.select(db.answerLogs)
+      ..where(
+        (l) =>
+            l.wordId.equals(wordId) &
+            l.firstAttempt.equals(true) &
+            l.context.isIn(reviewIds),
+      )
+      ..orderBy([
+        (l) => OrderingTerm.desc(l.at),
+        (l) => OrderingTerm.desc(l.id),
+      ]);
+    if (since != null) q.where((l) => l.at.isBiggerOrEqualValue(since));
+    var misses = 0;
+    for (final l in await q.get()) {
+      final result = AnswerResult.fromId(l.result);
+      if (StatusRules.isReviewMiss(result, usedHint: l.usedHint)) {
+        misses++;
+      } else if (result == AnswerResult.benar) {
+        break;
+      }
+    }
+    return misses;
   }
 
   /// Kata baru yang sudah dikenalkan lewat Belajar Hari Ini pada hari ini.

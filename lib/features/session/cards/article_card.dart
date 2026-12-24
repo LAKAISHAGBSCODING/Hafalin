@@ -127,6 +127,7 @@ class _ArticleCardState extends State<ArticleCard> {
                       ),
                     ],
                   ),
+                  WordNote(env.word.note),
                 ],
               ],
             ),

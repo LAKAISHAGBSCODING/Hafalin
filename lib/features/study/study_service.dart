@@ -190,6 +190,12 @@ class StudyService {
     final now = _now;
     final before = word.progress;
     final wasDue = options.context.isReview && rules.isDue(before, now);
+    final priorMisses = options.context.isReview && before.memorized
+        ? await _logs.consecutiveReviewMisses(
+            word.id,
+            since: before.memorizedAt,
+          )
+        : 0;
     final change = rules.apply(
       progress: before,
       context: options.context,
@@ -199,6 +205,7 @@ class StudyService {
       result: result,
       usedHint: usedHint,
       now: now,
+      priorMisses: priorMisses,
     );
     final db = ref.read(databaseProvider);
     await db.transaction(() async {

@@ -32,11 +32,12 @@ class _WordFormState extends State<_WordForm> {
   late final _reading = TextEditingController(text: widget.word?.reading);
   late final _example = TextEditingController(text: widget.word?.example);
   late final _mnemonic = TextEditingController(text: widget.word?.mnemonic);
+  late final _note = TextEditingController(text: widget.word?.note);
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_id, _fo, _reading, _example, _mnemonic]) {
+    for (final c in [_id, _fo, _reading, _example, _mnemonic, _note]) {
       c.dispose();
     }
     super.dispose();
@@ -55,6 +56,7 @@ class _WordFormState extends State<_WordForm> {
         reading: _reading.text,
         example: _example.text,
         mnemonic: _mnemonic.text,
+        note: _note.text,
       ),
     );
   }
@@ -85,7 +87,7 @@ class _WordFormState extends State<_WordForm> {
               textDirection: dir,
               decoration: const InputDecoration(
                 labelText: 'Bahasa Asing',
-                helperText: 'Beberapa jawaban benar dipisah titik koma (;)',
+                helperText: 'Beberapa jawaban benar dipisah ; atau /',
               ),
             ),
             const SizedBox(height: Dimens.s3),
@@ -106,6 +108,15 @@ class _WordFormState extends State<_WordForm> {
               decoration: const InputDecoration(
                 labelText: 'Kata Indonesia yang mirip',
                 helperText: 'Jembatan keledai, contoh: Hund → hantu',
+              ),
+            ),
+            const SizedBox(height: Dimens.s3),
+            TextField(
+              controller: _note,
+              maxLines: null,
+              decoration: const InputDecoration(
+                labelText: 'Catatan',
+                helperText: 'Penjelasan singkat, tampil setelah menjawab',
               ),
             ),
             if (_error != null) ...[

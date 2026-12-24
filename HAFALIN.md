@@ -54,12 +54,13 @@ Format .xlsx atau .csv. Baris pertama adalah judul kolom.
 | Cara Baca | Tidak |
 | Contoh Kalimat | Tidak |
 | Bahasa Indonesia yang Mirip | Tidak |
+| Catatan | Tidak |
 
 Aturan impor:
 - Tampilkan pratinjau sebelum disimpan: jumlah kata yang siap masuk, dan baris bermasalah beserta alasannya.
 - Baris tanpa kolom wajib dilewati, bukan menggagalkan seluruh file.
 - Baris dengan pasangan Indonesia dan asing yang sama persis dianggap duplikat dan dilewati.
-- Beberapa jawaban yang sama-sama benar ditulis dengan pemisah titik koma, contoh: `das Auto; der Wagen`.
+- Beberapa jawaban yang sama-sama benar ditulis dengan pemisah titik koma, contoh: `das Auto; der Wagen`. Garis miring juga diterima.
 - File bisa ditambahkan ke pembelajaran yang sudah ada. Kata lama dan progresnya tidak boleh hilang.
 - Sediakan tombol untuk mengunduh contoh template.
 
@@ -181,7 +182,8 @@ Kata level 5 yang lulus tetap diulas tiap 30 hari. Mengulas sebelum waktunya bol
 
 **Hasil Ulas Ulang** (selalu Ketik, Indonesia ke Bahasa Asing):
 - Benar tanpa Bantuan: tetap Sudah Hafal.
-- Salah, pakai Bantuan, atau Nyerah: kembali ke Belum Hafal, level jadi 0, dan info lengkap ditampilkan.
+- Salah, pakai Bantuan, atau Nyerah: memakai 1 dari 3 kesempatan. Kata tetap Sudah Hafal, level tetap, dan diulas lagi besok. Info lengkap ditampilkan.
+- Gagal 3 kali ulas berturut-turut: kembali ke Belum Hafal, level jadi 0. Jawaban benar tanpa Bantuan mengembalikan kesempatan jadi 3; "hampir" tidak mengubah hitungan.
 
 **Latihan:** Latihan Bebas dan Kata Bandel boleh menaikkan status sesuai syarat di atas. Latihan lain tidak mengubah status. Semua latihan tidak pernah menurunkan status. Hanya Ulas Ulang, termasuk bagian ulasan di Belajar Hari Ini, dan tombol manual yang bisa menurunkan.
 
@@ -197,7 +199,7 @@ Kata level 5 yang lulus tetap diulas tiap 30 hari. Mengulas sebelum waktunya bol
 
 Periksa dengan urutan ini:
 1. Abaikan huruf besar/kecil, spasi berlebih, dan tanda baca di akhir.
-2. Cocok dengan salah satu jawaban yang dipisah titik koma: **benar**.
+2. Cocok dengan salah satu jawaban yang dipisah titik koma atau garis miring: **benar**. Isi tanda kurung tidak wajib diketik.
 3. Untuk bahasa Jerman, `ae`, `oe`, `ue`, `ss` diterima sebagai `ä`, `ö`, `ü`, `ß`. Bentuk yang tepat tetap ditampilkan.
 4. Jawaban adalah kata lain di pembelajaran yang sama dengan arti Indonesia yang sama: **tidak dihitung salah**. Tampilkan "Itu juga benar, tapi yang dicari kata lain", lalu coba lagi.
 5. Kata bendanya benar tapi artikel der/die/das salah atau tidak ditulis: **salah**, dengan pesan khusus soal artikel. Sediakan pengaturan untuk tidak mewajibkan artikel.
@@ -346,7 +348,7 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Password dan lokasi keystore ada di `android/key.properties` (masuk `.gitignore`, tidak pernah di-commit).
 - Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
 - Versi pertama: `1.0.0+1`. Naikkan angka setelah `+` setiap membuat APK baru.
-- Skema database versi 1. Perubahan database setelah ini wajib memakai migrasi Drift.
+- Skema database versi 2 (sejak 1.0.12). Perubahan database setelah ini wajib memakai migrasi Drift.
 
 ## 16. Perubahan setelah tes di HP (versi 1.0.1)
 
@@ -437,3 +439,14 @@ Atas permintaan pengguna:
 - Kata utama di depan (bahasa asing) dan di belakang (arti Indonesia) ada di posisi yang sama, supaya mata tidak perlu pindah saat kartu dibalik. Di bawahnya, dengan ukuran kecil: kata asing dengan tombol suara, Cara Baca, Contoh Kalimat, dan kata mirip.
 - Setelah kartu terakhir, geseran tertahan di halaman penutup. Isinya "Lanjut ke 2. Latih" (kalau dibuka dari tahap), "Lihat kartu dari awal", dan "Keluar".
 - Akhir sesi Latih dari tahap menawarkan "Lanjut ke 3. Uji (Tahap N)" atau "Keluar". Nomor tahap disimpan di opsi sesi. Sesi lama tanpa nomor tahap tetap terbaca, jadi tidak perlu migrasi database.
+
+## 26. Catatan dan format jawaban lebih longgar (versi 1.0.12)
+
+Atas permintaan pengguna:
+- Garis miring diterima sebagai pemisah jawaban seperti titik koma, kecuali di dalam tanda kurung. `der/die Angestellte` dibaca sebagai `der Angestellte; die Angestellte` dan tidak masuk latihan der/die/das.
+- Isi tanda kurung tidak wajib diketik: `ini (yang ini)` menerima `ini`. Isi kurung tetap tampil di soal dan tetap membedakan arti (`dia (perempuan)` dan `dia (laki-laki)` bukan arti yang sama).
+- Suara tidak membacakan isi kurung, dan pemisah jawaban dibaca sebagai jeda.
+- Kolom baru **Catatan** (opsional) untuk penjelasan singkat. Tampil setelah menjawab, tidak ikut dinilai. Di Layar Hafalan, catatan disembunyikan selama salah satu kolom ditutup.
+- Database naik ke skema 2 dan cadangan ke format 2. Data lama dan cadangan lama tetap terbaca, catatannya kosong.
+- Ikon speaker dan putar pelan di Dengar dan Ketik memakai warna kontras di atas biru, supaya terbaca di tema gelap dan terang.
+- Kata Sudah Hafal punya 3 kesempatan di Ulas Ulang sebelum kembali ke Belum Hafal (lihat bagian 7). Hitungannya diambil dari riwayat jawaban sejak kata terakhir masuk Sudah Hafal, jadi tidak ada kolom baru.

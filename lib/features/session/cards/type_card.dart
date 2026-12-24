@@ -76,7 +76,9 @@ class _TypeCardState extends ConsumerState<TypeCard> {
 
   String? get _hintText {
     if (_hintLevel == 0) return null;
-    final first = splitAlternatives(_expected).firstOrNull ?? _expected;
+    final first = withoutParens(
+      splitAlternatives(_expected).firstOrNull ?? _expected,
+    );
     final letter = first.isEmpty ? '' : first.characters.first;
     final hasMnemonic = word.mnemonic.isNotEmpty && !_listen;
     if (hasMnemonic && _hintLevel == 1) return 'Mirip: ${word.mnemonic}';
@@ -184,10 +186,14 @@ class _TypeCardState extends ConsumerState<TypeCard> {
     final change = _change;
     final ctx = env.data.context;
     final g = _grade;
+    final left = change?.chancesLeft;
+    final stay = left == null
+        ? ''
+        : ' · masih Sudah Hafal, sisa $left kesempatan';
     if (r == AnswerResult.nyerah) {
       return ctx.isReview && change?.event == StatusEvent.down
           ? 'Nyerah · kembali ke Belum Hafal'
-          : 'Nyerah';
+          : 'Nyerah$stay';
     }
     if (r == AnswerResult.salah) {
       final base = g?.articleProblem ?? false
@@ -195,7 +201,7 @@ class _TypeCardState extends ConsumerState<TypeCard> {
           : 'Salah';
       return change?.event == StatusEvent.down
           ? '$base · kembali ke Belum Hafal'
-          : base;
+          : '$base$stay';
     }
     if (r == AnswerResult.hampir) {
       return ctx.isReview
@@ -207,6 +213,7 @@ class _TypeCardState extends ConsumerState<TypeCard> {
     if (change?.event == StatusEvent.down) {
       return 'Benar, tapi pakai Bantuan · kembali ke Belum Hafal';
     }
+    if (left != null) return 'Benar, tapi pakai Bantuan$stay';
     if (ctx.isReview && !env.repeat) {
       return _hintLevel > 0 ? 'Benar dengan Bantuan' : 'Benar · tetap hafal';
     }
@@ -223,6 +230,12 @@ class _TypeCardState extends ConsumerState<TypeCard> {
     final foreignRtl = lang.rtl;
     final promptRtl = foreignRtl && !_answerForeign;
     final inputRtl = foreignRtl && _answerForeign;
+    // Tema memberi semua IconButton ikon abu-abu, yang tidak terbaca di atas
+    // latar biru.
+    final speakerStyle = IconButton.styleFrom(
+      backgroundColor: c.primary,
+      foregroundColor: c.onPrimary,
+    );
     final chars = _answerForeign ? env.data.specialChars : const <String>[];
     // Cara Baca dan Contoh Kalimat baru muncul setelah menjawab benar, supaya
     // tidak membocorkan jawaban. Kalau salah, semuanya ada di panel info.
@@ -263,14 +276,16 @@ class _TypeCardState extends ConsumerState<TypeCard> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            IconButton.filledTonal(
+                            IconButton.filled(
+                              style: speakerStyle,
                               tooltip: 'Putar ulang',
                               iconSize: 36,
                               onPressed: _play,
                               icon: const Icon(Icons.volume_up_outlined),
                             ),
                             const SizedBox(width: Dimens.s4),
-                            IconButton.filledTonal(
+                            IconButton.filled(
+                              style: speakerStyle,
                               tooltip: 'Putar pelan',
                               iconSize: 36,
                               onPressed: () => _play(slow: true),
@@ -344,9 +359,10 @@ class _TypeCardState extends ConsumerState<TypeCard> {
                     ),
                   ],
                   const SizedBox(height: Dimens.s3),
-                  if (ok)
-                    _AnswerLine(word: word, language: lang)
-                  else ...[
+                  if (ok) ...[
+                    _AnswerLine(word: word, language: lang),
+                    WordNote(word.note),
+                  ] else ...[
                     SurfaceInfo(word: word, language: lang),
                     const SizedBox(height: Dimens.s2),
                     Align(

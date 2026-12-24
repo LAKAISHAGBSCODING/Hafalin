@@ -5,12 +5,19 @@ import 'models.dart';
 const reviewIntervalDays = <int, int>{1: 1, 2: 3, 3: 7, 4: 14, 5: 30};
 const maxLevel = 5;
 
+/// Kata Sudah Hafal baru keluar setelah gagal diulas sebanyak ini
+/// berturut-turut.
+const reviewChances = 3;
+
 enum StatusEvent { none, up, down }
 
 class StatusChange {
-  const StatusChange(this.progress, this.event);
+  const StatusChange(this.progress, this.event, {this.chancesLeft});
   final WordProgress progress;
   final StatusEvent event;
+
+  /// Sisa kesempatan setelah gagal diulas tapi masih Sudah Hafal.
+  final int? chancesLeft;
 
   bool get changed => event != StatusEvent.none;
 }
@@ -30,7 +37,8 @@ class StatusRules {
   /// Terapkan satu jawaban akhir pada progres kata.
   ///
   /// [firstAttempt] false untuk pengulangan di akhir sesi; pengulangan
-  /// hanya latihan dan tidak mengubah apa pun.
+  /// hanya latihan dan tidak mengubah apa pun. [priorMisses] adalah jumlah
+  /// gagal ulas berturut-turut sebelum jawaban ini.
   StatusChange apply({
     required WordProgress progress,
     required AnswerContext context,
@@ -40,12 +48,13 @@ class StatusRules {
     required AnswerResult result,
     required bool usedHint,
     required DateTime now,
+    int priorMisses = 0,
   }) {
     final none = StatusChange(progress, StatusEvent.none);
     if (!firstAttempt) return none;
 
     if (context.isReview) {
-      return _review(progress, result, usedHint, now);
+      return _review(progress, result, usedHint, now, priorMisses);
     }
 
     if (context.canPromote) {
@@ -76,14 +85,23 @@ class StatusRules {
     AnswerResult result,
     bool usedHint,
     DateTime now,
+    int priorMisses,
   ) {
     if (!p.memorized) return StatusChange(p, StatusEvent.none);
 
-    final failed =
-        usedHint ||
-        result == AnswerResult.salah ||
-        result == AnswerResult.nyerah;
-    if (failed) return demote(p, now);
+    if (isReviewMiss(result, usedHint: usedHint)) {
+      final left = reviewChances - priorMisses - 1;
+      if (left <= 0) return demote(p, now);
+      // Masih ada kesempatan: tetap hafal, level tetap, diulas lagi besok.
+      return StatusChange(
+        p.copyWith(
+          lastReviewedAt: () => now,
+          nextReviewAt: () => addDays(startOfDay(now), 1),
+        ),
+        StatusEvent.none,
+        chancesLeft: left,
+      );
+    }
 
     if (result == AnswerResult.hampir) {
       // Status tidak berubah, jadwal ulas menjadi besok.
@@ -115,7 +133,11 @@ class StatusRules {
     );
   }
 
-  /// Kembali ke Belum Hafal (salah di Ulas Ulang atau tombol manual).
+  /// Gagal diulas: salah, Nyerah, atau pakai Bantuan.
+  static bool isReviewMiss(AnswerResult result, {required bool usedHint}) =>
+      usedHint || result == AnswerResult.salah || result == AnswerResult.nyerah;
+
+  /// Kembali ke Belum Hafal (kesempatan ulas habis atau tombol manual).
   StatusChange demote(WordProgress p, DateTime now) {
     if (!p.memorized) return StatusChange(p, StatusEvent.none);
     return StatusChange(WordProgress(lastReviewedAt: now), StatusEvent.down);

@@ -40,7 +40,8 @@ class GradeResult {
 class AnswerGrader {
   const AnswerGrader();
 
-  /// [expectedField] adalah isian jawaban (bisa beberapa, dipisah titik koma).
+  /// [expectedField] adalah isian jawaban (bisa beberapa, dipisah titik koma
+  /// atau garis miring). Isi tanda kurung tidak wajib diketik.
   /// [german] menyalakan aturan ae/oe/ue/ss dan der/die/das; hanya diisi true
   /// kalau jawaban yang dicari adalah kata bahasa Jerman.
   /// [otherWordAnswers] adalah jawaban dari kata lain di pembelajaran yang
@@ -55,7 +56,7 @@ class AnswerGrader {
     final answer = normalizeAnswer(input);
     if (answer.isEmpty) return const GradeResult(GradeOutcome.wrong);
 
-    final alts = splitAlternatives(expectedField);
+    final alts = acceptedForms(expectedField);
     String key(String s) => german ? foldGerman(s) : s;
 
     // 2. Cocok persis dengan salah satu jawaban.
@@ -93,7 +94,7 @@ class AnswerGrader {
 
     // 4. Kata lain dengan arti yang sama.
     for (final other in otherWordAnswers) {
-      for (final alt in splitAlternatives(other)) {
+      for (final alt in acceptedForms(other)) {
         if (key(normalizeAnswer(alt)) == key(answer)) {
           return GradeResult(GradeOutcome.otherWord, matchedForm: alt);
         }

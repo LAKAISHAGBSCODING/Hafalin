@@ -10,6 +10,7 @@ class WordData {
     this.reading = '',
     this.example = '',
     this.mnemonic = '',
+    this.note = '',
   });
 
   final int id;
@@ -18,6 +19,7 @@ class WordData {
   final String reading;
   final String example;
   final String mnemonic;
+  final String note;
 
   /// Teks soal sesuai arah.
   String prompt(Direction d) =>

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../domain/status_rules.dart';
 import '../study/study_service.dart';
 
 /// Ulas Ulang: pilih jumlah dan urutan. Selalu Ketik, Indonesia ke Bahasa
@@ -57,8 +58,8 @@ class _ReviewSetupPageState extends ConsumerState<ReviewSetupPage> {
             else if (p.early)
               Text(
                 'Belum ada yang waktunya diulas. Kamu tetap boleh mengulas '
-                '${p.count} kata lebih awal: level dan jadwalnya tidak '
-                'berubah, tapi kalau salah kata kembali ke Belum Hafal.',
+                '${p.count} kata lebih awal. Kalau benar, level dan '
+                'jadwalnya tidak berubah.',
                 style: t.bodyMedium,
               )
             else
@@ -82,7 +83,9 @@ class _ReviewSetupPageState extends ConsumerState<ReviewSetupPage> {
             const SizedBox(height: Dimens.s5),
             Text(
               'Ketik jawaban dalam bahasa asing. Salah, pakai Bantuan, atau '
-              'Nyerah membuat kata kembali ke Belum Hafal.',
+              'Nyerah memakai 1 dari $reviewChances kesempatan. Kata kembali '
+              'ke Belum Hafal kalau gagal $reviewChances kali '
+              'berturut-turut.',
               style: t.bodySmall,
             ),
           ],

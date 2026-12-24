@@ -103,7 +103,7 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
                     : list.where((w) {
                         final hay = normalizeAnswer(
                           '${w.indonesian} ${w.foreign} ${w.mnemonic} '
-                          '${w.reading}',
+                          '${w.reading} ${w.note}',
                         );
                         return hay.contains(_query);
                       }).toList();

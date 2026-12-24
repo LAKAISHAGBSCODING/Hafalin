@@ -2,7 +2,9 @@
 library;
 
 const backupFormatId = 'hafalin-backup';
-const backupFormatVersion = 1;
+
+/// Versi 2 menambah kolom Catatan (note) pada kata.
+const backupFormatVersion = 2;
 
 /// Kolom wajib dan tipenya per tabel. 'int', 'str', 'bool', 'date' (ISO
 /// string), dan akhiran '?' berarti boleh null.
@@ -24,6 +26,7 @@ const backupSchema = <String, Map<String, String>>{
     'reading': 'str',
     'example': 'str',
     'mnemonic': 'str',
+    'note': 'str',
     'memorized': 'bool',
     'level': 'int',
     'memorizedAt': 'date?',
@@ -133,9 +136,14 @@ class BackupValidator {
       }
       final list = <Map<String, Object?>>[];
       for (var i = 0; i < rows.length; i++) {
-        final row = rows[i];
-        if (row is! Map) {
+        final raw = rows[i];
+        if (raw is! Map) {
           return BackupCheck.fail('Baris ${i + 1} di ${table.key} rusak.');
+        }
+        final row = {...raw};
+        // Cadangan versi 1 belum punya Catatan.
+        if (version < 2 && table.key == 'words') {
+          row.putIfAbsent('note', () => '');
         }
         for (final col in table.value.entries) {
           if (!_typeOk(row[col.key], col.value)) {

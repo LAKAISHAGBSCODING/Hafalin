@@ -327,6 +327,7 @@ class _FlipTile extends StatelessWidget {
           if (word.reading.isNotEmpty) info('Cara Baca', word.reading),
           if (word.example.isNotEmpty)
             info('Contoh Kalimat', word.example, foreign: true),
+          if (word.note.isNotEmpty) info('Catatan', word.note),
           if (word.mnemonic.isNotEmpty) info('Mirip', word.mnemonic),
         ],
       ),

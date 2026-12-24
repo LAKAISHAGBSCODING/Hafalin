@@ -8,6 +8,7 @@ class WordDraft {
     this.reading = '',
     this.example = '',
     this.mnemonic = '',
+    this.note = '',
   });
 
   final String indonesian;
@@ -15,6 +16,9 @@ class WordDraft {
   final String reading;
   final String example;
   final String mnemonic;
+
+  /// Penjelasan singkat, tampil setelah menjawab dan tidak ikut dinilai.
+  final String note;
 }
 
 class ImportIssue {
@@ -49,7 +53,9 @@ class ImportColumns {
   static const example = 'Contoh Kalimat';
   static const mnemonic = 'Bahasa Indonesia yang Mirip';
 
-  static const all = [indonesian, foreign, reading, example, mnemonic];
+  static const note = 'Catatan';
+
+  static const all = [indonesian, foreign, reading, example, mnemonic, note];
 }
 
 /// Kunci pasangan Indonesia–asing untuk mendeteksi duplikat.
@@ -74,6 +80,7 @@ class ImportParser {
       'katamirip',
       'yangmirip',
     ],
+    ImportColumns.note: ['catatan', 'penjelasan', 'keterangan'],
   };
 
   /// [rows] berisi isi file mentah, baris pertama adalah judul kolom.
@@ -156,6 +163,7 @@ class ImportParser {
           reading: cell(row, ImportColumns.reading),
           example: cell(row, ImportColumns.example),
           mnemonic: cell(row, ImportColumns.mnemonic),
+          note: cell(row, ImportColumns.note),
         ),
       );
     }

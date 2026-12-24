@@ -281,6 +281,8 @@ class _WordBox extends StatelessWidget {
               ],
             ),
           ],
+          // Catatan bisa memuat jawaban, jadi ikut disembunyikan.
+          if (!hideForeign && !hideIndonesian) WordNote(word.note),
           if (word.mnemonic.isNotEmpty) ...[
             const SizedBox(height: Dimens.s2),
             Row(

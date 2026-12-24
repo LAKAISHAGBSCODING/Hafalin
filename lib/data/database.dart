@@ -28,6 +28,9 @@ class Words extends Table {
   TextColumn get reading => text().withDefault(const Constant(''))();
   TextColumn get example => text().withDefault(const Constant(''))();
   TextColumn get mnemonic => text().withDefault(const Constant(''))();
+
+  /// Penjelasan singkat (sejak skema 2).
+  TextColumn get note => text().withDefault(const Constant(''))();
   BoolColumn get memorized => boolean().withDefault(const Constant(false))();
   IntColumn get level => integer().withDefault(const Constant(0))();
   DateTimeColumn get memorizedAt => dateTime().nullable()();
@@ -135,11 +138,14 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'hafalin'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.addColumn(words, words.note);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

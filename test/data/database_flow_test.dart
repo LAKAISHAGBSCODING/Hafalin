@@ -104,10 +104,25 @@ void main() {
     expect(row.level, 2);
     expect(row.nextReviewAt, DateTime(2026, 12, 28));
 
-    // Salah di ulasan berikutnya: kembali ke Belum Hafal.
-    now = DateTime(2026, 12, 28, 9);
-    final rid2 = (await service.startReview(courseId))!;
-    final down = await answer(rid2, w.id, result: AnswerResult.salah);
+    // Salah dua kali: tetap hafal. Benar sesudahnya mengulang kesempatan.
+    Future<StatusChange> review(int day, AnswerResult result) async {
+      now = DateTime(2026, 12, day, 9);
+      final id = (await service.startReview(courseId))!;
+      return answer(id, w.id, result: result);
+    }
+
+    expect((await review(28, AnswerResult.salah)).chancesLeft, 2);
+    expect((await review(29, AnswerResult.nyerah)).chancesLeft, 1);
+    row = (await c.read(wordRepoProvider).get(w.id))!;
+    expect(row.memorized, isTrue);
+    expect(row.level, 2);
+    expect(row.nextReviewAt, DateTime(2026, 12, 30));
+    expect((await review(30, AnswerResult.benar)).chancesLeft, isNull);
+
+    // Salah tiga kali berturut-turut: kembali ke Belum Hafal.
+    expect((await review(31, AnswerResult.salah)).chancesLeft, 2);
+    expect((await review(32, AnswerResult.salah)).chancesLeft, 1);
+    final down = await review(33, AnswerResult.salah);
     expect(down.event, StatusEvent.down);
     row = (await c.read(wordRepoProvider).get(w.id))!;
     expect(row.memorized, isFalse);
@@ -116,7 +131,7 @@ void main() {
     final statuses = await c.read(logRepoProvider).statuses();
     expect(statuses.map((s) => s.up), [true, false]);
     final logs = await c.read(logRepoProvider).answers();
-    expect(logs.length, 3);
+    expect(logs.length, 8);
     expect(logs[1].wasDue, isTrue);
   });
 

@@ -64,7 +64,8 @@ class _EndViewState extends ConsumerState<EndView> {
     final rows = await ref.read(wordRepoProvider).byIds(missed);
     final unlearned = [
       for (final w in rows)
-        if (!w.memorized) w.id,
+        // Kata yang gagal diulas bisa masih Sudah Hafal, tapi tetap dilatih.
+        if (d.context.isReview || !w.memorized) w.id,
     ];
     await _go(
       () => service.startHafalin(

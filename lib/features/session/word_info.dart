@@ -31,7 +31,9 @@ class SpeakButton extends ConsumerWidget {
     Language language, {
     bool slow = false,
   }) async {
-    final ok = await ref.read(ttsProvider).speak(text, language, slow: slow);
+    final ok = await ref
+        .read(ttsProvider)
+        .speak(speakableText(text), language, slow: slow);
     if (!ok && context.mounted) {
       showMessage(
         context,
@@ -112,6 +114,7 @@ class WordInfoPanel extends StatelessWidget {
         if (word.reading.isNotEmpty) row('Cara Baca', word.reading),
         if (word.example.isNotEmpty)
           row('Contoh Kalimat', word.example, foreign: true, speak: true),
+        if (word.note.isNotEmpty) row('Catatan', word.note),
         if (word.mnemonic.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Dimens.s2),
@@ -126,6 +129,25 @@ class WordInfoPanel extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Catatan kata di bawah jawaban. Tidak tampil kalau kosong.
+class WordNote extends StatelessWidget {
+  const WordNote(this.note, {super.key});
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    if (note.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimens.s2),
+      child: Text(
+        'Catatan: $note',
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: context.colors.textSecondary),
+      ),
     );
   }
 }
@@ -214,7 +236,7 @@ void autoSpeak(BuildContext context, String foreignField, Language language) {
   final alts = splitAlternatives(foreignField);
   final text = alts.isEmpty ? foreignField : alts.first;
   if (text.trim().isEmpty) return;
-  c.read(ttsProvider).speak(text, language);
+  c.read(ttsProvider).speak(speakableText(text), language);
 }
 
 /// Tombol di kanan atas sesi: nyalakan atau matikan "bacakan otomatis".

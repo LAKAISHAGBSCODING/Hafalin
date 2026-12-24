@@ -142,6 +142,7 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
                       SpeakButton(text: word.foreign, language: lang),
                     ],
                   ),
+                  WordNote(word.note),
                 ],
               ],
             ),

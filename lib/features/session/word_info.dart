@@ -59,11 +59,15 @@ class WordInfoPanel extends StatelessWidget {
     required this.word,
     required this.language,
     this.showSpeaker = true,
+    this.showIndonesian = true,
   });
 
   final WordData word;
   final Language language;
   final bool showSpeaker;
+
+  /// False kalau kata Indonesia sudah tampil besar di atas panel.
+  final bool showIndonesian;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +107,7 @@ class WordInfoPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        row('Bahasa Indonesia', word.indonesian),
+        if (showIndonesian) row('Bahasa Indonesia', word.indonesian),
         row('Bahasa Asing', word.foreign, foreign: true, speak: true),
         if (word.reading.isNotEmpty) row('Cara Baca', word.reading),
         if (word.example.isNotEmpty)

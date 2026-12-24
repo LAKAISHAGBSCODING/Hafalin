@@ -40,7 +40,7 @@ enum StageStep {
 
   /// Penjelasan singkat langkah ini.
   String detail(StageState state) => switch (this) {
-    StageStep.kenali => 'Kartu Bolak-Balik dengan cara baca dan contoh',
+    StageStep.kenali => 'Kartu bolak-balik bebas, tanpa nilai',
     StageStep.latih => 'Pilih jawaban yang benar dari 4 pilihan',
     StageStep.uji =>
       state == StageState.done
@@ -75,15 +75,9 @@ Future<void> startStageStep(
   int? id;
   switch (step) {
     case StageStep.kenali:
-      id = await svc.startPractice(
-        courseId: courseId,
-        type: PracticeType.bebas,
-        mode: CardMode.bolak,
-        direction: Direction.foreignToId,
-        wordIds: focus,
-        showReading: true,
-        showExample: true,
-      );
+      // Kartu bebas: urut sesuai file supaya mudah diingat posisinya.
+      context.push('/kartu/$courseId', extra: stage.wordIds);
+      return;
     case StageStep.latih:
       final words = await ref.read(courseWordsProvider(courseId).future);
       if (!const ChoiceBuilder().canBuild(

@@ -422,3 +422,10 @@ Pengguna merasa susunan 1.0.8 aneh dan sempit, lalu memilih susunan "Lega & sede
 - Ulas Ulang jadi baris sendiri di bawah kartu biru. Tombolnya biru penuh kalau ada kata yang waktunya diulas.
 - Latihan kembali jadi daftar ke bawah, satu latihan per baris. Pilihan "Tahap N | Semua" tetap ada, bawaannya Tahap N.
 - Aturan lain di bagian 22 tetap berlaku.
+
+## 24. Kartu bolak-balik bebas (versi 1.0.10)
+
+Atas permintaan pengguna:
+- Langkah **Kenali** di tahap membuka halaman kartu bebas. Kartu diketuk untuk dibalik bolak-balik tanpa batas. Depan berisi kata bahasa asing dengan tombol suara, belakang berisi arti Indonesia, cara baca, contoh kalimat, dan kata mirip. Pindah kartu dengan menggeser atau tombol **Sebelumnya / Lanjut**. Kartu terakhir punya tombol Selesai. Tidak ada penilaian, jadi status kata tidak berubah dan waktunya tidak masuk Statistik.
+- Kartu dipakai sesuai urutan file, berisi semua kata tahap itu.
+- Mode Bolak-Balik di Latihan juga bisa diketuk untuk dibalik bolak-balik. Tombol Lupa / Lanjut tetap ada karena latihan itu menyimpan nilai.

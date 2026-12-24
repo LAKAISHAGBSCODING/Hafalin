@@ -8,7 +8,8 @@ import '../../../domain/models.dart';
 import '../word_info.dart';
 import 'card_env.dart';
 
-/// Kartu Bolak-Balik: tebak, balik, lalu pilih Lupa atau Lanjut.
+/// Kartu Bolak-Balik: tebak, balik, lalu pilih Lupa atau Lanjut. Kartu bisa
+/// diketuk untuk dibalik bolak-balik sebanyak apa pun.
 class FlipCard extends StatefulWidget {
   const FlipCard({super.key, required this.env});
   final CardEnv env;
@@ -34,13 +35,18 @@ class _FlipCardState extends State<FlipCard>
 
   void _flip() {
     widget.env.tracker.touch();
+    final toBack = _anim.value < 0.5 && _anim.status != AnimationStatus.forward;
     setState(() => _flipped = true);
-    // Sisi belakang berisi kata asing di arah Indonesia ke bahasa asing.
-    if (widget.env.data.direction == Direction.idToForeign) {
-      autoSpeak(context, widget.env.word.foreign, widget.env.data.language);
-    }
     _anim.duration = Motion.of(context, Motion.flip);
-    _anim.forward();
+    if (toBack) {
+      // Sisi belakang berisi kata asing di arah Indonesia ke bahasa asing.
+      if (widget.env.data.direction == Direction.idToForeign) {
+        autoSpeak(context, widget.env.word.foreign, widget.env.data.language);
+      }
+      _anim.forward();
+    } else {
+      _anim.reverse();
+    }
   }
 
   Future<void> _choose(bool remembered) async {
@@ -107,20 +113,30 @@ class _FlipCardState extends State<FlipCard>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (env.repeat) const RepeatTag(),
-                AnimatedBuilder(
-                  animation: _anim,
-                  builder: (_, _) {
-                    final v = _anim.value;
-                    final showBack = v >= 0.5;
-                    final angle = showBack ? (1 - v) * pi : v * pi;
-                    return Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.001)
-                        ..rotateY(angle),
-                      child: showBack ? back : front,
-                    );
-                  },
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _flip,
+                  child: AnimatedBuilder(
+                    animation: _anim,
+                    builder: (_, _) {
+                      final v = _anim.value;
+                      final showBack = v >= 0.5;
+                      final angle = showBack ? (1 - v) * pi : v * pi;
+                      return Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.001)
+                          ..rotateY(angle),
+                        child: showBack ? back : front,
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: Dimens.s3),
+                Text(
+                  'Ketuk kartu untuk membalik',
+                  textAlign: TextAlign.center,
+                  style: t.bodySmall,
                 ),
               ],
             ),

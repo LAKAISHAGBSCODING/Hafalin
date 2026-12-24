@@ -9,6 +9,7 @@ import '../features/course/manage_words_page.dart';
 import '../features/course/word_lists_page.dart';
 import '../features/home/home_page.dart';
 import '../features/practice/kilat_page.dart';
+import '../features/stages/flashcards_page.dart';
 import '../features/practice/practice_list_page.dart';
 import '../features/practice/practice_setup_page.dart';
 import '../features/session/session_page.dart';
@@ -113,6 +114,14 @@ final appRouter = GoRouter(
         courseId: _id(s, 'id'),
         type: PracticeType.fromId(s.pathParameters['type'])!,
         presetWordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/kartu/:id',
+      builder: (_, s) => FlashcardsPage(
+        courseId: _id(s, 'id'),
+        wordIds: s.extra is List<int> ? s.extra! as List<int> : const [],
       ),
     ),
     GoRoute(

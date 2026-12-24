@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hafalin/features/session/cards/card_env.dart';
 import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
 import 'package:hafalin/core/router.dart';
@@ -191,6 +192,17 @@ void main() {
     await tester.tap(find.text('Lanjut Tahap 1'));
     await shot('2a-langkah-tahap');
     await tester.tapAt(const Offset(200, 60));
+    await settle(tester);
+    final cardIds = await tester.runAsync(
+      () async => [
+        for (final w in await c.read(wordRepoProvider).byCourse(courseId)) w.id,
+      ],
+    );
+    appRouter.push('/kartu/$courseId', extra: cardIds);
+    await shot('2c-kartu-depan');
+    await tester.tap(find.byType(CardWord).first);
+    await shot('2d-kartu-belakang');
+    appRouter.pop();
     await settle(tester);
     await tester.runAsync(
       () => c.read(settingsRepoProvider).set('kata_per_tahap', '3'),

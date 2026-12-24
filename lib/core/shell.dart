@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'theme/app_colors.dart';
 import 'widgets/common.dart';
 
-/// Kerangka dengan navigasi bawah kaca: Beranda, Statistik, Pengaturan.
+/// Kerangka dengan navigasi bawah: Beranda, Statistik, Pengaturan.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -19,13 +19,12 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Scaffold(
-      extendBody: true,
       body: shell,
-      bottomNavigationBar: Glass(
+      bottomNavigationBar: BottomBar(
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: 58,
             child: Row(
               children: [
                 for (var i = 0; i < _items.length; i++)
@@ -87,9 +86,9 @@ class _NavItem extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               color: color,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ],

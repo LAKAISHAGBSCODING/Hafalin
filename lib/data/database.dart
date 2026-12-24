@@ -27,10 +27,16 @@ class Words extends Table {
   TextColumn get foreign => text().named('foreign_word')();
   TextColumn get reading => text().withDefault(const Constant(''))();
   TextColumn get example => text().withDefault(const Constant(''))();
+
+  /// Arti contoh kalimat (sejak skema 3).
+  TextColumn get exampleMeaning => text().withDefault(const Constant(''))();
   TextColumn get mnemonic => text().withDefault(const Constant(''))();
 
   /// Penjelasan singkat (sejak skema 2).
   TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Ditandai bintang oleh pengguna (sejak skema 4).
+  BoolColumn get starred => boolean().withDefault(const Constant(false))();
   BoolColumn get memorized => boolean().withDefault(const Constant(false))();
   IntColumn get level => integer().withDefault(const Constant(0))();
   DateTimeColumn get memorizedAt => dateTime().nullable()();
@@ -85,6 +91,10 @@ class AnswerLogs extends Table {
   /// Ulasan yang memang sudah waktunya (untuk Daya ingat).
   BoolColumn get wasDue => boolean().withDefault(const Constant(false))();
 
+  /// Kata lain yang dijawab untuk soal ini, kalau tertukar (sejak skema 4).
+  /// Tanpa kunci asing: kata yang sudah terhapus cukup diabaikan.
+  IntColumn get confusedWith => integer().nullable()();
+
   /// Waktu belajar aktif yang dihitung sampai jawaban ini.
   IntColumn get activeMs => integer().withDefault(const Constant(0))();
 }
@@ -138,13 +148,18 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'hafalin'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(words, words.note);
+      if (from < 3) await m.addColumn(words, words.exampleMeaning);
+      if (from < 4) {
+        await m.addColumn(words, words.starred);
+        await m.addColumn(answerLogs, answerLogs.confusedWith);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

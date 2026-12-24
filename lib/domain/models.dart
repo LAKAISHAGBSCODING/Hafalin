@@ -7,7 +7,8 @@ enum CardMode {
   pilihan('pilihan', '4 Pilihan'),
   bolak('bolak', 'Kartu Bolak-Balik'),
   dengar('dengar', 'Dengar dan Ketik'),
-  artikel('artikel', 'der / die / das');
+  artikel('artikel', 'der / die / das'),
+  kalimat('kalimat', 'Lengkapi Kalimat');
 
   const CardMode(this.id, this.label);
   final String id;
@@ -54,6 +55,7 @@ enum PracticeType {
   artikel('artikel', 'der / die / das'),
   dengar('dengar', 'Dengar dan Ketik'),
   bandel('bandel', 'Kata Bandel'),
+  kalimat('kalimat', 'Lengkapi Kalimat'),
   bebas('bebas', 'Latihan Bebas');
 
   const PracticeType(this.id, this.label);
@@ -94,6 +96,7 @@ enum AnswerContext {
   artikel('artikel'),
   dengar('dengar'),
   bandel('bandel'),
+  kalimat('kalimat'),
   bebas('bebas');
 
   const AnswerContext(this.id);

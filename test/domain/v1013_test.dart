@@ -9,6 +9,7 @@ import 'package:hafalin/domain/ai_prompt.dart';
 import 'package:hafalin/domain/backup_reminder.dart';
 import 'package:hafalin/domain/import_parser.dart';
 import 'package:hafalin/domain/language.dart';
+import 'package:hafalin/domain/sentence_gap.dart';
 import 'package:hafalin/domain/stages.dart';
 import 'package:hafalin/domain/word_view.dart';
 
@@ -32,6 +33,8 @@ void main() {
       indonesian: 'rumah',
       foreign: 'das Haus',
       reading: 'das haus',
+      example: 'Das Haus.',
+      exampleMeaning: 'Rumah itu.',
       mnemonic: 'house',
     );
     final existing = {pairKey('rumah', 'das Haus'): old};
@@ -39,7 +42,7 @@ void main() {
     test('isi baru jadi pembaruan, kolom kosong tidak menghapus', () {
       final p = parser.parse([
         ImportColumns.all,
-        ['Rumah', 'das Haus', '', 'Mein Haus.', '', 'jamak: Häuser'],
+        ['Rumah', 'das Haus', '', 'Mein Haus.', '', '', 'jamak: Häuser'],
       ], existing: existing);
       expect(p.ready, isEmpty);
       final u = p.updates.single;
@@ -47,6 +50,8 @@ void main() {
       expect(u.draft.indonesian, 'rumah');
       expect(u.draft.reading, 'das haus');
       expect(u.draft.example, 'Mein Haus.');
+      // Arti lama milik kalimat lama, jadi tidak dipakai.
+      expect(u.draft.exampleMeaning, '');
       expect(u.draft.mnemonic, 'house');
       expect(u.draft.note, 'jamak: Häuser');
     });
@@ -109,6 +114,18 @@ void main() {
       expect(p.issues, isEmpty);
       expect(p.ready.length, 2);
       expect(p.ready.every((w) => w.note.isNotEmpty), isTrue);
+      expect(p.ready.first.exampleMeaning, 'Kopi ini enak.');
+      expect(p.ready.last.mnemonic, 'otomotif');
+      // Contoh kalimatnya bisa dipakai untuk Lengkapi Kalimat.
+      for (final d in p.ready) {
+        final word = WordData(
+          id: 1,
+          indonesian: d.indonesian,
+          foreign: d.foreign,
+          example: d.example,
+        );
+        expect(sentenceGap(word), isNotNull);
+      }
     }
     expect(aiCsvPrompt(Language.of('de')), contains('wajib memakai der/die/'));
     expect(

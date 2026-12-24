@@ -8,6 +8,7 @@ class WordDraft {
     required this.foreign,
     this.reading = '',
     this.example = '',
+    this.exampleMeaning = '',
     this.mnemonic = '',
     this.note = '',
   });
@@ -16,6 +17,7 @@ class WordDraft {
   final String foreign;
   final String reading;
   final String example;
+  final String exampleMeaning;
   final String mnemonic;
 
   /// Penjelasan singkat, tampil setelah menjawab dan tidak ikut dinilai.
@@ -63,11 +65,20 @@ class ImportColumns {
   static const foreign = 'Bahasa Asing';
   static const reading = 'Cara Baca';
   static const example = 'Contoh Kalimat';
+  static const exampleMeaning = 'Arti Contoh Kalimat';
   static const mnemonic = 'Bahasa Indonesia yang Mirip';
 
   static const note = 'Catatan';
 
-  static const all = [indonesian, foreign, reading, example, mnemonic, note];
+  static const all = [
+    indonesian,
+    foreign,
+    reading,
+    example,
+    exampleMeaning,
+    mnemonic,
+    note,
+  ];
 }
 
 /// Kunci pasangan Indonesia–asing untuk mendeteksi duplikat.
@@ -85,6 +96,13 @@ class ImportParser {
     ImportColumns.foreign: ['bahasaasing', 'asing'],
     ImportColumns.reading: ['carabaca'],
     ImportColumns.example: ['contohkalimat', 'contoh'],
+    ImportColumns.exampleMeaning: [
+      'articontohkalimat',
+      'articontoh',
+      'artikalimat',
+      'terjemahancontohkalimat',
+      'terjemahankalimat',
+    ],
     ImportColumns.mnemonic: [
       'bahasaindonesiayangmirip',
       'katabahasaindonesiayangmirip',
@@ -186,16 +204,26 @@ class ImportParser {
           return v.isEmpty ? current : v;
         }
 
+        // Arti ikut kalimatnya: kalimat baru tanpa arti tidak boleh memakai
+        // arti kalimat yang lama.
+        final newExample = cell(row, ImportColumns.example);
+        final exampleChanged =
+            newExample.isNotEmpty && newExample != old.example;
+
         final draft = WordDraft(
           indonesian: old.indonesian,
           foreign: old.foreign,
           reading: merged(ImportColumns.reading, old.reading),
           example: merged(ImportColumns.example, old.example),
+          exampleMeaning: exampleChanged
+              ? cell(row, ImportColumns.exampleMeaning)
+              : merged(ImportColumns.exampleMeaning, old.exampleMeaning),
           mnemonic: merged(ImportColumns.mnemonic, old.mnemonic),
           note: merged(ImportColumns.note, old.note),
         );
         if (draft.reading == old.reading &&
             draft.example == old.example &&
+            draft.exampleMeaning == old.exampleMeaning &&
             draft.mnemonic == old.mnemonic &&
             draft.note == old.note) {
           issues.add(ImportIssue(rowNo, 'Sudah ada di pembelajaran ini'));
@@ -210,6 +238,7 @@ class ImportParser {
           foreign: fo,
           reading: cell(row, ImportColumns.reading),
           example: cell(row, ImportColumns.example),
+          exampleMeaning: cell(row, ImportColumns.exampleMeaning),
           mnemonic: cell(row, ImportColumns.mnemonic),
           note: cell(row, ImportColumns.note),
         ),

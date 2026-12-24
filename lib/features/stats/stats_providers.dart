@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../data/database.dart';
 import '../../domain/dates.dart';
-import '../../domain/models.dart';
 import '../../domain/stats_calc.dart';
 
 enum StatsRange {
@@ -33,28 +32,20 @@ class StatsFilter {
 
 class StatsData {
   const StatsData({
-    required this.today,
-    required this.streak,
+    required this.memorized,
+    required this.total,
     required this.series,
     required this.retention,
-    required this.accuracy,
-    required this.upcoming,
-    required this.levels,
     required this.hardest,
     required this.words,
-    required this.now,
   });
 
-  final ({int cards, int newMemorized, int activeMs}) today;
-  final Streak streak;
+  final int memorized;
+  final int total;
   final List<({DateTime day, int count})> series;
   final Ratio retention;
-  final Map<CardMode, Ratio> accuracy;
-  final List<int> upcoming;
-  final List<int> levels;
   final List<HardWord> hardest;
   final Map<int, Word> words;
-  final DateTime now;
 }
 
 final statsFilterProvider = NotifierProvider<StatsFilterNotifier, StatsFilter>(
@@ -84,8 +75,7 @@ final statsProvider = FutureProvider.autoDispose<StatsData>((ref) async {
       ? all
       : all.where((l) => !l.at.isBefore(since)).toList();
 
-  final memorized = await wordsRepo.memorized(courseId: f.courseId);
-  final levels = await wordsRepo.levels(courseId: f.courseId);
+  final counts = await wordsRepo.counts(courseId: f.courseId);
 
   // Rentang grafik perkembangan: dari riwayat pertama kalau "Semua".
   DateTime from;
@@ -105,18 +95,11 @@ final statsProvider = FutureProvider.autoDispose<StatsData>((ref) async {
   final hardRows = await wordsRepo.byIds([for (final h in hardest) h.wordId]);
 
   return StatsData(
-    today: calc.today(all, statuses, now),
-    streak: calc.streak(all.map((l) => l.at), now),
+    memorized: counts.memorized,
+    total: counts.total,
     series: calc.memorizedSeries(statuses, from, now),
     retention: calc.retention(ranged),
-    accuracy: calc.accuracyByMode(ranged),
-    upcoming: calc.upcoming([
-      for (final w in memorized)
-        if (w.nextReviewAt != null) w.nextReviewAt!,
-    ], now),
-    levels: calc.levelDistribution(levels),
     hardest: hardest,
     words: {for (final w in hardRows) w.id: w},
-    now: now,
   );
 });

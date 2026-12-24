@@ -500,6 +500,18 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _exampleMeaningMeta = const VerificationMeta(
+    'exampleMeaning',
+  );
+  @override
+  late final GeneratedColumn<String> exampleMeaning = GeneratedColumn<String>(
+    'example_meaning',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _mnemonicMeta = const VerificationMeta(
     'mnemonic',
   );
@@ -521,6 +533,21 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _starredMeta = const VerificationMeta(
+    'starred',
+  );
+  @override
+  late final GeneratedColumn<bool> starred = GeneratedColumn<bool>(
+    'starred',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("starred" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _memorizedMeta = const VerificationMeta(
     'memorized',
@@ -590,8 +617,10 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     foreign,
     reading,
     example,
+    exampleMeaning,
     mnemonic,
     note,
+    starred,
     memorized,
     level,
     memorizedAt,
@@ -657,6 +686,15 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
         example.isAcceptableOrUnknown(data['example']!, _exampleMeta),
       );
     }
+    if (data.containsKey('example_meaning')) {
+      context.handle(
+        _exampleMeaningMeta,
+        exampleMeaning.isAcceptableOrUnknown(
+          data['example_meaning']!,
+          _exampleMeaningMeta,
+        ),
+      );
+    }
     if (data.containsKey('mnemonic')) {
       context.handle(
         _mnemonicMeta,
@@ -667,6 +705,12 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
       context.handle(
         _noteMeta,
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('starred')) {
+      context.handle(
+        _starredMeta,
+        starred.isAcceptableOrUnknown(data['starred']!, _starredMeta),
       );
     }
     if (data.containsKey('memorized')) {
@@ -745,6 +789,10 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
         DriftSqlType.string,
         data['${effectivePrefix}example'],
       )!,
+      exampleMeaning: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}example_meaning'],
+      )!,
       mnemonic: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}mnemonic'],
@@ -752,6 +800,10 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
+      )!,
+      starred: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}starred'],
       )!,
       memorized: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -790,10 +842,16 @@ class Word extends DataClass implements Insertable<Word> {
   final String foreign;
   final String reading;
   final String example;
+
+  /// Arti contoh kalimat (sejak skema 3).
+  final String exampleMeaning;
   final String mnemonic;
 
   /// Penjelasan singkat (sejak skema 2).
   final String note;
+
+  /// Ditandai bintang oleh pengguna (sejak skema 4).
+  final bool starred;
   final bool memorized;
   final int level;
   final DateTime? memorizedAt;
@@ -807,8 +865,10 @@ class Word extends DataClass implements Insertable<Word> {
     required this.foreign,
     required this.reading,
     required this.example,
+    required this.exampleMeaning,
     required this.mnemonic,
     required this.note,
+    required this.starred,
     required this.memorized,
     required this.level,
     this.memorizedAt,
@@ -825,8 +885,10 @@ class Word extends DataClass implements Insertable<Word> {
     map['foreign_word'] = Variable<String>(foreign);
     map['reading'] = Variable<String>(reading);
     map['example'] = Variable<String>(example);
+    map['example_meaning'] = Variable<String>(exampleMeaning);
     map['mnemonic'] = Variable<String>(mnemonic);
     map['note'] = Variable<String>(note);
+    map['starred'] = Variable<bool>(starred);
     map['memorized'] = Variable<bool>(memorized);
     map['level'] = Variable<int>(level);
     if (!nullToAbsent || memorizedAt != null) {
@@ -850,8 +912,10 @@ class Word extends DataClass implements Insertable<Word> {
       foreign: Value(foreign),
       reading: Value(reading),
       example: Value(example),
+      exampleMeaning: Value(exampleMeaning),
       mnemonic: Value(mnemonic),
       note: Value(note),
+      starred: Value(starred),
       memorized: Value(memorized),
       level: Value(level),
       memorizedAt: memorizedAt == null && nullToAbsent
@@ -879,8 +943,10 @@ class Word extends DataClass implements Insertable<Word> {
       foreign: serializer.fromJson<String>(json['foreign']),
       reading: serializer.fromJson<String>(json['reading']),
       example: serializer.fromJson<String>(json['example']),
+      exampleMeaning: serializer.fromJson<String>(json['exampleMeaning']),
       mnemonic: serializer.fromJson<String>(json['mnemonic']),
       note: serializer.fromJson<String>(json['note']),
+      starred: serializer.fromJson<bool>(json['starred']),
       memorized: serializer.fromJson<bool>(json['memorized']),
       level: serializer.fromJson<int>(json['level']),
       memorizedAt: serializer.fromJson<DateTime?>(json['memorizedAt']),
@@ -899,8 +965,10 @@ class Word extends DataClass implements Insertable<Word> {
       'foreign': serializer.toJson<String>(foreign),
       'reading': serializer.toJson<String>(reading),
       'example': serializer.toJson<String>(example),
+      'exampleMeaning': serializer.toJson<String>(exampleMeaning),
       'mnemonic': serializer.toJson<String>(mnemonic),
       'note': serializer.toJson<String>(note),
+      'starred': serializer.toJson<bool>(starred),
       'memorized': serializer.toJson<bool>(memorized),
       'level': serializer.toJson<int>(level),
       'memorizedAt': serializer.toJson<DateTime?>(memorizedAt),
@@ -917,8 +985,10 @@ class Word extends DataClass implements Insertable<Word> {
     String? foreign,
     String? reading,
     String? example,
+    String? exampleMeaning,
     String? mnemonic,
     String? note,
+    bool? starred,
     bool? memorized,
     int? level,
     Value<DateTime?> memorizedAt = const Value.absent(),
@@ -932,8 +1002,10 @@ class Word extends DataClass implements Insertable<Word> {
     foreign: foreign ?? this.foreign,
     reading: reading ?? this.reading,
     example: example ?? this.example,
+    exampleMeaning: exampleMeaning ?? this.exampleMeaning,
     mnemonic: mnemonic ?? this.mnemonic,
     note: note ?? this.note,
+    starred: starred ?? this.starred,
     memorized: memorized ?? this.memorized,
     level: level ?? this.level,
     memorizedAt: memorizedAt.present ? memorizedAt.value : this.memorizedAt,
@@ -953,8 +1025,12 @@ class Word extends DataClass implements Insertable<Word> {
       foreign: data.foreign.present ? data.foreign.value : this.foreign,
       reading: data.reading.present ? data.reading.value : this.reading,
       example: data.example.present ? data.example.value : this.example,
+      exampleMeaning: data.exampleMeaning.present
+          ? data.exampleMeaning.value
+          : this.exampleMeaning,
       mnemonic: data.mnemonic.present ? data.mnemonic.value : this.mnemonic,
       note: data.note.present ? data.note.value : this.note,
+      starred: data.starred.present ? data.starred.value : this.starred,
       memorized: data.memorized.present ? data.memorized.value : this.memorized,
       level: data.level.present ? data.level.value : this.level,
       memorizedAt: data.memorizedAt.present
@@ -979,8 +1055,10 @@ class Word extends DataClass implements Insertable<Word> {
           ..write('foreign: $foreign, ')
           ..write('reading: $reading, ')
           ..write('example: $example, ')
+          ..write('exampleMeaning: $exampleMeaning, ')
           ..write('mnemonic: $mnemonic, ')
           ..write('note: $note, ')
+          ..write('starred: $starred, ')
           ..write('memorized: $memorized, ')
           ..write('level: $level, ')
           ..write('memorizedAt: $memorizedAt, ')
@@ -999,8 +1077,10 @@ class Word extends DataClass implements Insertable<Word> {
     foreign,
     reading,
     example,
+    exampleMeaning,
     mnemonic,
     note,
+    starred,
     memorized,
     level,
     memorizedAt,
@@ -1018,8 +1098,10 @@ class Word extends DataClass implements Insertable<Word> {
           other.foreign == this.foreign &&
           other.reading == this.reading &&
           other.example == this.example &&
+          other.exampleMeaning == this.exampleMeaning &&
           other.mnemonic == this.mnemonic &&
           other.note == this.note &&
+          other.starred == this.starred &&
           other.memorized == this.memorized &&
           other.level == this.level &&
           other.memorizedAt == this.memorizedAt &&
@@ -1035,8 +1117,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
   final Value<String> foreign;
   final Value<String> reading;
   final Value<String> example;
+  final Value<String> exampleMeaning;
   final Value<String> mnemonic;
   final Value<String> note;
+  final Value<bool> starred;
   final Value<bool> memorized;
   final Value<int> level;
   final Value<DateTime?> memorizedAt;
@@ -1050,8 +1134,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.foreign = const Value.absent(),
     this.reading = const Value.absent(),
     this.example = const Value.absent(),
+    this.exampleMeaning = const Value.absent(),
     this.mnemonic = const Value.absent(),
     this.note = const Value.absent(),
+    this.starred = const Value.absent(),
     this.memorized = const Value.absent(),
     this.level = const Value.absent(),
     this.memorizedAt = const Value.absent(),
@@ -1066,8 +1152,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
     required String foreign,
     this.reading = const Value.absent(),
     this.example = const Value.absent(),
+    this.exampleMeaning = const Value.absent(),
     this.mnemonic = const Value.absent(),
     this.note = const Value.absent(),
+    this.starred = const Value.absent(),
     this.memorized = const Value.absent(),
     this.level = const Value.absent(),
     this.memorizedAt = const Value.absent(),
@@ -1085,8 +1173,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Expression<String>? foreign,
     Expression<String>? reading,
     Expression<String>? example,
+    Expression<String>? exampleMeaning,
     Expression<String>? mnemonic,
     Expression<String>? note,
+    Expression<bool>? starred,
     Expression<bool>? memorized,
     Expression<int>? level,
     Expression<DateTime>? memorizedAt,
@@ -1101,8 +1191,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
       if (foreign != null) 'foreign_word': foreign,
       if (reading != null) 'reading': reading,
       if (example != null) 'example': example,
+      if (exampleMeaning != null) 'example_meaning': exampleMeaning,
       if (mnemonic != null) 'mnemonic': mnemonic,
       if (note != null) 'note': note,
+      if (starred != null) 'starred': starred,
       if (memorized != null) 'memorized': memorized,
       if (level != null) 'level': level,
       if (memorizedAt != null) 'memorized_at': memorizedAt,
@@ -1119,8 +1211,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Value<String>? foreign,
     Value<String>? reading,
     Value<String>? example,
+    Value<String>? exampleMeaning,
     Value<String>? mnemonic,
     Value<String>? note,
+    Value<bool>? starred,
     Value<bool>? memorized,
     Value<int>? level,
     Value<DateTime?>? memorizedAt,
@@ -1135,8 +1229,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
       foreign: foreign ?? this.foreign,
       reading: reading ?? this.reading,
       example: example ?? this.example,
+      exampleMeaning: exampleMeaning ?? this.exampleMeaning,
       mnemonic: mnemonic ?? this.mnemonic,
       note: note ?? this.note,
+      starred: starred ?? this.starred,
       memorized: memorized ?? this.memorized,
       level: level ?? this.level,
       memorizedAt: memorizedAt ?? this.memorizedAt,
@@ -1169,11 +1265,17 @@ class WordsCompanion extends UpdateCompanion<Word> {
     if (example.present) {
       map['example'] = Variable<String>(example.value);
     }
+    if (exampleMeaning.present) {
+      map['example_meaning'] = Variable<String>(exampleMeaning.value);
+    }
     if (mnemonic.present) {
       map['mnemonic'] = Variable<String>(mnemonic.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
+    }
+    if (starred.present) {
+      map['starred'] = Variable<bool>(starred.value);
     }
     if (memorized.present) {
       map['memorized'] = Variable<bool>(memorized.value);
@@ -1203,8 +1305,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
           ..write('foreign: $foreign, ')
           ..write('reading: $reading, ')
           ..write('example: $example, ')
+          ..write('exampleMeaning: $exampleMeaning, ')
           ..write('mnemonic: $mnemonic, ')
           ..write('note: $note, ')
+          ..write('starred: $starred, ')
           ..write('memorized: $memorized, ')
           ..write('level: $level, ')
           ..write('memorizedAt: $memorizedAt, ')
@@ -2003,6 +2107,17 @@ class $AnswerLogsTable extends AnswerLogs
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _confusedWithMeta = const VerificationMeta(
+    'confusedWith',
+  );
+  @override
+  late final GeneratedColumn<int> confusedWith = GeneratedColumn<int>(
+    'confused_with',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _activeMsMeta = const VerificationMeta(
     'activeMs',
   );
@@ -2029,6 +2144,7 @@ class $AnswerLogsTable extends AnswerLogs
     result,
     usedHint,
     wasDue,
+    confusedWith,
     activeMs,
   ];
   @override
@@ -2130,6 +2246,15 @@ class $AnswerLogsTable extends AnswerLogs
         wasDue.isAcceptableOrUnknown(data['was_due']!, _wasDueMeta),
       );
     }
+    if (data.containsKey('confused_with')) {
+      context.handle(
+        _confusedWithMeta,
+        confusedWith.isAcceptableOrUnknown(
+          data['confused_with']!,
+          _confusedWithMeta,
+        ),
+      );
+    }
     if (data.containsKey('active_ms')) {
       context.handle(
         _activeMsMeta,
@@ -2193,6 +2318,10 @@ class $AnswerLogsTable extends AnswerLogs
         DriftSqlType.bool,
         data['${effectivePrefix}was_due'],
       )!,
+      confusedWith: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}confused_with'],
+      ),
       activeMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}active_ms'],
@@ -2222,6 +2351,10 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
   /// Ulasan yang memang sudah waktunya (untuk Daya ingat).
   final bool wasDue;
 
+  /// Kata lain yang dijawab untuk soal ini, kalau tertukar (sejak skema 4).
+  /// Tanpa kunci asing: kata yang sudah terhapus cukup diabaikan.
+  final int? confusedWith;
+
   /// Waktu belajar aktif yang dihitung sampai jawaban ini.
   final int activeMs;
   const AnswerLog({
@@ -2237,6 +2370,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
     required this.result,
     required this.usedHint,
     required this.wasDue,
+    this.confusedWith,
     required this.activeMs,
   });
   @override
@@ -2256,6 +2390,9 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
     map['result'] = Variable<String>(result);
     map['used_hint'] = Variable<bool>(usedHint);
     map['was_due'] = Variable<bool>(wasDue);
+    if (!nullToAbsent || confusedWith != null) {
+      map['confused_with'] = Variable<int>(confusedWith);
+    }
     map['active_ms'] = Variable<int>(activeMs);
     return map;
   }
@@ -2276,6 +2413,9 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
       result: Value(result),
       usedHint: Value(usedHint),
       wasDue: Value(wasDue),
+      confusedWith: confusedWith == null && nullToAbsent
+          ? const Value.absent()
+          : Value(confusedWith),
       activeMs: Value(activeMs),
     );
   }
@@ -2298,6 +2438,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
       result: serializer.fromJson<String>(json['result']),
       usedHint: serializer.fromJson<bool>(json['usedHint']),
       wasDue: serializer.fromJson<bool>(json['wasDue']),
+      confusedWith: serializer.fromJson<int?>(json['confusedWith']),
       activeMs: serializer.fromJson<int>(json['activeMs']),
     );
   }
@@ -2317,6 +2458,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
       'result': serializer.toJson<String>(result),
       'usedHint': serializer.toJson<bool>(usedHint),
       'wasDue': serializer.toJson<bool>(wasDue),
+      'confusedWith': serializer.toJson<int?>(confusedWith),
       'activeMs': serializer.toJson<int>(activeMs),
     };
   }
@@ -2334,6 +2476,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
     String? result,
     bool? usedHint,
     bool? wasDue,
+    Value<int?> confusedWith = const Value.absent(),
     int? activeMs,
   }) => AnswerLog(
     id: id ?? this.id,
@@ -2348,6 +2491,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
     result: result ?? this.result,
     usedHint: usedHint ?? this.usedHint,
     wasDue: wasDue ?? this.wasDue,
+    confusedWith: confusedWith.present ? confusedWith.value : this.confusedWith,
     activeMs: activeMs ?? this.activeMs,
   );
   AnswerLog copyWithCompanion(AnswerLogsCompanion data) {
@@ -2366,6 +2510,9 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
       result: data.result.present ? data.result.value : this.result,
       usedHint: data.usedHint.present ? data.usedHint.value : this.usedHint,
       wasDue: data.wasDue.present ? data.wasDue.value : this.wasDue,
+      confusedWith: data.confusedWith.present
+          ? data.confusedWith.value
+          : this.confusedWith,
       activeMs: data.activeMs.present ? data.activeMs.value : this.activeMs,
     );
   }
@@ -2385,6 +2532,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
           ..write('result: $result, ')
           ..write('usedHint: $usedHint, ')
           ..write('wasDue: $wasDue, ')
+          ..write('confusedWith: $confusedWith, ')
           ..write('activeMs: $activeMs')
           ..write(')'))
         .toString();
@@ -2404,6 +2552,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
     result,
     usedHint,
     wasDue,
+    confusedWith,
     activeMs,
   );
   @override
@@ -2422,6 +2571,7 @@ class AnswerLog extends DataClass implements Insertable<AnswerLog> {
           other.result == this.result &&
           other.usedHint == this.usedHint &&
           other.wasDue == this.wasDue &&
+          other.confusedWith == this.confusedWith &&
           other.activeMs == this.activeMs);
 }
 
@@ -2438,6 +2588,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
   final Value<String> result;
   final Value<bool> usedHint;
   final Value<bool> wasDue;
+  final Value<int?> confusedWith;
   final Value<int> activeMs;
   const AnswerLogsCompanion({
     this.id = const Value.absent(),
@@ -2452,6 +2603,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
     this.result = const Value.absent(),
     this.usedHint = const Value.absent(),
     this.wasDue = const Value.absent(),
+    this.confusedWith = const Value.absent(),
     this.activeMs = const Value.absent(),
   });
   AnswerLogsCompanion.insert({
@@ -2467,6 +2619,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
     required String result,
     required bool usedHint,
     this.wasDue = const Value.absent(),
+    this.confusedWith = const Value.absent(),
     this.activeMs = const Value.absent(),
   }) : wordId = Value(wordId),
        courseId = Value(courseId),
@@ -2490,6 +2643,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
     Expression<String>? result,
     Expression<bool>? usedHint,
     Expression<bool>? wasDue,
+    Expression<int>? confusedWith,
     Expression<int>? activeMs,
   }) {
     return RawValuesInsertable({
@@ -2505,6 +2659,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
       if (result != null) 'result': result,
       if (usedHint != null) 'used_hint': usedHint,
       if (wasDue != null) 'was_due': wasDue,
+      if (confusedWith != null) 'confused_with': confusedWith,
       if (activeMs != null) 'active_ms': activeMs,
     });
   }
@@ -2522,6 +2677,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
     Value<String>? result,
     Value<bool>? usedHint,
     Value<bool>? wasDue,
+    Value<int?>? confusedWith,
     Value<int>? activeMs,
   }) {
     return AnswerLogsCompanion(
@@ -2537,6 +2693,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
       result: result ?? this.result,
       usedHint: usedHint ?? this.usedHint,
       wasDue: wasDue ?? this.wasDue,
+      confusedWith: confusedWith ?? this.confusedWith,
       activeMs: activeMs ?? this.activeMs,
     );
   }
@@ -2580,6 +2737,9 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
     if (wasDue.present) {
       map['was_due'] = Variable<bool>(wasDue.value);
     }
+    if (confusedWith.present) {
+      map['confused_with'] = Variable<int>(confusedWith.value);
+    }
     if (activeMs.present) {
       map['active_ms'] = Variable<int>(activeMs.value);
     }
@@ -2601,6 +2761,7 @@ class AnswerLogsCompanion extends UpdateCompanion<AnswerLog> {
           ..write('result: $result, ')
           ..write('usedHint: $usedHint, ')
           ..write('wasDue: $wasDue, ')
+          ..write('confusedWith: $confusedWith, ')
           ..write('activeMs: $activeMs')
           ..write(')'))
         .toString();
@@ -4228,8 +4389,10 @@ typedef $$WordsTableCreateCompanionBuilder = WordsCompanion Function({
   required String foreign,
   Value<String> reading,
   Value<String> example,
+  Value<String> exampleMeaning,
   Value<String> mnemonic,
   Value<String> note,
+  Value<bool> starred,
   Value<bool> memorized,
   Value<int> level,
   Value<DateTime?> memorizedAt,
@@ -4244,8 +4407,10 @@ typedef $$WordsTableUpdateCompanionBuilder = WordsCompanion Function({
   Value<String> foreign,
   Value<String> reading,
   Value<String> example,
+  Value<String> exampleMeaning,
   Value<String> mnemonic,
   Value<String> note,
+  Value<bool> starred,
   Value<bool> memorized,
   Value<int> level,
   Value<DateTime?> memorizedAt,
@@ -4349,6 +4514,11 @@ class $$WordsTableFilterComposer extends Composer<_$AppDatabase, $WordsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get exampleMeaning => $composableBuilder(
+    column: $table.exampleMeaning,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get mnemonic => $composableBuilder(
     column: $table.mnemonic,
     builder: (column) => ColumnFilters(column),
@@ -4356,6 +4526,11 @@ class $$WordsTableFilterComposer extends Composer<_$AppDatabase, $WordsTable> {
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get starred => $composableBuilder(
+    column: $table.starred,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4497,6 +4672,11 @@ class $$WordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get exampleMeaning => $composableBuilder(
+    column: $table.exampleMeaning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get mnemonic => $composableBuilder(
     column: $table.mnemonic,
     builder: (column) => ColumnOrderings(column),
@@ -4504,6 +4684,11 @@ class $$WordsTableOrderingComposer
 
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get starred => $composableBuilder(
+    column: $table.starred,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -4585,11 +4770,19 @@ class $$WordsTableAnnotationComposer
   GeneratedColumn<String> get example =>
       $composableBuilder(column: $table.example, builder: (column) => column);
 
+  GeneratedColumn<String> get exampleMeaning => $composableBuilder(
+    column: $table.exampleMeaning,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get mnemonic =>
       $composableBuilder(column: $table.mnemonic, builder: (column) => column);
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get starred =>
+      $composableBuilder(column: $table.starred, builder: (column) => column);
 
   GeneratedColumn<bool> get memorized =>
       $composableBuilder(column: $table.memorized, builder: (column) => column);
@@ -4725,8 +4918,10 @@ class $$WordsTableTableManager
                 Value<String> foreign = const Value.absent(),
                 Value<String> reading = const Value.absent(),
                 Value<String> example = const Value.absent(),
+                Value<String> exampleMeaning = const Value.absent(),
                 Value<String> mnemonic = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<bool> starred = const Value.absent(),
                 Value<bool> memorized = const Value.absent(),
                 Value<int> level = const Value.absent(),
                 Value<DateTime?> memorizedAt = const Value.absent(),
@@ -4740,8 +4935,10 @@ class $$WordsTableTableManager
                 foreign: foreign,
                 reading: reading,
                 example: example,
+                exampleMeaning: exampleMeaning,
                 mnemonic: mnemonic,
                 note: note,
+                starred: starred,
                 memorized: memorized,
                 level: level,
                 memorizedAt: memorizedAt,
@@ -4757,8 +4954,10 @@ class $$WordsTableTableManager
                 required String foreign,
                 Value<String> reading = const Value.absent(),
                 Value<String> example = const Value.absent(),
+                Value<String> exampleMeaning = const Value.absent(),
                 Value<String> mnemonic = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<bool> starred = const Value.absent(),
                 Value<bool> memorized = const Value.absent(),
                 Value<int> level = const Value.absent(),
                 Value<DateTime?> memorizedAt = const Value.absent(),
@@ -4772,8 +4971,10 @@ class $$WordsTableTableManager
                 foreign: foreign,
                 reading: reading,
                 example: example,
+                exampleMeaning: exampleMeaning,
                 mnemonic: mnemonic,
                 note: note,
+                starred: starred,
                 memorized: memorized,
                 level: level,
                 memorizedAt: memorizedAt,
@@ -5427,6 +5628,7 @@ typedef $$AnswerLogsTableCreateCompanionBuilder = AnswerLogsCompanion Function({
   required String result,
   required bool usedHint,
   Value<bool> wasDue,
+  Value<int?> confusedWith,
   Value<int> activeMs,
 });
 typedef $$AnswerLogsTableUpdateCompanionBuilder = AnswerLogsCompanion Function({
@@ -5442,6 +5644,7 @@ typedef $$AnswerLogsTableUpdateCompanionBuilder = AnswerLogsCompanion Function({
   Value<String> result,
   Value<bool> usedHint,
   Value<bool> wasDue,
+  Value<int?> confusedWith,
   Value<int> activeMs,
 });
 
@@ -5553,6 +5756,11 @@ class $$AnswerLogsTableFilterComposer
 
   ColumnFilters<bool> get wasDue => $composableBuilder(
     column: $table.wasDue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get confusedWith => $composableBuilder(
+    column: $table.confusedWith,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5685,6 +5893,11 @@ class $$AnswerLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get confusedWith => $composableBuilder(
+    column: $table.confusedWith,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get activeMs => $composableBuilder(
     column: $table.activeMs,
     builder: (column) => ColumnOrderings(column),
@@ -5797,6 +6010,11 @@ class $$AnswerLogsTableAnnotationComposer
 
   GeneratedColumn<bool> get wasDue =>
       $composableBuilder(column: $table.wasDue, builder: (column) => column);
+
+  GeneratedColumn<int> get confusedWith => $composableBuilder(
+    column: $table.confusedWith,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get activeMs =>
       $composableBuilder(column: $table.activeMs, builder: (column) => column);
@@ -5911,6 +6129,7 @@ class $$AnswerLogsTableTableManager
                 Value<String> result = const Value.absent(),
                 Value<bool> usedHint = const Value.absent(),
                 Value<bool> wasDue = const Value.absent(),
+                Value<int?> confusedWith = const Value.absent(),
                 Value<int> activeMs = const Value.absent(),
               }) => AnswerLogsCompanion(
                 id: id,
@@ -5925,6 +6144,7 @@ class $$AnswerLogsTableTableManager
                 result: result,
                 usedHint: usedHint,
                 wasDue: wasDue,
+                confusedWith: confusedWith,
                 activeMs: activeMs,
               ),
           createCompanionCallback:
@@ -5941,6 +6161,7 @@ class $$AnswerLogsTableTableManager
                 required String result,
                 required bool usedHint,
                 Value<bool> wasDue = const Value.absent(),
+                Value<int?> confusedWith = const Value.absent(),
                 Value<int> activeMs = const Value.absent(),
               }) => AnswerLogsCompanion.insert(
                 id: id,
@@ -5955,6 +6176,7 @@ class $$AnswerLogsTableTableManager
                 result: result,
                 usedHint: usedHint,
                 wasDue: wasDue,
+                confusedWith: confusedWith,
                 activeMs: activeMs,
               ),
           withReferenceMapper: (p0) => p0

@@ -2,15 +2,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/models.dart';
+import '../features/confusion/confusion_page.dart';
 import '../features/course/add_course_page.dart';
 import '../features/course/course_page.dart';
 import '../features/course/import_page.dart';
 import '../features/course/manage_words_page.dart';
 import '../features/course/word_lists_page.dart';
+import '../features/games/arrange_page.dart';
+import '../features/games/match_page.dart';
 import '../features/home/home_page.dart';
+import '../features/listen/listen_page.dart';
 import '../features/practice/kilat_page.dart';
 import '../features/stages/flashcards_page.dart';
 import '../features/practice/practice_setup_page.dart';
+import '../features/search/search_page.dart';
 import '../features/session/session_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/setup/hafalin_setup_page.dart';
@@ -54,9 +59,11 @@ final appRouter = GoRouter(
                       path: 'daftar',
                       builder: (_, s) => WordListsPage(
                         courseId: _id(s, 'id'),
-                        initialTab: s.uri.queryParameters['tab'] == 'hafal'
-                            ? 1
-                            : 0,
+                        initialTab: switch (s.uri.queryParameters['tab']) {
+                          'hafal' => 1,
+                          'bintang' => 2,
+                          _ => 0,
+                        },
                       ),
                     ),
                     GoRoute(
@@ -133,6 +140,40 @@ final appRouter = GoRouter(
         courseId: _id(s, 'id'),
         wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
       ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/dengarkan/:id',
+      builder: (_, s) => ListenPage(
+        courseId: _id(s, 'id'),
+        wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/cocokkan/:id',
+      builder: (_, s) => MatchPage(
+        courseId: _id(s, 'id'),
+        wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/susun/:id',
+      builder: (_, s) => ArrangePage(
+        courseId: _id(s, 'id'),
+        wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/cari',
+      builder: (_, _) => const SearchPage(),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/tertukar/:id',
+      builder: (_, s) => ConfusionPage(courseId: _id(s, 'id')),
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,

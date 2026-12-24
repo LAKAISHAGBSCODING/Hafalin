@@ -120,9 +120,9 @@ void main() {
     expect((await review(30, AnswerResult.benar)).chancesLeft, isNull);
 
     // Salah tiga kali berturut-turut: kembali ke Belum Hafal.
-    expect((await review(31, AnswerResult.salah)).chancesLeft, 2);
-    expect((await review(32, AnswerResult.salah)).chancesLeft, 1);
-    final down = await review(33, AnswerResult.salah);
+    expect((await review(37, AnswerResult.salah)).chancesLeft, 2);
+    expect((await review(38, AnswerResult.salah)).chancesLeft, 1);
+    final down = await review(39, AnswerResult.salah);
     expect(down.event, StatusEvent.down);
     row = (await c.read(wordRepoProvider).get(w.id))!;
     expect(row.memorized, isFalse);
@@ -277,7 +277,7 @@ void main() {
     );
     final p = const ImportParser().parse([
       ImportColumns.all,
-      [w.indonesian, w.foreign, '', '', '', 'catatan baru'],
+      [w.indonesian, w.foreign, '', '', '', '', 'catatan baru'],
       ['baru', 'das Neue', '', '', '', ''],
     ], existing: await repo.existingPairs(courseId));
     await repo.applyImport(courseId, p.ready, p.updates);

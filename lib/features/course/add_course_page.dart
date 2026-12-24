@@ -120,8 +120,8 @@ class _AddCoursePageState extends ConsumerState<AddCoursePage> {
           const SizedBox(height: Dimens.s1),
           Text(
             'Unggah file .xlsx atau .csv dengan kolom Bahasa Indonesia, '
-            'Bahasa Asing, Cara Baca, Contoh Kalimat, Bahasa Indonesia '
-            'yang Mirip, dan Catatan. Dua kolom pertama wajib.',
+            'Bahasa Asing, Cara Baca, Contoh Kalimat, Arti Contoh '
+            'Kalimat, Bahasa Indonesia yang Mirip, dan Catatan. Dua kolom pertama wajib.',
             style: t.bodySmall,
           ),
           const SizedBox(height: Dimens.s3),
@@ -143,7 +143,7 @@ class _AddCoursePageState extends ConsumerState<AddCoursePage> {
           ],
         ],
       ),
-      bottomNavigationBar: Glass(
+      bottomNavigationBar: BottomBar(
         child: SafeArea(
           top: false,
           child: Padding(

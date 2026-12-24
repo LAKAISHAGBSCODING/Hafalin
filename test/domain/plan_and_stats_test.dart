@@ -23,53 +23,6 @@ void main() {
   group('Statistik', () {
     const calc = StatsCalc();
 
-    List<DateTime> cards(DateTime day, int n) => [
-      for (var i = 0; i < n; i++) day.add(Duration(minutes: i)),
-    ];
-
-    test('hari berturut-turut: minimal 5 kartu per hari', () {
-      final now = DateTime(2026, 12, 24, 20);
-      final times = [
-        ...cards(DateTime(2026, 12, 21, 9), 5),
-        ...cards(DateTime(2026, 12, 22, 9), 6),
-        ...cards(DateTime(2026, 12, 23, 9), 4), // tidak cukup
-        ...cards(DateTime(2026, 12, 24, 9), 5),
-      ];
-      final s = calc.streak(times, now);
-      expect(s.current, 1);
-      expect(s.best, 2);
-    });
-
-    test('hari ini yang belum terisi tidak memutus hitungan', () {
-      final now = DateTime(2026, 12, 24, 8);
-      final times = [
-        ...cards(DateTime(2026, 12, 22, 9), 5),
-        ...cards(DateTime(2026, 12, 23, 9), 5),
-        ...cards(DateTime(2026, 12, 24, 7), 2),
-      ];
-      expect(calc.streak(times, now).current, 2);
-    });
-
-    test('pergantian hari: hitungan putus setelah harinya lewat', () {
-      final times = [
-        ...cards(DateTime(2026, 12, 22, 9), 5),
-        ...cards(DateTime(2026, 12, 23, 9), 5),
-      ];
-      expect(calc.streak(times, DateTime(2026, 12, 24, 23, 59)).current, 2);
-      expect(calc.streak(times, DateTime(2026, 12, 25, 0, 1)).current, 0);
-    });
-
-    test('pergantian hari dihitung memakai tanggal di HP', () {
-      final times = [
-        ...cards(DateTime(2026, 12, 23, 23, 57), 5), // 23.57-00.01
-      ];
-      final s = calc.streak(times, DateTime(2026, 12, 24, 1));
-      // 3 kartu di tanggal 23, 2 kartu di tanggal 24: tidak ada hari yang
-      // memenuhi syarat.
-      expect(s.current, 0);
-      expect(s.activeDays, isEmpty);
-    });
-
     LogEntry log({
       required AnswerContext ctx,
       AnswerResult r = AnswerResult.benar,
@@ -104,19 +57,6 @@ void main() {
       expect(r.percent, 80);
     });
 
-    test('ketepatan per mode tanpa Kartu Bolak-Balik', () {
-      final logs = [
-        log(ctx: AnswerContext.bebas),
-        log(ctx: AnswerContext.bebas, r: AnswerResult.salah),
-        log(ctx: AnswerContext.bebas, mode: CardMode.bolak),
-        log(ctx: AnswerContext.kilat, mode: CardMode.pilihan),
-      ];
-      final acc = calc.accuracyByMode(logs);
-      expect(acc[CardMode.ketik]!.percent, 50);
-      expect(acc[CardMode.pilihan]!.percent, 100);
-      expect(acc.containsKey(CardMode.bolak), isFalse);
-    });
-
     test('perkembangan hafalan dari riwayat status', () {
       final series = calc.memorizedSeries(
         [
@@ -130,28 +70,7 @@ void main() {
       expect(series.map((p) => p.count), [1, 2, 1, 1]);
     });
 
-    test('ulasan 7 hari: yang terlewat masuk hari ini', () {
-      final now = DateTime(2026, 12, 24, 10);
-      final u = calc.upcoming([
-        DateTime(2026, 12, 20),
-        DateTime(2026, 12, 24),
-        DateTime(2026, 12, 25),
-        DateTime(2026, 12, 30),
-        DateTime(2026, 12, 31),
-      ], now);
-      expect(u, [2, 1, 0, 0, 0, 0, 1]);
-    });
-
-    test('sebaran level dan kata tersulit', () {
-      expect(
-        calc.levelDistribution([
-          (memorized: false, level: 0),
-          (memorized: true, level: 1),
-          (memorized: true, level: 5),
-          (memorized: true, level: 5),
-        ]),
-        [1, 1, 0, 0, 0, 2],
-      );
+    test('kata tersulit', () {
       final hard = calc.hardestWords([
         log(ctx: AnswerContext.bebas, word: 1, r: AnswerResult.salah),
         log(ctx: AnswerContext.bebas, word: 1, r: AnswerResult.nyerah),
@@ -164,39 +83,6 @@ void main() {
         ),
       ]);
       expect(hard.map((h) => h.wordId), [1, 2]);
-    });
-
-    test('ringkasan hari ini', () {
-      final now = DateTime(2026, 12, 24, 15);
-      final t = calc.today(
-        [
-          LogEntry(
-            wordId: 1,
-            at: DateTime(2026, 12, 24, 9),
-            context: AnswerContext.hafalin,
-            mode: CardMode.ketik,
-            firstAttempt: true,
-            result: AnswerResult.benar,
-            usedHint: false,
-            activeMs: 30000,
-          ),
-          LogEntry(
-            wordId: 2,
-            at: DateTime(2026, 12, 23, 9),
-            context: AnswerContext.hafalin,
-            mode: CardMode.ketik,
-            firstAttempt: true,
-            result: AnswerResult.benar,
-            usedHint: false,
-            activeMs: 30000,
-          ),
-        ],
-        [StatusEntry(1, DateTime(2026, 12, 24, 9), true)],
-        now,
-      );
-      expect(t.cards, 1);
-      expect(t.newMemorized, 1);
-      expect(t.activeMs, 30000);
     });
   });
 

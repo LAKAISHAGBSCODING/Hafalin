@@ -31,13 +31,24 @@ class _WordFormState extends State<_WordForm> {
   late final _fo = TextEditingController(text: widget.word?.foreign);
   late final _reading = TextEditingController(text: widget.word?.reading);
   late final _example = TextEditingController(text: widget.word?.example);
+  late final _exampleMeaning = TextEditingController(
+    text: widget.word?.exampleMeaning,
+  );
   late final _mnemonic = TextEditingController(text: widget.word?.mnemonic);
   late final _note = TextEditingController(text: widget.word?.note);
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_id, _fo, _reading, _example, _mnemonic, _note]) {
+    for (final c in [
+      _id,
+      _fo,
+      _reading,
+      _example,
+      _exampleMeaning,
+      _mnemonic,
+      _note,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -55,6 +66,7 @@ class _WordFormState extends State<_WordForm> {
         foreign: _fo.text,
         reading: _reading.text,
         example: _example.text,
+        exampleMeaning: _exampleMeaning.text,
         mnemonic: _mnemonic.text,
         note: _note.text,
       ),
@@ -101,6 +113,14 @@ class _WordFormState extends State<_WordForm> {
               textDirection: dir,
               maxLines: null,
               decoration: const InputDecoration(labelText: 'Contoh Kalimat'),
+            ),
+            const SizedBox(height: Dimens.s3),
+            TextField(
+              controller: _exampleMeaning,
+              maxLines: null,
+              decoration: const InputDecoration(
+                labelText: 'Arti Contoh Kalimat',
+              ),
             ),
             const SizedBox(height: Dimens.s3),
             TextField(

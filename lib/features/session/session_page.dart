@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/haptics.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -123,6 +123,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     required bool usedHint,
     CardMode? mode,
     Direction? direction,
+    int? confusedWith,
   }) async {
     final item = state.current;
     if (item == null || _saving) return null;
@@ -137,7 +138,11 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         dir == Direction.idToForeign &&
         m != CardMode.pilihan &&
         m != CardMode.bolak) {
-      autoSpeak(context, spoken.foreign, d.language);
+      autoSpeak(
+        context,
+        m == CardMode.kalimat ? spoken.example : spoken.foreign,
+        d.language,
+      );
     }
     try {
       final row = d.rows[item.wordId];
@@ -155,6 +160,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           result: result,
           usedHint: usedHint,
           activeMs: ms,
+          confusedWith: confusedWith,
         );
         final fresh = await ref.read(wordRepoProvider).get(row.id);
         if (fresh != null) d.rows[row.id] = fresh;
@@ -200,6 +206,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         foreign: w.foreign,
         reading: w.reading,
         example: w.example,
+        exampleMeaning: w.exampleMeaning,
         mnemonic: text.trim(),
         note: w.note,
       );
@@ -257,6 +264,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         );
         body = switch (d.mode) {
           CardMode.ketik ||
+          CardMode.kalimat ||
           CardMode.dengar => TypeCard(key: ValueKey('k$_shown'), env: env),
           CardMode.pilihan => ChoiceCard(key: ValueKey('p$_shown'), env: env),
           CardMode.bolak => FlipCard(key: ValueKey('b$_shown'), env: env),
@@ -288,6 +296,9 @@ class _SessionViewState extends ConsumerState<_SessionView> {
                       ? '${state.firstCount} kata'
                       : '$answered/$total',
                   onClose: _exit,
+                  wordId: state.phase == SessionPhase.study
+                      ? null
+                      : _shownItem?.wordId,
                 ),
                 Expanded(
                   // Kartu baru masuk dari kanan sambil memudar; kartu lama
@@ -352,8 +363,11 @@ class _Header extends StatelessWidget {
     required this.progress,
     required this.counter,
     required this.onClose,
+    this.wordId,
   });
 
+  /// Kata di kartu yang sedang tampil, untuk tombol bintang.
+  final int? wordId;
   final String title;
   final double? progress;
   final String counter;
@@ -386,6 +400,7 @@ class _Header extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: Dimens.s2),
               Text(
                 counter,
                 style: t.labelMedium?.copyWith(
@@ -393,6 +408,7 @@ class _Header extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+              if (wordId != null) StarButton(wordId: wordId!),
               const AutoSpeakButton(),
             ],
           ),
@@ -407,7 +423,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Getar halus singkat untuk jawaban salah.
 /// Siapkan suara benar/salah saat layar sesi dibuka, kalau dinyalakan.
 void warmUpSounds(WidgetRef ref) {
   if (ref.read(settingsProvider).value?.soundEffects ?? true) {
@@ -415,10 +430,10 @@ void warmUpSounds(WidgetRef ref) {
   }
 }
 
-/// Umpan balik setelah menjawab: getar ringan saat salah, dan suara benar
-/// atau salah kalau dinyalakan di Pengaturan.
+/// Umpan balik setelah menjawab: getar halus dan suara benar atau salah,
+/// masing-masing bisa dimatikan di Pengaturan.
 void answerFeedback(BuildContext context, {required bool correct}) {
-  if (!correct) HapticFeedback.lightImpact();
+  Haptics.answer(context, correct: correct);
   final container = ProviderScope.containerOf(context, listen: false);
   final on = container.read(settingsProvider).value?.soundEffects ?? true;
   if (on) container.read(soundProvider).play(correct: correct);

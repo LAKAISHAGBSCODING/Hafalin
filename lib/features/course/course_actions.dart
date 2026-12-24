@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/database.dart';
 import '../../domain/import_parser.dart';
@@ -52,7 +53,49 @@ Future<bool> deleteCourse(
   return true;
 }
 
-/// Bagikan file .xlsx 5 kolom lewat menu berbagi HP. Progres pribadi tidak
+/// Menu satu pembelajaran. Mengembalikan true kalau pembelajarannya dihapus.
+Future<bool> showCourseMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Course course,
+  int wordCount, {
+  VoidCallback? onImport,
+}) async {
+  final pick = await showActions<String>(
+    context,
+    title: course.name,
+    actions: [
+      if (onImport != null)
+        const SheetAction(
+          'impor',
+          'Tambah dari file',
+          Icons.upload_file_outlined,
+        ),
+      const SheetAction('ubah', 'Ubah nama', Icons.edit_outlined),
+      const SheetAction('bagikan', 'Bagikan', Icons.ios_share_rounded),
+      const SheetAction(
+        'hapus',
+        'Hapus',
+        Icons.delete_outline_rounded,
+        destructive: true,
+      ),
+    ],
+  );
+  if (!context.mounted) return false;
+  switch (pick) {
+    case 'impor':
+      onImport!();
+    case 'ubah':
+      await renameCourse(context, ref, course);
+    case 'bagikan':
+      await shareCourse(context, ref, course);
+    case 'hapus':
+      return deleteCourse(context, ref, course, wordCount);
+  }
+  return false;
+}
+
+/// Bagikan file .xlsx lewat menu berbagi HP. Progres pribadi tidak
 /// ikut.
 Future<void> shareCourse(
   BuildContext context,
@@ -73,6 +116,7 @@ Future<void> shareCourse(
           foreign: w.foreign,
           reading: w.reading,
           example: w.example,
+          exampleMeaning: w.exampleMeaning,
           mnemonic: w.mnemonic,
           note: w.note,
         ),
@@ -129,24 +173,49 @@ class _TextDialogState extends State<_TextDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      controller: _c,
-      autofocus: true,
-      textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(labelText: widget.label),
-      onSubmitted: (v) => Navigator.pop(context, v),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Batal'),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Dialog(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Dimens.s5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.title,
+              style: t.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: Dimens.s4),
+            TextField(
+              controller: _c,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: widget.label),
+              onSubmitted: (v) => Navigator.pop(context, v),
+            ),
+            const SizedBox(height: Dimens.s4),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Batal'),
+                  ),
+                ),
+                const SizedBox(width: Dimens.s3),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, _c.text),
+                    child: Text(widget.action),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _c.text),
-        child: Text(widget.action),
-      ),
-    ],
-  );
+    );
+  }
 }

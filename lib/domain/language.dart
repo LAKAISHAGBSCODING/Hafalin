@@ -84,6 +84,14 @@ class Language {
     Language(code: other, name: 'Lainnya', ttsLocale: null, specialChars: []),
   ];
 
+  /// Untuk membacakan arti. Tidak ikut di pilihan bahasa pembelajaran.
+  static const indonesian = Language(
+    code: 'id',
+    name: 'Indonesia',
+    ttsLocale: 'id-ID',
+    specialChars: [],
+  );
+
   static Language of(String code) =>
       all.firstWhere((l) => l.code == code, orElse: () => all.last);
 

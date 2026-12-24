@@ -41,9 +41,9 @@ void main() {
 
   setUpAll(() async {
     await initializeDateFormatting('id');
-    await _loadFont('PlusJakartaSans', [
-      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'])
-        'assets/fonts/PlusJakartaSans-$w.ttf',
+    await _loadFont('Inter', [
+      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
+        'assets/fonts/Inter-$w.ttf',
     ]);
     final sdk = Platform.environment['FLUTTER_ROOT'] ?? 'C:/dev/flutter';
     await _loadFont('MaterialIcons', [

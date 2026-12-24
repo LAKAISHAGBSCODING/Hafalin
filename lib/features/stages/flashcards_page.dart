@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
@@ -89,7 +90,11 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(stage == null ? 'Kenali' : 'Kenali · Tahap $stage'),
-        actions: const [AutoSpeakButton()],
+        actions: [
+          if (_cards != null && _index < _cards!.length)
+            StarButton(wordId: _cards![_index].id),
+          const AutoSpeakButton(),
+        ],
       ),
       body: course == null
           ? const LoadingView()
@@ -189,11 +194,14 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                                 word: w,
                                 language: lang,
                                 showBack: _flipped.contains(w.id),
-                                onTap: () => setState(() {
-                                  if (!_flipped.remove(w.id)) {
-                                    _flipped.add(w.id);
-                                  }
-                                }),
+                                onTap: () {
+                                  Haptics.tick(context);
+                                  setState(() {
+                                    if (!_flipped.remove(w.id)) {
+                                      _flipped.add(w.id);
+                                    }
+                                  });
+                                },
                               ),
                             );
                           },
@@ -279,7 +287,12 @@ class _FlipTile extends StatelessWidget {
     final c = context.colors;
     final dir = language.rtl ? TextDirection.rtl : TextDirection.ltr;
 
-    Widget info(String label, String value, {bool foreign = false}) => Padding(
+    Widget info(
+      String label,
+      String value, {
+      bool foreign = false,
+      String detail = '',
+    }) => Padding(
       padding: const EdgeInsets.only(bottom: Dimens.s3),
       child: Column(
         children: [
@@ -290,6 +303,12 @@ class _FlipTile extends StatelessWidget {
             textDirection: foreign ? dir : TextDirection.ltr,
             style: t.bodyMedium,
           ),
+          if (detail.isNotEmpty)
+            Text(
+              detail,
+              textAlign: TextAlign.center,
+              style: t.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
         ],
       ),
     );
@@ -327,7 +346,12 @@ class _FlipTile extends StatelessWidget {
           const SizedBox(height: Dimens.s2),
           if (word.reading.isNotEmpty) info('Cara Baca', word.reading),
           if (word.example.isNotEmpty)
-            info('Contoh Kalimat', word.example, foreign: true),
+            info(
+              'Contoh Kalimat',
+              word.example,
+              foreign: true,
+              detail: word.exampleMeaning,
+            ),
           if (word.note.isNotEmpty) info('Catatan', word.note),
           if (word.mnemonic.isNotEmpty) info('Mirip', word.mnemonic),
         ],
@@ -391,7 +415,7 @@ class _EndCard extends StatelessWidget {
               Text(
                 'Semua $count kartu sudah dilihat',
                 textAlign: TextAlign.center,
-                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: Dimens.s1),
               Text(

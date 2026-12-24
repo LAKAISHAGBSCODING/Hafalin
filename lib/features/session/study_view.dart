@@ -230,8 +230,7 @@ class _WordBox extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(Dimens.controlRadius),
-        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(Dimens.groupRadius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,6 +248,7 @@ class _WordBox extends StatelessWidget {
                   ),
                 ),
               ),
+              StarButton(wordId: word.id),
               SpeakButton(text: word.foreign, language: lang),
             ],
           ),
@@ -269,12 +269,10 @@ class _WordBox extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
-                    word.example,
-                    style: t.bodyMedium?.copyWith(color: c.textSecondary),
-                    textDirection: lang.rtl
-                        ? TextDirection.rtl
-                        : TextDirection.ltr,
+                  child: _Example(
+                    word: word,
+                    rtl: lang.rtl,
+                    hideMeaning: hideIndonesian,
                   ),
                 ),
                 SpeakButton(text: word.example, language: lang, size: 20),
@@ -297,6 +295,41 @@ class _WordBox extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Contoh kalimat dengan artinya di bawah. Artinya ikut disembunyikan saat
+/// kolom Indonesia ditutup, supaya tidak membocorkan jawaban.
+class _Example extends StatelessWidget {
+  const _Example({
+    required this.word,
+    required this.rtl,
+    required this.hideMeaning,
+  });
+
+  final WordData word;
+  final bool rtl;
+  final bool hideMeaning;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          word.example,
+          style: t.bodyMedium,
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        ),
+        if (word.exampleMeaning.isNotEmpty)
+          _Maskable(
+            text: word.exampleMeaning,
+            hidden: hideMeaning,
+            style: t.bodyMedium?.copyWith(color: context.colors.textSecondary),
+          ),
+      ],
     );
   }
 }
@@ -342,8 +375,7 @@ class _Table extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(Dimens.controlRadius),
-          border: Border.all(color: c.border),
+          borderRadius: BorderRadius.circular(Dimens.groupRadius),
         ),
         child: Table(
           columnWidths: const {
@@ -383,6 +415,7 @@ class _Table extends StatelessWidget {
                           ),
                         ),
                         SpeakButton(text: w.foreign, language: lang, size: 20),
+                        StarButton(wordId: w.id, size: 20),
                       ],
                     ),
                   ),
@@ -392,12 +425,10 @@ class _Table extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(Dimens.s3),
-                    child: Text(
-                      w.example,
-                      style: t.bodyMedium,
-                      textDirection: lang.rtl
-                          ? TextDirection.rtl
-                          : TextDirection.ltr,
+                    child: _Example(
+                      word: w,
+                      rtl: lang.rtl,
+                      hideMeaning: hideIndonesian,
                     ),
                   ),
                   Padding(

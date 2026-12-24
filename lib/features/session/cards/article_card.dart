@@ -176,7 +176,10 @@ class _ArticleButton extends StatelessWidget {
       onPressed: onTap ?? () {},
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(48, 64),
-        side: BorderSide(color: color, width: state == null ? 1 : 2),
+        side: BorderSide(
+          color: state == null ? Colors.transparent : color,
+          width: 2,
+        ),
         backgroundColor: state == null ? c.surface : c.tint(color),
         foregroundColor: c.text,
         textStyle: const TextStyle(

@@ -9,6 +9,7 @@ class WordData {
     required this.foreign,
     this.reading = '',
     this.example = '',
+    this.exampleMeaning = '',
     this.mnemonic = '',
     this.note = '',
   });
@@ -18,6 +19,7 @@ class WordData {
   final String foreign;
   final String reading;
   final String example;
+  final String exampleMeaning;
   final String mnemonic;
   final String note;
 

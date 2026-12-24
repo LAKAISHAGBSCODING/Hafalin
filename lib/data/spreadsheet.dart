@@ -100,7 +100,7 @@ class Spreadsheet {
     return v.toString();
   }
 
-  /// File .xlsx 6 kolom.
+  /// File .xlsx 7 kolom.
   Uint8List buildXlsx(List<WordDraft> words) {
     final book = Excel.createExcel();
     const name = 'Kosakata';
@@ -116,12 +116,13 @@ class Spreadsheet {
         TextCellValue(w.foreign),
         TextCellValue(w.reading),
         TextCellValue(w.example),
+        TextCellValue(w.exampleMeaning),
         TextCellValue(w.mnemonic),
         TextCellValue(w.note),
       ]);
     }
     for (var i = 0; i < ImportColumns.all.length; i++) {
-      sheet.setColumnWidth(i, i == 3 || i == 5 ? 40 : 24);
+      sheet.setColumnWidth(i, i == 3 || i == 4 || i == 6 ? 40 : 24);
     }
     book.setDefaultSheet(name);
     final bytes = book.encode();
@@ -136,6 +137,7 @@ class Spreadsheet {
       foreign: 'das Auto; der Wagen',
       reading: 'das AU-to',
       example: 'Das Auto ist rot.',
+      exampleMeaning: 'Mobil itu merah.',
       mnemonic: 'otomotif',
     ),
     WordDraft(
@@ -143,6 +145,7 @@ class Spreadsheet {
       foreign: 'das Haus',
       reading: 'das haus',
       example: 'Mein Haus ist klein.',
+      exampleMeaning: 'Rumahku kecil.',
       mnemonic: 'house',
     ),
     WordDraft(
@@ -150,6 +153,7 @@ class Spreadsheet {
       foreign: 'der Apfel',
       reading: 'der AP-fel',
       example: 'Ich esse einen Apfel.',
+      exampleMeaning: 'Aku makan sebuah apel.',
       mnemonic: 'apel',
     ),
     WordDraft(
@@ -157,6 +161,7 @@ class Spreadsheet {
       foreign: 'dieser; diese; dieses',
       reading: 'DI-zer / DI-ze / DI-zes',
       example: 'Dieser Kaffee ist gut.',
+      exampleMeaning: 'Kopi ini enak.',
       note: 'dieser untuk kata der, diese untuk die, dieses untuk das',
     ),
   ]);

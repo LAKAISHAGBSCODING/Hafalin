@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -5,7 +7,10 @@ import '../../data/database.dart';
 import '../../data/repositories.dart';
 import '../../domain/choice_builder.dart';
 import '../../domain/language.dart';
+import '../../domain/match_round.dart';
 import '../../domain/models.dart';
+import '../../domain/sentence_gap.dart';
+import '../../domain/sentence_order.dart';
 import '../study/study_service.dart';
 
 /// Kenapa sebuah latihan belum bisa dipakai (null kalau bisa).
@@ -16,6 +21,8 @@ class PracticeAvailability {
     required this.reasons,
     required this.stubborn,
     required this.kilatBest,
+    required this.matchReason,
+    required this.orderReason,
   });
 
   final Course course;
@@ -23,6 +30,10 @@ class PracticeAvailability {
   final Map<PracticeType, String?> reasons;
   final List<int> stubborn;
   final int? kilatBest;
+
+  /// Kenapa Cocokkan dan Susun Kalimat belum bisa dipakai.
+  final String? matchReason;
+  final String? orderReason;
 
   Language get language => Language.of(course.language);
 }
@@ -62,6 +73,9 @@ final practiceAvailabilityProvider = FutureProvider.autoDispose
       } else if (!tts) {
         dengar = 'Suara bahasa ${lang.name} belum ada di HP ini.';
       }
+      final kalimat = data.any((w) => sentenceGap(w) != null)
+          ? null
+          : 'Butuh contoh kalimat yang memuat katanya.';
       final bandel = stubborn.isEmpty
           ? 'Belum ada kata yang sering salah'
           : null;
@@ -72,11 +86,18 @@ final practiceAvailabilityProvider = FutureProvider.autoDispose
         words: words,
         stubborn: stubborn,
         kilatBest: best?.bestScore,
+        matchReason: buildMatchRounds(data, Random()).isEmpty
+            ? 'Butuh minimal $matchMinPairs kata yang berbeda.'
+            : null,
+        orderReason: data.any((w) => sentenceOrder(w) != null)
+            ? null
+            : 'Butuh contoh kalimat minimal 3 kata.',
         reasons: {
           PracticeType.kilat: kilat,
           PracticeType.artikel: artikel,
           PracticeType.dengar: dengar,
           PracticeType.bandel: bandel,
+          PracticeType.kalimat: kalimat,
           PracticeType.bebas: bebas,
         },
       );

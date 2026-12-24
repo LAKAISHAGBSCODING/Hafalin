@@ -16,7 +16,7 @@ Dua ciri khas yang tidak boleh hilang:
 - Package ID: **com.lakaisha.hafalin** (final, lihat bagian 14)
 - Target versi 1: APK Android. Kode harus tetap siap untuk iOS.
 - Data: tersimpan di HP, tanpa login, bisa dipakai offline.
-- Tampilan: biru putih, modern, ringan, dengan sentuhan kaca dan pilihan tema gelap. Detail di bagian 13.
+- Tampilan: biru putih, modern, ringan, bergaya iOS dengan pilihan tema gelap. Detail di bagian 13.
 - Bahasa aplikasi: Indonesia yang natural.
 
 ## 2. Teknis
@@ -53,6 +53,7 @@ Format .xlsx atau .csv. Baris pertama adalah judul kolom.
 | Bahasa Asing | Ya |
 | Cara Baca | Tidak |
 | Contoh Kalimat | Tidak |
+| Arti Contoh Kalimat | Tidak |
 | Bahasa Indonesia yang Mirip | Tidak |
 | Catatan | Tidak |
 
@@ -101,10 +102,13 @@ Navigasi bawah berisi tiga menu: **Beranda, Statistik, Pengaturan**. Navigasi in
 
 | Latihan | Isi |
 |---|---|
-| **Kilat 60 Detik** | 4 Pilihan sebanyak mungkin dalam 60 detik. Tampilkan skor dan rekor pribadi per pembelajaran |
+| **Kilat** | 4 Pilihan sebanyak mungkin dalam 60 detik dengan rekor pribadi, atau **Santai** tanpa waktu dan tanpa rekor |
+| **Cocokkan** | Pasangkan kata dengan artinya, 5 pasang sekali tampil |
+| **Susun Kalimat** | Urutkan kata dari contoh kalimat yang diacak |
 | **der / die / das** | Muncul kata benda tanpa artikel, pilih artikelnya. Hanya untuk bahasa Jerman |
 | **Dengar dan Ketik** | Suara diputar, ketik kata asingnya. Ada tombol putar ulang dan putar pelan |
 | **Kata Bandel** | Kata yang sering salah, dengan mode Ketik |
+| **Lengkapi Kalimat** | Isi kata yang kosong di contoh kalimat |
 | **Latihan Bebas** | Atur sendiri mode, arah, sumber, dan jumlah kata |
 
 - Selain Kilat, pilih 10, 20, atau semua kata. Pilihan terakhir diingat, jadi latihan bisa dimulai dengan satu ketukan.
@@ -116,19 +120,13 @@ Navigasi bawah berisi tiga menu: **Beranda, Statistik, Pengaturan**. Navigasi in
 
 Bisa dilihat untuk semua pembelajaran atau satu saja, dalam rentang 7 hari, 30 hari, atau semua. Urutan dari atas:
 
-1. **Hari ini:** kartu dijawab, kata baru hafal, dan waktu belajar.
-2. **Hari berturut-turut:** jumlah sekarang, rekor, dan kalender bulan ini. Satu hari dihitung kalau minimal 5 kartu dijawab, memakai tanggal di HP. Hari ini yang belum terisi tidak memutus hitungan sebelum harinya lewat.
-3. **Perkembangan hafalan:** grafik garis jumlah kata berstatus Sudah Hafal dari waktu ke waktu.
-4. **Daya ingat:** persentase kata yang lulus Ulas Ulang. Ini angka terpenting, jadi beri penjelasan satu kalimat.
-5. **Ketepatan per latihan:** persentase benar pada percobaan pertama untuk tiap mode.
-6. **Ulasan 7 hari ke depan:** grafik batang jumlah kata per hari. Yang terlewat masuk ke hari ini.
-7. **Sebaran level:** jumlah kata di Belum Hafal dan level 1-5.
-8. **Kata tersulit:** 10 kata teratas, dengan tombol Latih Sekarang.
+1. **Kata Sudah Hafal:** jumlah sekarang dari semua kata, dan grafik perkembangannya.
+2. **Daya ingat:** persentase ulasan yang sudah waktunya dan dijawab benar tanpa Bantuan pada percobaan pertama. Muncul setelah 10 ulasan.
+3. **Kata tersulit:** 10 kata yang paling sering salah, dengan tombol untuk langsung melatihnya.
 
 Aturan statistik:
 - Semua angka dihitung dari riwayat asli. Jangan memakai data palsu.
-- Kalau data belum cukup, tulis apa yang dibutuhkan, misalnya "Selesaikan 10 ulasan untuk melihat daya ingat".
-- Waktu belajar berhenti dihitung kalau tidak ada aktivitas selama 60 detik atau aplikasi ditutup.
+- Kalau data belum cukup, tulis apa yang dibutuhkan.
 - Menyentuh grafik menampilkan tanggal dan angka pastinya.
 
 ### H. Pengaturan
@@ -148,12 +146,13 @@ Pengaturan sebelum main: arah tebakan, jumlah, urutan, serta tampilkan atau semb
 |---|---|---|
 | Ketik Jawaban | Ketik jawaban. Ada tombol Bantuan dan Nyerah | Bisa mengubah status, lihat bagian 7 |
 | 4 Pilihan | 1 benar, 3 pengecoh dari pembelajaran yang sama | Tidak ada |
-| Kartu Bolak-Balik | Tebak, balik, lalu pilih Lupa atau Lanjut | Tidak ada |
+| Kartu Bolak-Balik | Tebak, balik, lalu pilih Lupa atau Ingat. Bisa juga digeser: kanan ingat, kiri lupa | Tidak ada |
 | Dengar dan Ketik | Dengar suara, ketik kata asingnya | Tidak ada |
 | der / die / das | Pilih artikel kata benda | Tidak ada |
+| Lengkapi Kalimat | Ketik kata yang kosong di contoh kalimat | Tidak ada |
 
 - **Buat kata mirip dari kartu:** setelah jawaban salah, tampilkan tombol "Buat kata mirip", atau "Ubah kata mirip" kalau sudah ada isinya. Pengguna mengetik di panel bawah tanpa keluar dari sesi, dan hasilnya langsung tersimpan ke kata itu.
-- Bantuan bertahap: tekan pertama memunculkan kata Indonesia yang mirip, tekan kedua huruf pertama. Kalau kolom mirip kosong, langsung huruf pertama.
+- Bantuan bertahap: tekan pertama memunculkan kata Indonesia yang mirip, lalu setiap tekan membuka satu huruf (`der H•••`). Kalau kolom mirip kosong, langsung huruf. Huruf terakhir tidak dibuka.
 - 4 Pilihan butuh minimal 4 jawaban berbeda. Kalau kurang, nonaktifkan mode dan jelaskan alasannya. Pengecoh tidak boleh ikut benar.
 - Kata yang salah atau Lupa diulang di akhir sesi, kecuali di Kilat 60 Detik.
 
@@ -233,7 +232,7 @@ Periksa dengan urutan ini:
 6. **Ulas Ulang dan Belajar Hari Ini:** jadwal, daftar Sudah Hafal, dan alur gabungan, lengkap dengan tes otomatis.
 7. **Cadangan dan APK percobaan:** cadangkan dan pulihkan data, buat keystore, atur signing release, lalu buat APK. Saya pakai 3-5 hari dan memberi masukan. Pakai keystore yang sama untuk semua APK berikutnya supaya pembaruan tidak menghapus data. Perubahan database setelah ini wajib memakai migrasi.
 8. **Latihan:** 4 Pilihan, Kartu Bolak-Balik, suara, dan semua latihan di halaman F.
-9. **Statistik:** semua isi halaman G. Tes otomatis untuk hari berturut-turut, daya ingat, dan pergantian hari.
+9. **Statistik:** semua isi halaman G. Tes otomatis untuk daya ingat dan pergantian hari.
 10. **Pelengkap:** pengingat harian dan bagikan pembelajaran.
 11. **APK akhir:** ikon, splash screen, nomor versi, tes menyeluruh, lalu `flutter build apk --release`.
 
@@ -255,44 +254,45 @@ Periksa dengan urutan ini:
 
 | Peran | Terang | Gelap |
 |---|---|---|
-| Latar | `#F3F7FD` | `#0C1524` |
-| Permukaan | `#FFFFFF` | `#16243A` |
-| Teks utama | `#10203A` | `#E8EFFA` |
-| Teks kedua | `#52637D` | `#9DB0CC` |
-| Biru utama | `#1F5FD6` | `#7FB0FF` |
-| Teks di tombol biru | `#FFFFFF` | `#0A1A33` |
-| Benar / hafal | `#177A4B` | `#5FD39A` |
-| Salah / keluar | `#C23434` | `#FF8F8F` |
-| Bantuan / hampir | `#8F5600` | `#F2BE5C` |
+| Latar | `#F2F2F7` | `#000000` |
+| Permukaan | `#FFFFFF` | `#1C1C1E` |
+| Kontrol (segmen, tombol tenang) | `#E5E5EC` | `#2C2C30` |
+| Teks utama | `#111113` | `#F7F7FA` |
+| Teks kedua | `#636369` | `#A3A3AB` |
+| Biru utama | `#005CD0` | `#3B96FF` |
+| Teks di tombol biru | `#FFFFFF` | `#00142E` |
+| Benar / hafal | `#156A30` | `#32D05C` |
+| Salah / keluar | `#BE0F1B` | `#FF6B63` |
+| Bantuan / hampir | `#854B00` | `#FFB340` |
 
-- Biru dipakai untuk aksi utama dan progres saja. Hijau, merah, dan kuning hanya untuk arti di atas, bukan hiasan.
+- Biru dipakai untuk aksi utama dan progres saja. Untuk hasil jawaban, hijau, merah, dan kuning hanya dipakai sesuai arti di atas. Pengecualian: ikon menu memakai kotak berwarna (`HafalinColors.tile...`) sebagai pembeda menu.
+- Kontras semua warna tulisan minimal 4,5 dan diperiksa di `test/widget_test.dart`.
 - Benar dan salah selalu disertai ikon atau teks, tidak hanya warna.
 - Tema awal mengikuti HP. Pilihan pengguna disimpan.
 - Semua warna diambil dari satu file tema. Jangan menulis kode warna langsung di halaman.
 
-### Efek kaca
-- Pakai hanya di elemen yang melayang di atas konten: bar atas saat digulir, navigasi dan bar tombol bawah, serta bottom sheet.
-- Blur sekitar 16, permukaan 75-85% tidak tembus, garis tepi tipis 1 px.
-- Kartu soal, daftar kata, dan kotak ketik memakai permukaan solid supaya mudah dibaca dan tetap lancar.
-- Jangan memakai blur di item daftar yang digulir. Kalau animasi patah-patah di HP asli, ganti blur dengan permukaan solid.
+### Permukaan
+- Tanpa blur dan tanpa efek kaca, supaya ringan di HP lama. Bar bawah padat dengan garis tipis.
+- Isi dikelompokkan dalam kotak membulat tanpa garis tepi (`ListGroup`, atau `GroupedItem` untuk daftar panjang), dipisah garis tipis.
+- Menu pilihan muncul dari bawah (`showActions`), pesan penting di tengah (`showAlert`), pilihan berderet memakai `Segments`, dan saklar memakai `SwitchRow`.
 
 ### Huruf dan bentuk
-- Font Plus Jakarta Sans, disimpan di aset aplikasi supaya jalan offline. Pastikan ä, ö, ü, ß tampil benar.
-- Kata di kartu 32-36, judul halaman 24, isi 16, keterangan 13-14. Tata letak tidak boleh rusak saat ukuran huruf HP diperbesar.
-- Jarak memakai kelipatan 4. Sudut 20 untuk kartu soal, 12 untuk tombol dan kotak ketik.
+- Font Inter, disimpan di aset aplikasi supaya jalan offline. Hanya berisi huruf Latin; bahasa lain memakai font HP.
+- Judul halaman utama 32, kata di kartu 34 (bisa kecil atau besar lewat Pengaturan), isi 16, keterangan 13-14. Tata letak tidak boleh rusak saat ukuran huruf HP diperbesar.
+- Jarak memakai kelipatan 4. Sudut 22 untuk kartu soal, 16 untuk kelompok, 13 untuk tombol dan kotak ketik.
 - Area sentuh minimal 48 x 48.
-- Satu set ikon garis yang konsisten.
 
 ### Gerak
-- Pindah halaman dan muncul elemen 180-250 ms, balik kartu sekitar 350 ms, tanpa efek memantul berlebihan.
-- Salah: getar halus singkat. Benar: perubahan warna lembut dan angka progres naik.
+- Pindah halaman bergeser dari kanan dan bisa ditutup dengan menggeser dari tepi kiri. Gulir memantul di ujung.
+- Yang bisa ditekan mengecil sedikit (`Pressable`). Muncul elemen 180-250 ms, balik kartu sekitar 350 ms.
+- Animasi hanya mengubah posisi, skala, putaran, atau transparansi.
+- Getar halus saat menjawab dan membalik kartu, bisa dimatikan.
 - Hormati pengaturan kurangi animasi di HP.
 
 ### Tata letak
-- Beranda: Belajar Hari Ini jadi satu-satunya tombol biru penuh. Daftar pembelajaran langsung terlihat di bawahnya, dengan nama, progres, dan jumlah kata yang waktunya diulas. Tanpa banner sambutan besar.
-- Statistik: satu kolom dengan jarak lega, bukan tumpukan kotak angka. Grafik memakai biru utama, garis bantu tipis, dan label yang terbaca di kedua tema. Hijau dan merah hanya untuk benar dan salah.
-- Latihan: daftar sederhana dengan ikon, nama, dan satu kalimat penjelasan.
-- Menu Pembelajaran: Hafalin jadi satu-satunya tombol biru penuh. Menu lain lebih tenang.
+- Beranda: kotak cari, lalu daftar pembelajaran dengan nama, progres, dan jumlah kata yang waktunya diulas.
+- Menu Pembelajaran: kartu tahap jadi satu-satunya yang berwarna penuh. Latihan berupa kisi dua kolom per kelompok, dan menjadi daftar satu kolom kalau huruf HP besar.
+- Statistik: satu kolom dengan jarak lega, hanya tiga bagian.
 - Layar Kartu: fokus ke soal. Hanya ada progres, kartu, kotak ketik, huruf khusus, dan tombol. Kotak ketik dan tombol tetap terlihat saat keyboard terbuka.
 
 ### Yang harus dihindari
@@ -340,7 +340,7 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Isi file diperiksa dulu (versi, struktur, kelengkapan) sebelum menimpa data yang ada. Kalau tidak valid, data lama tidak disentuh.
 
 ### Font
-- Plus Jakarta Sans diunduh sekali dari Google Fonts, disimpan di `assets/fonts/`, bersama file lisensi OFL-nya.
+- Inter 4.1 disimpan di `assets/fonts/` bersama file lisensi OFL-nya (menggantikan Plus Jakarta Sans sejak versi 1.1.0).
 
 ## 15. Catatan Rilis APK
 
@@ -348,7 +348,7 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Password dan lokasi keystore ada di `android/key.properties` (masuk `.gitignore`, tidak pernah di-commit).
 - Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
 - Versi pertama: `1.0.0+1`. Naikkan angka setelah `+` setiap membuat APK baru.
-- Skema database versi 2 (sejak 1.0.12). Perubahan database setelah ini wajib memakai migrasi Drift.
+- Skema database versi 4 (sejak 1.0.15). Perubahan database setelah ini wajib memakai migrasi Drift.
 
 ## 16. Perubahan setelah tes di HP (versi 1.0.1)
 
@@ -463,3 +463,35 @@ Atas permintaan pengguna:
 - **Salin prompt AI** di halaman impor, sesuai bahasa pembelajaran.
 - Lembar bawah dan halaman penutup kartu bisa digulir kalau huruf HP besar. Ikon notifikasi memakai siluet putih. Versi di Pengaturan harus sama dengan pubspec.yaml.
 - Kode Belajar Hari Ini dan daftar latihan lama yang tidak dipakai dihapus. Riwayat lamanya tetap terbaca.
+
+## 28. Arti contoh kalimat dan prinsip fitur (versi 1.0.14)
+
+- **Prinsip dari pengguna:** belajar tanpa tekanan, jadi tidak ada target harian dan sejenisnya. Fitur hanya untuk menghafal kosakata.
+- Kolom baru **Arti Contoh Kalimat** (opsional), juga ada di template, file yang dibagikan, form kata, dan prompt AI. Tampil redup tepat di bawah kalimatnya, dan ikut tertutup saat kolom Indonesia ditutup di Layar Hafalan.
+- Saat impor memperbarui kata lama, kalimat baru tanpa arti mengosongkan arti lama supaya tidak salah pasangan.
+- Panel info kata dibagi per bagian dengan garis tipis. Cara Baca pindah ke bawah kata asingnya.
+- Database naik ke skema 3 dan cadangan ke format 3. Data dan cadangan lama tetap terbaca.
+
+## 29. Latihan kalimat dan kata pilihan (versi 1.0.15)
+
+- **Lengkapi Kalimat:** kata dikosongkan dari contoh kalimatnya, lalu diketik. Hanya untuk kata yang bentuknya persis ada di kalimat. Kata benda boleh dijawab dengan atau tanpa artikel. Status kata tidak berubah.
+- **Sering Tertukar:** kalau jawaban salah ternyata kata lain di pembelajaran yang sama, pasangannya dicatat dan ditampilkan berdampingan. Masuk daftar setelah tertukar 2 kali, dan hilang setelah keduanya dijawab benar 2 kali. Kilat tidak ikut dicatat.
+- **Dengarkan Otomatis:** kata, arti, contoh kalimat, dan artinya dibacakan berurutan. Layar ditahan tetap menyala, dan suara berhenti kalau aplikasi ditinggal.
+- **Ulas kapan saja:** di Ulas Ulang bisa memilih semua kata yang sudah hafal. Ini hanya latihan, jadi status, level, dan jadwal tidak berubah. Pilihan ini menggantikan ulasan lebih awal.
+- **Bintang:** kata bisa ditandai dari kartu, Layar Hafalan, dan daftar kata, lalu dilatih sendiri.
+- Contoh kalimat sekarang menyala dari awal setelah jawaban benar.
+- Kartu "Hari berturut-turut" dihapus karena terasa menekan.
+- Database naik ke skema 4 dan cadangan ke format 4.
+
+## 30. Tampilan gaya iOS dan latihan baru (versi 1.1.0)
+
+- Seluruh tampilan diganti ke gaya iOS yang ringan (bagian 13 ditulis ulang). Aturan hafalan, database, dan format cadangan tidak berubah.
+- **Kartu Bolak-Balik** bisa dijawab dengan digeser setelah dibalik.
+- **Bantuan bertahap** di mode ketik membuka satu huruf setiap ditekan.
+- **Cocokkan**: paling banyak 30 kata sekali main. Dalam satu ronde tidak ada dua kata dengan arti atau jawaban yang sama. Tidak mengubah status dan tidak masuk riwayat.
+- **Susun Kalimat**: contoh kalimat 3 sampai 14 kata, paling banyak 15 kalimat sekali main. Tidak untuk bahasa yang ditulis tanpa spasi. Tidak mengubah status dan tidak masuk riwayat.
+- **Kilat Santai**: tanpa waktu dan tanpa rekor, berhenti kapan saja.
+- **Cari Kata** di Beranda mencari di semua pembelajaran, dari bahasa asing atau artinya. Aksen tidak perlu diketik. Hasilnya membuka lembar detail kata, yang juga terbuka dari daftar kata.
+- **Pengaturan** baru: ukuran kata di kartu dan getar halus.
+- **Statistik** diringkas menjadi tiga bagian. Hari ini, ketepatan per mode, jadwal 7 hari, dan sebaran level dihapus. Riwayatnya tetap tersimpan.
+- **Tahan tombol suara** di samping kata atau kalimat untuk memutar pelan. Ketuk biasa tetap memutar normal.

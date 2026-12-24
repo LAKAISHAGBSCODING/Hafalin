@@ -47,6 +47,7 @@ class _HafalinAppState extends ConsumerState<HafalinApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: mode,
+      scrollBehavior: const AppScrollBehavior(),
       routerConfig: appRouter,
       locale: const Locale('id'),
       supportedLocales: const [Locale('id')],

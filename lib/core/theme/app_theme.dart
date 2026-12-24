@@ -1,3 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoPageTransitionsBuilder,
+        CupertinoTextThemeData,
+        CupertinoThemeData;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,8 +10,9 @@ import 'app_colors.dart';
 
 /// Ukuran, sudut, dan gerak (bagian 13).
 class Dimens {
-  static const cardRadius = 20.0;
-  static const controlRadius = 12.0;
+  static const cardRadius = 22.0;
+  static const groupRadius = 16.0;
+  static const controlRadius = 13.0;
   static const minTouch = 48.0;
 
   /// Jarak memakai kelipatan 4.
@@ -15,17 +21,15 @@ class Dimens {
 
   /// Kata di kartu 32-36.
   static const cardWord = 34.0;
-  static const pageTitle = 24.0;
+  static const pageTitle = 32.0;
   static const body = 16.0;
   static const caption = 13.0;
-
-  /// Blur kaca.
-  static const glassBlur = 16.0;
 }
 
 class Motion {
   static const page = Duration(milliseconds: 220);
   static const appear = Duration(milliseconds: 200);
+  static const press = Duration(milliseconds: 110);
   static const flip = Duration(milliseconds: 350);
 
   /// Hormati pengaturan kurangi animasi di HP.
@@ -34,7 +38,7 @@ class Motion {
 }
 
 class AppTheme {
-  static const fontFamily = 'PlusJakartaSans';
+  static const fontFamily = 'Inter';
 
   static ThemeData light() => _build(HafalinColors.light, Brightness.light);
   static ThemeData dark() => _build(HafalinColors.dark, Brightness.dark);
@@ -68,47 +72,68 @@ class AppTheme {
         fontSize: Dimens.pageTitle,
         fontWeight: FontWeight.w700,
         color: c.text,
-        height: 1.25,
+        height: 1.2,
+        letterSpacing: -0.7,
       ),
       titleLarge: TextStyle(
-        fontSize: 20,
+        fontSize: 21,
         fontWeight: FontWeight.w700,
         color: c.text,
+        letterSpacing: -0.4,
       ),
       titleMedium: TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w600,
         color: c.text,
+        letterSpacing: -0.3,
       ),
       titleSmall: TextStyle(
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
         color: c.text,
+        letterSpacing: -0.2,
       ),
-      bodyLarge: TextStyle(fontSize: Dimens.body, color: c.text, height: 1.4),
-      bodyMedium: TextStyle(fontSize: 15, color: c.text, height: 1.4),
+      bodyLarge: TextStyle(
+        fontSize: Dimens.body,
+        color: c.text,
+        height: 1.4,
+        letterSpacing: -0.2,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 15,
+        color: c.text,
+        height: 1.4,
+        letterSpacing: -0.15,
+      ),
       bodySmall: TextStyle(
         fontSize: Dimens.caption,
         color: c.textSecondary,
         height: 1.35,
+        letterSpacing: -0.1,
       ),
-      labelLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      labelLarge: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+      ),
       labelMedium: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: c.textSecondary,
+        letterSpacing: -0.1,
       ),
       labelSmall: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: c.textSecondary,
+        letterSpacing: 0,
       ),
     ).apply(fontFamily: fontFamily);
 
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Dimens.controlRadius),
     );
-    const minSize = Size(Dimens.minTouch, Dimens.minTouch);
+    const minSize = Size(Dimens.minTouch, 50);
 
     return ThemeData(
       useMaterial3: true,
@@ -119,15 +144,40 @@ class AppTheme {
       scaffoldBackgroundColor: c.background,
       canvasColor: c.background,
       dividerColor: c.border,
-      splashFactory: InkSparkle.splashFactory,
+      // Tanpa riak: umpan balik sentuhan memakai redup dan mengecil.
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: c.textSecondary.withValues(alpha: 0.12),
+      cupertinoOverrideTheme: CupertinoThemeData(
+        brightness: b,
+        primaryColor: c.primary,
+        textTheme: CupertinoTextThemeData(
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 17,
+            color: c.text,
+          ),
+          dateTimePickerTextStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 22,
+            color: c.text,
+          ),
+        ),
+      ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
+      ),
       extensions: [c],
       appBarTheme: AppBarTheme(
         backgroundColor: c.background,
         foregroundColor: c.text,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: text.titleLarge,
+        centerTitle: true,
+        titleTextStyle: text.titleMedium,
+        iconTheme: IconThemeData(color: c.primary),
+        actionsIconTheme: IconThemeData(color: c.primary),
         systemOverlayStyle: b == Brightness.dark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
@@ -147,13 +197,14 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: c.text,
+          foregroundColor: c.primary,
+          backgroundColor: c.fill,
           minimumSize: minSize,
           padding: const EdgeInsets.symmetric(
             horizontal: Dimens.s4,
             vertical: Dimens.s3,
           ),
-          side: BorderSide(color: c.border),
+          side: BorderSide.none,
           shape: controlShape,
           textStyle: text.labelLarge,
         ),
@@ -176,8 +227,8 @@ class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: minSize,
-          foregroundColor: c.textSecondary,
+          minimumSize: const Size(Dimens.minTouch, Dimens.minTouch),
+          foregroundColor: c.primary,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -207,8 +258,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Dimens.controlRadius),
-          side: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(Dimens.groupRadius),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -229,11 +279,10 @@ class AppTheme {
         elevation: 0,
         modalElevation: 0,
         showDragHandle: true,
-        dragHandleColor: c.border,
+        dragHandleColor: c.textSecondary.withValues(alpha: 0.4),
+        dragHandleSize: const Size(38, 5),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(Dimens.cardRadius),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -253,38 +302,23 @@ class AppTheme {
         linearTrackColor: c.border,
         circularTrackColor: c.border,
       ),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (s) =>
-              s.contains(WidgetState.selected) ? c.onPrimary : c.textSecondary,
-        ),
-        trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.primary : c.background,
-        ),
-        trackOutlineColor: WidgetStatePropertyAll(c.border),
-      ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: c.tint(c.primary),
-          selectedForegroundColor: c.primary,
-          foregroundColor: c.text,
-          side: BorderSide(color: c.border),
-          minimumSize: minSize,
-          shape: controlShape,
-        ),
-      ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surface,
-        selectedColor: c.tint(c.primary),
-        side: BorderSide(color: c.border),
-        labelStyle: TextStyle(color: c.text, fontFamily: fontFamily),
-        shape: controlShape,
-      ),
-      tabBarTheme: TabBarThemeData(
-        labelColor: c.primary,
-        unselectedLabelColor: c.textSecondary,
-        indicatorColor: c.primary,
-        dividerColor: c.border,
+        selectedColor: c.primary,
+        side: BorderSide.none,
+        checkmarkColor: c.onPrimary,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Dimens.s2,
+          vertical: Dimens.s2,
+        ),
+        labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? c.onPrimary : c.text,
+          ),
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w500,
+        ),
+        shape: const StadiumBorder(),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: c.textSecondary,
@@ -293,54 +327,26 @@ class AppTheme {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: SoftPageTransitions(),
-          TargetPlatform.iOS: SoftPageTransitions(),
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),
     );
   }
 }
 
-/// Perpindahan halaman yang ringan: memudar sambil bergeser sedikit ke atas.
-/// Halaman lama hanya meredup tipis, tanpa zoom.
-class SoftPageTransitions extends PageTransitionsBuilder {
-  const SoftPageTransitions();
+/// Gulir memantul seperti iOS, tanpa cahaya di tepi.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 240);
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
+  Widget buildOverscrollIndicator(
     BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    final behind = CurvedAnimation(
-      parent: secondaryAnimation,
-      curve: Curves.easeOut,
-    );
-    return FadeTransition(
-      opacity: Tween<double>(begin: 1, end: 0.6).animate(behind),
-      child: FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.025),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
-      ),
-    );
-  }
+    ScrollableDetails details,
+  ) => child;
 }

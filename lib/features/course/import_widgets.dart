@@ -80,23 +80,16 @@ class ImportHelpButtons extends ConsumerWidget {
   Future<void> _copyPrompt(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: aiCsvPrompt(language)));
     if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Prompt tersalin'),
-        content: const Text(
+    await showAlert(
+      context,
+      title: 'Prompt tersalin',
+      message:
           '1. Tempel ke ChatGPT, Gemini, atau Claude.\n'
           '2. Ganti bagian dalam [kurung siku], misalnya topik dan jumlah '
           'kata.\n'
           '3. Unduh file CSV-nya, lalu unggah di sini.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Oke'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Oke',
+      align: TextAlign.start,
     );
   }
 

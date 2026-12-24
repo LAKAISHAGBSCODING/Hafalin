@@ -135,6 +135,8 @@ void main() {
     final old = const BackupValidator().validate(backup(1));
     expect(old.error, isNull);
     expect(old.data!['words']!.single['note'], '');
+    expect(old.data!['words']!.single['exampleMeaning'], '');
+    expect(old.data!['words']!.single['starred'], isFalse);
     expect(const BackupValidator().validate(backup(2)).ok, isFalse);
   });
 }

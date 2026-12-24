@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/haptics.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -9,7 +10,7 @@ import '../../domain/language.dart';
 import '../../domain/text_utils.dart';
 import '../../domain/word_view.dart';
 
-/// Tombol speaker. Memberi tahu kalau suara bahasa itu tidak ada di HP.
+/// Tombol speaker: ketuk untuk memutar, tahan untuk memutar pelan. Memberi tahu kalau suara bahasa itu tidak ada di HP.
 class SpeakButton extends ConsumerWidget {
   const SpeakButton({
     super.key,
@@ -46,11 +47,19 @@ class SpeakButton extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => IconButton(
-    tooltip: slow ? 'Putar pelan' : 'Putar suara',
-    iconSize: size,
-    icon: Icon(slow ? Icons.slow_motion_video : Icons.volume_up_outlined),
-    onPressed: () => play(context, ref, text, language, slow: slow),
+  Widget build(BuildContext context, WidgetRef ref) => Tooltip(
+    message: slow ? 'Putar pelan' : 'Putar suara, tahan untuk putar pelan',
+    // Tahan dipakai untuk putar pelan, jadi keterangannya tidak ikut muncul.
+    triggerMode: TooltipTriggerMode.manual,
+    child: IconButton(
+      iconSize: size,
+      icon: Icon(slow ? Icons.slow_motion_video : Icons.volume_up_outlined),
+      onPressed: () => play(context, ref, text, language, slow: slow),
+      onLongPress: () {
+        Haptics.tick(context);
+        play(context, ref, text, language, slow: true);
+      },
+    ),
   );
 }
 
@@ -75,60 +84,158 @@ class WordInfoPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
+    final muted = t.bodyMedium?.copyWith(color: c.textSecondary);
     final dir = language.rtl ? TextDirection.rtl : TextDirection.ltr;
 
-    Widget row(
+    /// Satu bagian: label kecil, isi, keterangan redup di bawahnya, dan
+    /// tombol suara di kanan.
+    Widget section(
       String label,
       String value, {
       bool foreign = false,
-      bool speak = false,
-    }) => Padding(
-      padding: const EdgeInsets.only(top: Dimens.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: t.bodySmall),
-                Text(
-                  value,
-                  style: t.bodyLarge,
-                  textDirection: foreign ? dir : TextDirection.ltr,
-                ),
-              ],
-            ),
+      String detail = '',
+    }) => Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: t.bodySmall),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: t.bodyLarge,
+                textDirection: foreign ? dir : TextDirection.ltr,
+              ),
+              if (detail.isNotEmpty) Text(detail, style: muted),
+            ],
           ),
-          if (speak && showSpeaker)
-            SpeakButton(text: value, language: language, size: 20),
-        ],
-      ),
+        ),
+        if (foreign && showSpeaker)
+          SpeakButton(text: value, language: language, size: 20),
+      ],
     );
+
+    final sections = [
+      if (showIndonesian) section('Bahasa Indonesia', word.indonesian),
+      section(
+        'Bahasa Asing',
+        word.foreign,
+        foreign: true,
+        detail: word.reading.isEmpty ? '' : 'Dibaca: ${word.reading}',
+      ),
+      if (word.example.isNotEmpty)
+        section(
+          'Contoh Kalimat',
+          word.example,
+          foreign: true,
+          detail: word.exampleMeaning,
+        ),
+      if (word.note.isNotEmpty) section('Catatan', word.note),
+      if (word.mnemonic.isNotEmpty)
+        Row(
+          children: [
+            Icon(Icons.lightbulb_outline, size: 18, color: c.textSecondary),
+            const SizedBox(width: Dimens.s2),
+            Expanded(
+              child: Text('Mirip: ${word.mnemonic}', style: t.bodyMedium),
+            ),
+          ],
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showIndonesian) row('Bahasa Indonesia', word.indonesian),
-        row('Bahasa Asing', word.foreign, foreign: true, speak: true),
-        if (word.reading.isNotEmpty) row('Cara Baca', word.reading),
-        if (word.example.isNotEmpty)
-          row('Contoh Kalimat', word.example, foreign: true, speak: true),
-        if (word.note.isNotEmpty) row('Catatan', word.note),
-        if (word.mnemonic.isNotEmpty)
+        for (final (i, s) in sections.indexed) ...[
+          if (i > 0) Divider(height: 1, color: c.border),
           Padding(
-            padding: const EdgeInsets.only(top: Dimens.s2),
-            child: Row(
-              children: [
-                Icon(Icons.lightbulb_outline, size: 18, color: c.textSecondary),
-                const SizedBox(width: Dimens.s2),
-                Expanded(
-                  child: Text('Mirip: ${word.mnemonic}', style: t.bodyMedium),
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.symmetric(vertical: Dimens.s2 + 2),
+            child: s,
           ),
+        ],
       ],
+    );
+  }
+}
+
+/// Tombol bintang untuk menandai kata yang ingin dilatih lagi.
+class StarButton extends ConsumerWidget {
+  const StarButton({super.key, required this.wordId, this.size = 24});
+  final int wordId;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(starredIdsProvider).value?.contains(wordId) ?? false;
+    return IconButton(
+      tooltip: on ? 'Hapus bintang' : 'Beri bintang',
+      iconSize: size,
+      isSelected: on,
+      icon: const Icon(Icons.star_border_rounded),
+      selectedIcon: Icon(Icons.star_rounded, color: context.colors.warning),
+      onPressed: () => ref.read(wordRepoProvider).setStarred(wordId, !on),
+    );
+  }
+}
+
+/// Dua kata berdampingan supaya bedanya terlihat.
+class WordPairBox extends StatelessWidget {
+  const WordPairBox({
+    super.key,
+    required this.a,
+    required this.b,
+    required this.language,
+  });
+
+  final WordData a;
+  final WordData b;
+  final Language language;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final muted = t.bodyMedium?.copyWith(color: c.textSecondary);
+    final dir = language.rtl ? TextDirection.rtl : TextDirection.ltr;
+    Widget side(WordData w) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(Dimens.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(w.foreign, style: t.titleMedium, textDirection: dir),
+            Text(w.indonesian, style: t.bodyLarge),
+            if (w.example.isNotEmpty) ...[
+              const SizedBox(height: Dimens.s2),
+              Text(w.example, style: t.bodyMedium, textDirection: dir),
+              if (w.exampleMeaning.isNotEmpty)
+                Text(w.exampleMeaning, style: muted),
+            ],
+            if (w.note.isNotEmpty) ...[
+              const SizedBox(height: Dimens.s2),
+              Text(w.note, style: muted),
+            ],
+            SpeakButton(text: w.foreign, language: language, size: 20),
+          ],
+        ),
+      ),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Dimens.groupRadius),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            side(a),
+            VerticalDivider(width: 1, color: c.border),
+            side(b),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -290,35 +397,39 @@ class _SoundSheet extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                Dimens.s5,
+                Dimens.s4,
                 0,
-                Dimens.s5,
+                Dimens.s4,
                 Dimens.s2,
               ),
               child: Text(
-                'Suara',
-                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                'Suara dan getar',
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
-            SwitchListTile(
-              secondary: const Icon(Icons.record_voice_over_outlined),
-              title: const Text('Bacakan kata otomatis'),
-              subtitle: const Text('Kata bahasa asing dibacakan saat muncul'),
+            SwitchRow(
+              title: 'Bacakan kata otomatis',
+              subtitle: 'Kata bahasa asing dibacakan saat muncul',
               value: speak,
               onChanged: (v) {
                 set(AppSettingsData.keyAutoSpeak, v);
                 if (!v) ref.read(ttsProvider).stop();
               },
             ),
-            SwitchListTile(
-              secondary: const Icon(Icons.music_note_outlined),
-              title: const Text('Suara benar dan salah'),
-              subtitle: const Text('Bunyi pendek setelah menjawab'),
+            SwitchRow(
+              title: 'Suara benar dan salah',
+              subtitle: 'Bunyi pendek setelah menjawab',
               value: effects,
               onChanged: (v) {
                 set(AppSettingsData.keySoundEffects, v);
                 if (v) ref.read(soundProvider).play(correct: true);
               },
+            ),
+            SwitchRow(
+              title: 'Getar halus',
+              subtitle: 'Saat menjawab dan membalik kartu',
+              value: s?.haptics ?? true,
+              onChanged: (v) => set(AppSettingsData.keyHaptics, v),
             ),
           ],
         ),

@@ -1,0 +1,108 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/providers.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/common.dart';
+import '../../data/database.dart';
+import '../../data/repositories.dart' show WordX;
+import '../../domain/language.dart';
+import '../course/course_providers.dart';
+import '../course/word_form.dart';
+import '../session/word_info.dart';
+
+final _wordProvider = StreamProvider.autoDispose.family<Word?, int>(
+  (ref, id) => ref.watch(wordRepoProvider).watch(id),
+);
+
+/// Lembar detail satu kata: status, semua isinya, bintang, suara, dan ubah.
+Future<void> showWordSheet(BuildContext context, int wordId) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _WordSheet(wordId),
+    );
+
+class _WordSheet extends ConsumerWidget {
+  const _WordSheet(this.wordId);
+  final int wordId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final word = ref.watch(_wordProvider(wordId)).value;
+    final course = word == null
+        ? null
+        : ref.watch(courseProvider(word.courseId)).value;
+    if (word == null || course == null) {
+      return const SizedBox(height: 240, child: LoadingView());
+    }
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final lang = Language.of(course.language);
+    final status = word.memorized ? c.success : c.textSecondary;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Dimens.s5, 0, Dimens.s5, Dimens.s4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    word.foreign,
+                    style: t.headlineMedium,
+                    textDirection: lang.rtl
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
+                  ),
+                ),
+                StarButton(wordId: word.id),
+              ],
+            ),
+            const SizedBox(height: Dimens.s2),
+            Row(
+              children: [
+                Icon(
+                  word.memorized
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 18,
+                  color: status,
+                ),
+                const SizedBox(width: Dimens.s1),
+                Expanded(
+                  child: Text(
+                    '${word.memorized ? 'Sudah Hafal · Level ${word.level}' : 'Belum Hafal'}'
+                    ' · ${course.name}',
+                    style: t.bodyMedium?.copyWith(color: status),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Dimens.s3),
+            WordInfoPanel(word: word.data, language: lang),
+            const SizedBox(height: Dimens.s3),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final draft = await showWordForm(
+                  context,
+                  word: word,
+                  rtl: lang.rtl,
+                );
+                if (draft == null) return;
+                await ref.read(wordRepoProvider).updateContent(word.id, draft);
+              },
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              label: const Text('Ubah kata'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

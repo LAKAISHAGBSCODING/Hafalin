@@ -1,6 +1,8 @@
 /// Alat bantu teks untuk penilaian jawaban dan impor.
 library;
 
+import 'package:characters/characters.dart';
+
 final _spaces = RegExp(r'\s+');
 final _trailingPunct = RegExp(r'''[\s.,!?;:…。、！？؟،"'»«)\]]+$''');
 final _article = RegExp(r'^(der|die|das)\s+(.+)$', caseSensitive: false);
@@ -145,3 +147,30 @@ bool isOneEditApart(String a, String b) {
 
 /// Jumlah huruf (tanpa spasi).
 int letterCount(String s) => s.replaceAll(' ', '').runes.length;
+
+final _letter = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Jumlah langkah Bantuan huruf untuk [text]. Huruf terakhir tidak pernah
+/// dibuka, kecuali katanya hanya satu huruf.
+int maxRevealSteps(String text) {
+  final body = splitArticle(text)?.noun ?? text;
+  final n = body.characters.where(_letter.hasMatch).length;
+  return n <= 1 ? n : n - 1;
+}
+
+/// Buka [steps] huruf pertama, sisanya titik. Artikel der/die/das langsung
+/// dibuka: "der Hund" dengan 1 langkah menjadi "der H•••".
+String revealLetters(String text, int steps) {
+  final parts = splitArticle(text);
+  var left = steps;
+  final body = StringBuffer();
+  for (final ch in (parts?.noun ?? text).characters) {
+    if (!_letter.hasMatch(ch)) {
+      body.write(ch);
+    } else {
+      body.write(left > 0 ? ch : '•');
+      left--;
+    }
+  }
+  return parts == null ? '$body' : '${parts.article} $body';
+}

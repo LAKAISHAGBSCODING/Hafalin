@@ -36,6 +36,8 @@ class HomePage extends ConsumerWidget {
               ),
               sliver: const SliverToBoxAdapter(child: _Brand()),
             ),
+            if (courses.value?.isNotEmpty ?? false)
+              const SliverToBoxAdapter(child: _SearchButton()),
             const SliverToBoxAdapter(child: _BackupBanner()),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
@@ -47,7 +49,13 @@ class HomePage extends ConsumerWidget {
               sliver: SliverToBoxAdapter(
                 child: Row(
                   children: [
-                    Expanded(child: Text('Pembelajaran', style: t.titleMedium)),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('Pembelajaran', style: t.titleLarge),
+                      ),
+                    ),
                     TextButton.icon(
                       onPressed: () => context.go('/beranda/tambah'),
                       style: TextButton.styleFrom(
@@ -148,7 +156,7 @@ class _BackupBanner extends ConsumerWidget {
     if (!show) return const SizedBox.shrink();
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Dimens.s5),
+      padding: const EdgeInsets.fromLTRB(Dimens.s5, Dimens.s4, Dimens.s5, 0),
       child: SurfaceBox(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,15 +217,90 @@ class _Brand extends StatelessWidget {
           'Hafalin',
           style: TextStyle(
             color: c.text,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
+            fontSize: Dimens.pageTitle,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.9,
             height: 1,
           ),
         ),
       ],
     );
   }
+}
+
+/// Kotak cari yang membuka halaman Cari Kata.
+class _SearchButton extends StatelessWidget {
+  const _SearchButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Dimens.s5),
+      child: Material(
+        color: c.fill,
+        borderRadius: BorderRadius.circular(Dimens.controlRadius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/cari'),
+          child: Padding(
+            padding: const EdgeInsets.all(Dimens.s3),
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded, color: c.textSecondary),
+                const SizedBox(width: Dimens.s2),
+                Expanded(
+                  child: Text(
+                    'Cari kata',
+                    style: TextStyle(fontSize: 17, color: c.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dua huruf pertama nama bahasa di kotak berwarna. Warnanya tetap per bahasa.
+class _LanguageBadge extends StatelessWidget {
+  const _LanguageBadge(this.name);
+  final String name;
+
+  static const _colors = [
+    HafalinColors.tileBlue,
+    HafalinColors.tileOrange,
+    HafalinColors.tileGreen,
+    HafalinColors.tilePurple,
+    HafalinColors.tilePink,
+    HafalinColors.tileTeal,
+    HafalinColors.tileIndigo,
+  ];
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color:
+            _colors[name.codeUnits.fold(0, (a, b) => a + b) % _colors.length],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        name.length < 2 ? name : name.substring(0, 2),
+        textScaler: TextScaler.noScaling,
+        style: const TextStyle(
+          color: HafalinColors.onTile,
+          fontWeight: FontWeight.w700,
+          fontSize: 17,
+        ),
+      ),
+    ),
+  );
 }
 
 class _CourseTile extends ConsumerWidget {
@@ -242,6 +325,8 @@ class _CourseTile extends ConsumerWidget {
         children: [
           Row(
             children: [
+              _LanguageBadge(lang.name),
+              const SizedBox(width: Dimens.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,24 +342,11 @@ class _CourseTile extends ConsumerWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
+              IconButton(
                 tooltip: 'Menu pembelajaran',
-                icon: const Icon(Icons.more_vert),
-                onSelected: (v) async {
-                  switch (v) {
-                    case 'ubah':
-                      await renameCourse(context, ref, s.course);
-                    case 'bagikan':
-                      await shareCourse(context, ref, s.course);
-                    case 'hapus':
-                      await deleteCourse(context, ref, s.course, s.total);
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'ubah', child: Text('Ubah nama')),
-                  PopupMenuItem(value: 'bagikan', child: Text('Bagikan')),
-                  PopupMenuItem(value: 'hapus', child: Text('Hapus')),
-                ],
+                icon: const Icon(Icons.more_horiz_rounded),
+                onPressed: () =>
+                    showCourseMenu(context, ref, s.course, s.total),
               ),
             ],
           ),

@@ -71,26 +71,15 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   }
 
   /// True: perbarui kata lama, false: lewati, null: batal menyimpan.
-  Future<bool?> _askUpdate(int n) => showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Perbarui $n kata lama?'),
-      content: const Text(
-        'Cara Baca, Contoh Kalimat, kata mirip, dan Catatan diganti dengan isi '
-        'dari file. Kolom yang kosong di file tidak menghapus isi lama, dan '
-        'progres hafalan tidak berubah.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Lewati'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Perbarui'),
-        ),
-      ],
-    ),
+  Future<bool?> _askUpdate(int n) => showAlert(
+    context,
+    title: 'Perbarui $n kata lama?',
+    message:
+        'Cara Baca, Contoh Kalimat dan artinya, kata mirip, dan Catatan '
+        'diganti dengan isi dari file. Kolom yang kosong di file tidak '
+        'menghapus isi lama, dan progres hafalan tidak berubah.',
+    confirmLabel: 'Perbarui',
+    cancelLabel: 'Lewati',
   );
 
   @override
@@ -136,7 +125,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       ),
       bottomNavigationBar: picked == null
           ? null
-          : Glass(
+          : BottomBar(
               child: SafeArea(
                 top: false,
                 child: Padding(

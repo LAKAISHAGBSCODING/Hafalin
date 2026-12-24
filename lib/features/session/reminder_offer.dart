@@ -19,26 +19,15 @@ Future<void> offerReminderIfFirstTime(
 
   final hour = settings.reminderHour.toString().padLeft(2, '0');
   final minute = settings.reminderMinute.toString().padLeft(2, '0');
-  final yes = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Mau diingatkan tiap hari?'),
-      content: Text(
+  final yes = await showAlert(
+    context,
+    title: 'Mau diingatkan tiap hari?',
+    message:
         'HAFALIN mengirim notifikasi jam $hour.$minute kalau ada kata yang '
         'waktunya diulas, misalnya "8 kata waktunya diulas". Tidak dikirim '
         'kalau tidak ada ulasan. Jamnya bisa diubah di Pengaturan.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Nanti saja'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Nyalakan'),
-        ),
-      ],
-    ),
+    confirmLabel: 'Nyalakan',
+    cancelLabel: 'Nanti saja',
   );
   if (yes != true) return;
   final granted = await ref.read(notificationProvider).requestPermission();

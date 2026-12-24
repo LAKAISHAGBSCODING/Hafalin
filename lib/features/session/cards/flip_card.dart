@@ -2,13 +2,15 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/haptics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/models.dart';
 import '../word_info.dart';
 import 'card_env.dart';
 
-/// Kartu Bolak-Balik: tebak, balik, lalu pilih Lupa atau Lanjut. Kartu bisa
+/// Kartu Bolak-Balik: tebak, balik, lalu pilih Lupa atau Ingat lewat
+/// tombol atau dengan menggeser kartu. Kartu bisa
 /// diketuk untuk dibalik bolak-balik sebanyak apa pun.
 class FlipCard extends StatefulWidget {
   const FlipCard({super.key, required this.env});
@@ -18,23 +20,33 @@ class FlipCard extends StatefulWidget {
   State<FlipCard> createState() => _FlipCardState();
 }
 
-class _FlipCardState extends State<FlipCard>
-    with SingleTickerProviderStateMixin {
+class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
     vsync: this,
     duration: Motion.flip,
   );
+  late final AnimationController _slide = AnimationController.unbounded(
+    vsync: this,
+    value: 0,
+  );
+
+  /// Geseran sejauh ini dihitung sebagai jawaban.
+  static const _threshold = 96.0;
+  static const _fling = 700.0;
+  bool _past = false;
   bool _flipped = false;
   bool _busy = false;
 
   @override
   void dispose() {
     _anim.dispose();
+    _slide.dispose();
     super.dispose();
   }
 
   void _flip() {
     widget.env.tracker.touch();
+    Haptics.tick(context);
     final toBack = _anim.value < 0.5 && _anim.status != AnimationStatus.forward;
     setState(() => _flipped = true);
     _anim.duration = Motion.of(context, Motion.flip);
@@ -49,9 +61,47 @@ class _FlipCardState extends State<FlipCard>
     }
   }
 
+  void _dragUpdate(DragUpdateDetails d) {
+    if (_busy) return;
+    _slide.value += d.delta.dx;
+    final past = _slide.value.abs() >= _threshold;
+    if (past != _past) {
+      _past = past;
+      if (past) Haptics.tick(context);
+    }
+  }
+
+  Future<void> _dragEnd(DragEndDetails d) async {
+    if (_busy) return;
+    final v = d.primaryVelocity ?? 0;
+    final x = _slide.value;
+    _past = false;
+    // Lemparan cepat hanya dihitung kalau searah dengan geseran.
+    final flung = v.abs() > _fling && v.sign == x.sign;
+    final time = Motion.of(context, Motion.appear);
+    if (x.abs() < _threshold && !flung) {
+      await _slide.animateTo(0, duration: time, curve: Curves.easeOutCubic);
+      return;
+    }
+    final right = x > 0;
+    final width = MediaQuery.sizeOf(context).width;
+    setState(() => _busy = true);
+    await _slide.animateTo(
+      right ? width * 1.2 : -width * 1.2,
+      duration: time,
+      curve: Curves.easeOut,
+    );
+    if (mounted) await _answer(right);
+  }
+
   Future<void> _choose(bool remembered) async {
     if (_busy) return;
     setState(() => _busy = true);
+    Haptics.tick(context);
+    await _answer(remembered);
+  }
+
+  Future<void> _answer(bool remembered) async {
     await widget.env.onAnswered(
       remembered ? AnswerResult.benar : AnswerResult.salah,
       usedHint: false,
@@ -94,7 +144,11 @@ class _FlipCardState extends State<FlipCard>
             rtl: lang.rtl && d == Direction.idToForeign,
           ),
           const SizedBox(height: Dimens.s2),
-          WordInfoPanel(word: env.word, language: lang),
+          WordInfoPanel(
+            word: env.word,
+            language: lang,
+            showIndonesian: d == Direction.idToForeign,
+          ),
         ],
       ),
     );
@@ -116,25 +170,36 @@ class _FlipCardState extends State<FlipCard>
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: _flip,
-                  child: AnimatedBuilder(
-                    animation: _anim,
-                    builder: (_, _) {
-                      final v = _anim.value;
-                      final showBack = v >= 0.5;
-                      final angle = showBack ? (1 - v) * pi : v * pi;
-                      return Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, 0.001)
-                          ..rotateY(angle),
-                        child: showBack ? back : front,
-                      );
-                    },
+                  onHorizontalDragUpdate: _flipped ? _dragUpdate : null,
+                  onHorizontalDragEnd: _flipped ? _dragEnd : null,
+                  onHorizontalDragCancel: _flipped
+                      ? () => _dragEnd(DragEndDetails())
+                      : null,
+                  child: _SwipeFrame(
+                    offset: _slide,
+                    threshold: _threshold,
+                    child: AnimatedBuilder(
+                      animation: _anim,
+                      builder: (_, _) {
+                        final v = _anim.value;
+                        final showBack = v >= 0.5;
+                        final angle = showBack ? (1 - v) * pi : v * pi;
+                        return Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()
+                            ..setEntry(3, 2, 0.001)
+                            ..rotateY(angle),
+                          child: showBack ? back : front,
+                        );
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: Dimens.s3),
                 Text(
-                  'Ketuk kartu untuk membalik',
+                  _flipped
+                      ? 'Geser ke kanan kalau ingat, ke kiri kalau lupa'
+                      : 'Ketuk kartu untuk membalik',
                   textAlign: TextAlign.center,
                   style: t.bodySmall,
                 ),
@@ -171,7 +236,7 @@ class _FlipCardState extends State<FlipCard>
                         child: FilledButton.icon(
                           onPressed: _busy ? null : () => _choose(true),
                           icon: const Icon(Icons.check),
-                          label: const Text('Lanjut'),
+                          label: const Text('Ingat'),
                         ),
                       ),
                     ],
@@ -179,6 +244,76 @@ class _FlipCardState extends State<FlipCard>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Menggeser dan memiringkan kartu mengikuti jari, dengan label Ingat atau
+/// Lupa yang makin jelas. Hanya memakai transform supaya ringan.
+class _SwipeFrame extends StatelessWidget {
+  const _SwipeFrame({
+    required this.offset,
+    required this.threshold,
+    required this.child,
+  });
+
+  final Animation<double> offset;
+  final double threshold;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AnimatedBuilder(
+      animation: offset,
+      child: RepaintBoundary(child: child),
+      builder: (_, child) {
+        final x = offset.value;
+        final strength = (x.abs() / threshold).clamp(0.0, 1.0);
+        final right = x > 0;
+        final color = right ? c.success : c.error;
+        return Transform.translate(
+          offset: Offset(x, 0),
+          child: Transform.rotate(
+            angle: x / 2400,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                child!,
+                if (strength > 0)
+                  Positioned(
+                    top: -10,
+                    left: right ? Dimens.s4 : null,
+                    right: right ? null : Dimens.s4,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: strength,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Dimens.s3,
+                            vertical: Dimens.s1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            right ? 'Ingat' : 'Lupa',
+                            style: TextStyle(
+                              color: c.surface,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../data/database.dart';
 import '../../data/repositories.dart';
+import '../../domain/confusion.dart';
 import '../../domain/models.dart';
 import '../../domain/reminder_plan.dart';
 import '../../domain/session_engine.dart';
@@ -62,7 +63,7 @@ class StudyService {
     required bool random,
     List<int>? wordIds,
     bool showReading = false,
-    bool showExample = false,
+    bool showExample = true,
   }) async {
     final ids =
         wordIds ?? await _words.pickUnlearned(courseId, count, random: random);
@@ -82,24 +83,29 @@ class StudyService {
     );
   }
 
-  /// Kumpulan kata untuk Ulas Ulang: yang waktunya diulas; kalau belum ada,
-  /// semua kata Sudah Hafal (ulasan lebih awal).
-  Future<({List<Word> words, bool early})> reviewPool(int courseId) async {
+  /// Kata untuk Ulas Ulang: yang waktunya diulas, dan semua yang sudah hafal
+  /// untuk ulasan bebas.
+  Future<({List<Word> due, List<Word> all})> reviewPool(int courseId) async {
     final all = await _words.memorized(courseId: courseId);
     final now = _now;
-    final due = all.where((w) => rules.isDue(w.progress, now)).toList();
-    return due.isNotEmpty
-        ? (words: due, early: false)
-        : (words: all, early: true);
+    return (
+      due: all.where((w) => rules.isDue(w.progress, now)).toList(),
+      all: all,
+    );
   }
 
+  /// Ulas Ulang untuk kata yang waktunya diulas. Kalau [free], semua kata
+  /// Sudah Hafal boleh dilatih kapan saja dan status, level, serta jadwalnya
+  /// tidak berubah.
   Future<int?> startReview(
     int courseId, {
     int? count,
     ReviewOrder order = ReviewOrder.due,
+    bool free = false,
     Random? rng,
   }) async {
-    final pool = (await reviewPool(courseId)).words;
+    final pools = await reviewPool(courseId);
+    final pool = free ? pools.all : pools.due;
     final sorted = [...pool];
     switch (order) {
       case ReviewOrder.due:
@@ -113,12 +119,24 @@ class StudyService {
     }
     final ids = sorted.take(count ?? sorted.length).map((w) => w.id).toList();
     if (ids.isEmpty) return null;
+    if (free) {
+      return startPractice(
+        courseId: courseId,
+        type: PracticeType.bebas,
+        mode: CardMode.ketik,
+        direction: Direction.idToForeign,
+        wordIds: ids,
+      );
+    }
     return _create(
       courseId: courseId,
       kind: SessionKind.ulas,
       mode: CardMode.ketik,
       direction: Direction.idToForeign,
-      options: const SessionOptions(context: AnswerContext.ulas),
+      options: const SessionOptions(
+        context: AnswerContext.ulas,
+        showExample: true,
+      ),
       wordIds: ids,
       withStudy: false,
     );
@@ -139,6 +157,10 @@ class StudyService {
     ];
   }
 
+  /// Pasangan kata yang sering tertukar di sebuah pembelajaran.
+  Future<List<ConfusedPair>> confusedPairs(int courseId) async =>
+      const ConfusionRule().pairs(await _logs.confusionLogs(courseId));
+
   Future<int?> startPractice({
     required int courseId,
     required PracticeType type,
@@ -146,7 +168,7 @@ class StudyService {
     required Direction direction,
     required List<int> wordIds,
     bool showReading = false,
-    bool showExample = false,
+    bool showExample = true,
     int? stage,
   }) async {
     if (wordIds.isEmpty) return null;
@@ -155,6 +177,7 @@ class StudyService {
       PracticeType.artikel => AnswerContext.artikel,
       PracticeType.dengar => AnswerContext.dengar,
       PracticeType.bandel => AnswerContext.bandel,
+      PracticeType.kalimat => AnswerContext.kalimat,
       PracticeType.bebas => AnswerContext.bebas,
     };
     return _create(
@@ -190,6 +213,7 @@ class StudyService {
     required AnswerResult result,
     required bool usedHint,
     required int activeMs,
+    int? confusedWith,
   }) async {
     final now = _now;
     final before = word.progress;
@@ -225,6 +249,7 @@ class StudyService {
         result: result,
         usedHint: usedHint,
         wasDue: wasDue,
+        confusedWith: confusedWith,
         activeMs: activeMs,
       );
       if (change.progress != before) {

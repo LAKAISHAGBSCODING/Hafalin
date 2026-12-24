@@ -22,7 +22,7 @@ import '../session/word_info.dart' show AutoSpeakButton, autoSpeak;
 import '../study/study_service.dart';
 import 'practice_providers.dart';
 
-/// Kilat 60 Detik: 4 Pilihan sebanyak mungkin. Tidak ada pengulangan di
+/// Kilat: 4 Pilihan sebanyak mungkin dalam 60 detik, atau Santai tanpa waktu. Tidak ada pengulangan di
 /// akhir. Jawaban benar terlihat sebentar setiap kali salah.
 class KilatPage extends ConsumerStatefulWidget {
   const KilatPage({super.key, required this.courseId, this.wordIds});
@@ -46,6 +46,9 @@ class _KilatPageState extends ConsumerState<KilatPage> {
   late final ActivityTracker _tracker = ActivityTracker(
     clock: ref.read(clockProvider),
   );
+
+  /// Santai: tanpa waktu dan tanpa rekor.
+  bool _relaxed = false;
 
   _Phase _phase = _Phase.ready;
   PracticeAvailability? _a;
@@ -107,6 +110,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     });
     _tracker.touch();
     _nextQuestion();
+    if (_relaxed) return;
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       final left = _endAt!.difference(ref.read(clockProvider)()).inSeconds;
       if (left <= 0) {
@@ -198,6 +202,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     setState(() => _phase = _Phase.done);
     final now = ref.read(clockProvider)();
     final record =
+        !_relaxed &&
         widget.wordIds == null &&
         await ref
             .read(courseRepoProvider)
@@ -224,6 +229,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
       canPop: _phase != _Phase.playing,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        if (_relaxed) return _finish();
         final ok = await confirm(
           context,
           title: 'Hentikan Kilat?',
@@ -238,10 +244,10 @@ class _KilatPageState extends ConsumerState<KilatPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Kilat 60 Detik'),
+          title: const Text('Kilat'),
           actions: [
             const AutoSpeakButton(),
-            if (_phase == _Phase.playing)
+            if (_phase == _Phase.playing && !_relaxed)
               Padding(
                 padding: const EdgeInsets.only(right: Dimens.s4),
                 child: Center(
@@ -278,14 +284,26 @@ class _KilatPageState extends ConsumerState<KilatPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Segments<bool>(
+            values: const [true, false],
+            selected: _relaxed,
+            label: (v) => v ? 'Santai' : '60 detik',
+            onSelected: (v) => setState(() => _relaxed = v),
+          ),
+          const SizedBox(height: Dimens.s5),
           Text(
-            'Jawab 4 Pilihan sebanyak mungkin dalam 60 detik. Kalau salah, '
-            'jawaban yang benar terlihat sebentar.',
+            _relaxed
+                ? 'Jawab 4 Pilihan sepuasnya, tanpa waktu dan tanpa rekor. '
+                      'Berhenti kapan saja.'
+                : 'Jawab 4 Pilihan sebanyak mungkin dalam 60 detik. Kalau '
+                      'salah, jawaban yang benar terlihat sebentar.',
             style: t.bodyLarge,
           ),
           const SizedBox(height: Dimens.s4),
           Text(
-            widget.wordIds != null
+            _relaxed
+                ? 'Soal dari ${_targets(a).length} kata.'
+                : widget.wordIds != null
                 ? 'Soal hanya dari ${_targets(a).length} kata tahap ini. '
                       'Skornya tidak dihitung sebagai rekor.'
                 : a.kilatBest == null
@@ -307,6 +325,15 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     );
   }
 
+  /// Warna pilihan setelah menjawab: benar, salah dipilih, atau biasa.
+  Color? _shade(int i, ChoiceQuestion q) => _picked == null
+      ? null
+      : i == q.correctIndex
+      ? context.colors.success
+      : i == _picked
+      ? context.colors.error
+      : null;
+
   Widget _playing() {
     final q = _q;
     final w = _word;
@@ -316,17 +343,21 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     final lang = _a!.language;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimens.s5),
-          child: ThinProgress(value: _left / duration.inSeconds, height: 4),
-        ),
+        if (!_relaxed)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Dimens.s5),
+            child: ThinProgress(value: _left / duration.inSeconds, height: 4),
+          ),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(Dimens.s5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Skor $_score', style: t.titleSmall),
+                Text(
+                  _relaxed ? '$_score benar dari $_answered' : 'Skor $_score',
+                  style: t.titleSmall,
+                ),
                 const SizedBox(height: Dimens.s3),
                 QuestionCard(child: CardWord(w.indonesian)),
                 const SizedBox(height: Dimens.s4),
@@ -335,27 +366,18 @@ class _KilatPageState extends ConsumerState<KilatPage> {
                     padding: const EdgeInsets.only(bottom: Dimens.s2),
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                        backgroundColor: _picked == null
+                        minimumSize: const Size.fromHeight(58),
+                        backgroundColor: _shade(i, q) == null
                             ? c.surface
-                            : i == q.correctIndex
-                            ? c.tint(c.success)
-                            : i == _picked
-                            ? c.tint(c.error)
-                            : c.surface,
+                            : c.tint(_shade(i, q)!),
                         side: BorderSide(
-                          color: _picked == null
-                              ? c.border
-                              : i == q.correctIndex
-                              ? c.success
-                              : i == _picked
-                              ? c.error
-                              : c.border,
-                          width:
-                              _picked != null &&
-                                  (i == q.correctIndex || i == _picked)
-                              ? 2
-                              : 1,
+                          color: _shade(i, q) ?? Colors.transparent,
+                          width: 2,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            Dimens.groupRadius,
+                          ),
                         ),
                       ),
                       onPressed: () => _pick(i),
@@ -388,6 +410,19 @@ class _KilatPageState extends ConsumerState<KilatPage> {
             ),
           ),
         ),
+        if (_relaxed)
+          BottomBar(
+            child: Padding(
+              padding: const EdgeInsets.all(Dimens.s4),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: _finish,
+                  child: const Text('Selesai'),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -398,18 +433,26 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     return ListView(
       padding: const EdgeInsets.all(Dimens.s5),
       children: [
-        Text('Waktu habis', style: t.headlineMedium),
+        Text(_relaxed ? 'Selesai' : 'Waktu habis', style: t.headlineMedium),
         const SizedBox(height: Dimens.s4),
-        Text('Skor $_score dari $_answered jawaban', style: t.titleLarge),
-        const SizedBox(height: Dimens.s2),
         Text(
-          widget.wordIds != null
-              ? 'Latihan tahap, tidak dihitung sebagai rekor.'
-              : _newRecord
-              ? 'Rekor baru!'
-              : 'Rekor pribadi: ${_best ?? _score}',
-          style: t.titleMedium?.copyWith(color: _newRecord ? c.success : null),
+          _relaxed
+              ? '$_score benar dari $_answered jawaban'
+              : 'Skor $_score dari $_answered jawaban',
+          style: t.titleLarge,
         ),
+        const SizedBox(height: Dimens.s2),
+        if (!_relaxed)
+          Text(
+            widget.wordIds != null
+                ? 'Latihan tahap, tidak dihitung sebagai rekor.'
+                : _newRecord
+                ? 'Rekor baru!'
+                : 'Rekor pribadi: ${_best ?? _score}',
+            style: t.titleMedium?.copyWith(
+              color: _newRecord ? c.success : null,
+            ),
+          ),
         if (_wrong.isNotEmpty) ...[
           const SizedBox(height: Dimens.s5),
           const SectionLabel('Salah'),
@@ -430,6 +473,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
           },
           child: const Text('Main lagi'),
         ),
+        const SizedBox(height: Dimens.s2),
         TextButton(
           onPressed: () => context.pop(),
           child: const Text('Selesai'),

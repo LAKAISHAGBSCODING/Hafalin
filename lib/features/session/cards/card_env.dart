@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -14,6 +16,7 @@ typedef AnswerHandler = Future<StatusChange?> Function(
   required bool usedHint,
   CardMode? mode,
   Direction? direction,
+  int? confusedWith,
 });
 
 /// Yang dibutuhkan setiap jenis kartu.
@@ -43,7 +46,7 @@ class CardEnv {
   final Future<void> Function(String text) onMnemonic;
 }
 
-/// Kartu soal: permukaan solid, sudut 20.
+/// Kartu soal: permukaan solid tanpa garis tepi.
 class QuestionCard extends StatelessWidget {
   const QuestionCard({super.key, required this.child, this.accent});
   final Widget child;
@@ -61,34 +64,38 @@ class QuestionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(Dimens.cardRadius),
-        border: Border.all(
-          color: accent ?? c.border,
-          width: accent == null ? 1 : 2,
-        ),
+        border: Border.all(color: accent ?? Colors.transparent, width: 2),
       ),
       child: child,
     );
   }
 }
 
-/// Teks kata di kartu (32-36), hal paling menonjol di layar.
-class CardWord extends StatelessWidget {
+/// Teks kata di kartu, hal paling menonjol di layar. Ukurannya mengikuti
+/// Pengaturan.
+class CardWord extends ConsumerWidget {
   const CardWord(this.text, {super.key, this.rtl = false});
   final String text;
   final bool rtl;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    textAlign: TextAlign.center,
-    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-    style: TextStyle(
-      fontSize: Dimens.cardWord,
-      fontWeight: FontWeight.w700,
-      color: context.colors.text,
-      height: 1.2,
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scale = ref.watch(
+      settingsProvider.select((s) => s.value?.wordScale ?? 1),
+    );
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      style: TextStyle(
+        fontSize: Dimens.cardWord * scale,
+        fontWeight: FontWeight.w700,
+        color: context.colors.text,
+        height: 1.2,
+        letterSpacing: -0.5,
+      ),
+    );
+  }
 }
 
 /// Pesan hasil dengan ikon dan teks, tidak hanya warna.

@@ -42,6 +42,11 @@ final ttsProvider = Provider((ref) => TtsService());
 final soundProvider = Provider((ref) => SoundService());
 final notificationProvider = Provider((ref) => NotificationService());
 
+/// Id semua kata berbintang.
+final starredIdsProvider = StreamProvider<Set<int>>(
+  (ref) => ref.watch(wordRepoProvider).watchStarred(),
+);
+
 /// Bertambah setiap ada perubahan yang memengaruhi hitungan (misalnya
 /// selesai sesi atau ganti hari) supaya data dihitung ulang.
 final refreshTickProvider = NotifierProvider<RefreshTick, int>(RefreshTick.new);
@@ -68,6 +73,8 @@ class AppSettingsData {
   static const keyAutoSpeak = 'baca_otomatis';
   static const keyLastBackup = 'cadangan_terakhir';
   static const keyBackupSnoozed = 'cadangan_ditunda';
+  static const keyHaptics = 'getar';
+  static const keyWordSize = 'ukuran_kata';
 
   String get(String key, String fallback) => values[key] ?? fallback;
   int getInt(String key, int fallback) =>
@@ -93,6 +100,15 @@ class AppSettingsData {
   int get reminderMinute => getInt(keyReminderMinute, 0);
   bool get requireArticle => getBool(keyRequireArticle, true);
   bool get reminderOffered => getBool(keyReminderOffered, false);
+  bool get haptics => getBool(keyHaptics, true);
+
+  /// Ukuran kata di kartu: kecil, sedang, atau besar.
+  String get wordSize => get(keyWordSize, 'sedang');
+  double get wordScale => switch (wordSize) {
+    'kecil' => 0.82,
+    'besar' => 1.25,
+    _ => 1,
+  };
   bool get soundEffects => getBool(keySoundEffects, true);
 
   /// Kata asing dibacakan otomatis setelah menjawab (benar atau salah).

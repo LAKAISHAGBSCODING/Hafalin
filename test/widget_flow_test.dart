@@ -3,12 +3,18 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hafalin/domain/language.dart';
+import 'package:hafalin/features/session/word_info.dart';
 import 'package:hafalin/services/sound_service.dart';
+import 'package:hafalin/services/tts_service.dart';
 import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
 import 'package:hafalin/core/router.dart';
 import 'package:hafalin/data/database.dart';
 import 'package:hafalin/domain/import_parser.dart';
+import 'package:hafalin/domain/models.dart';
+import 'package:hafalin/features/session/cards/card_env.dart';
+import 'package:hafalin/features/study/study_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -142,6 +148,106 @@ void main() {
     expect(rows!.every((w) => w.memorized), isTrue);
     await shutdown(tester, db, c);
   }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Bolak-Balik: geser kanan berarti ingat, kiri berarti lupa', (
+    tester,
+  ) async {
+    appRouter.go('/beranda');
+    late int session;
+    final (db, c) = await boot(
+      tester,
+      seed: (c) async {
+        final id = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman A1', language: 'de', now: DateTime.now());
+        await c.read(wordRepoProvider).addAll(id, const [
+          WordDraft(indonesian: 'mobil', foreign: 'das Auto'),
+          WordDraft(indonesian: 'rumah', foreign: 'das Haus'),
+        ]);
+        final words = await c.read(wordRepoProvider).byCourse(id);
+        session = (await c
+            .read(studyServiceProvider)
+            .startPractice(
+              courseId: id,
+              type: PracticeType.bebas,
+              mode: CardMode.bolak,
+              direction: Direction.foreignToId,
+              wordIds: [for (final w in words) w.id],
+            ))!;
+      },
+    );
+    await settle(tester);
+    appRouter.push('/sesi/$session');
+    await settle(tester);
+
+    final word = find.byType(CardWord).first;
+    // Belum dibalik: geseran tidak dihitung.
+    await tester.drag(word, const Offset(200, 0));
+    await settle(tester);
+    expect(find.text('0/2'), findsOneWidget);
+    await tester.tap(word);
+    await settle(tester);
+    // Geseran pendek kembali ke tengah.
+    await tester.drag(word, const Offset(60, 0));
+    await settle(tester);
+    expect(find.text('0/2'), findsOneWidget);
+    await tester.drag(word, const Offset(200, 0));
+    await settle(tester);
+    expect(find.text('1/2'), findsOneWidget);
+    await tester.tap(find.byType(CardWord).first);
+    await settle(tester);
+    await tester.drag(find.byType(CardWord).first, const Offset(-200, 0));
+    await settle(tester);
+    // Yang lupa diulang di akhir sesi.
+    expect(find.text('2/3'), findsOneWidget);
+    final logs = await tester.runAsync(() => c.read(logRepoProvider).answers());
+    expect(logs!.map((l) => l.result), [
+      AnswerResult.benar,
+      AnswerResult.salah,
+    ]);
+    await shutdown(tester, db, c);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Tombol suara: ketuk normal, tahan pelan', (tester) async {
+    final tts = _FakeTts();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ttsProvider.overrideWithValue(tts),
+          settingsProvider.overrideWith(_FakeSettings.new),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: SpeakButton(text: 'das Auto', language: Language.of('de')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(SpeakButton));
+    await tester.pump();
+    await tester.longPress(find.byType(SpeakButton));
+    await tester.pump();
+    expect(tts.calls, [('das Auto', false), ('das Auto', true)]);
+  });
+}
+
+class _FakeSettings extends SettingsNotifier {
+  @override
+  Future<AppSettingsData> build() async => const AppSettingsData({});
+}
+
+class _FakeTts extends TtsService {
+  final calls = <(String, bool)>[];
+
+  @override
+  Future<bool> speak(
+    String text,
+    Language language, {
+    bool slow = false,
+  }) async {
+    calls.add((text, slow));
+    return true;
+  }
 }
 
 /// Tes tidak punya pemutar audio; suara efek diabaikan.

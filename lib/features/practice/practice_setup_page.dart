@@ -14,6 +14,7 @@ import '../../data/repositories.dart';
 import '../../domain/choice_builder.dart';
 import '../../domain/language.dart';
 import '../../domain/models.dart';
+import '../../domain/sentence_gap.dart';
 import '../study/study_service.dart';
 import 'practice_providers.dart';
 
@@ -35,7 +36,7 @@ class PracticeConfig {
     this.source = WordSource.semua,
     this.random = true,
     this.showReading = false,
-    this.showExample = false,
+    this.showExample = true,
   });
 
   /// 0 berarti semua.
@@ -72,7 +73,8 @@ class PracticeConfig {
     'source': source.name,
     'random': random,
     'reading': showReading,
-    'example': showExample,
+    // Nama baru sejak 1.0.15: nilai lama hanya bawaan yang mati.
+    'contoh': showExample,
   });
 
   static PracticeConfig? decode(String? s) {
@@ -89,7 +91,7 @@ class PracticeConfig {
         ),
         random: j['random'] as bool? ?? true,
         showReading: j['reading'] as bool? ?? false,
-        showExample: j['example'] as bool? ?? false,
+        showExample: j['contoh'] as bool? ?? true,
       );
     } catch (_) {
       return null;
@@ -135,6 +137,10 @@ selectPractice(
       final set = a.stubborn.toSet();
       pool = a.words.where((w) => set.contains(w.id)).toList();
       mode = CardMode.ketik;
+      direction = Direction.idToForeign;
+    case PracticeType.kalimat:
+      pool = a.words.where((w) => sentenceGap(w.data) != null).toList();
+      mode = CardMode.kalimat;
       direction = Direction.idToForeign;
     case PracticeType.bebas:
     case PracticeType.kilat:
@@ -271,6 +277,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
     return [
       _Template(
         icon: Icons.grid_view_rounded,
+        color: HafalinColors.tileBlue,
         title: 'Pemanasan',
         detail:
             'Pilih kata yang benar dari 4 pilihan. Cocok untuk kenalan '
@@ -284,6 +291,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
       ),
       _Template(
         icon: Icons.flip_rounded,
+        color: HafalinColors.tilePurple,
         title: 'Kartu Bolak-Balik',
         detail: 'Tebak dalam hati, balik kartunya, lalu nilai sendiri.',
         tags: ['Bolak-Balik', '$lang → Indonesia', '10 kata'],
@@ -295,6 +303,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
       ),
       _Template(
         icon: Icons.keyboard_alt_outlined,
+        color: HafalinColors.tileGreen,
         title: 'Latihan Ketik',
         detail:
             'Persiapan sebelum Uji Hafalan. Jawaban benar tanpa Bantuan '
@@ -309,6 +318,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
       if (hasMemorized)
         const _Template(
           icon: Icons.refresh_rounded,
+          color: HafalinColors.tileOrange,
           title: 'Segarkan Hafalan',
           detail: 'Ulang cepat kata yang sudah hafal supaya tetap ingat.',
           tags: ['4 Pilihan', 'Sudah Hafal', '20 kata'],
@@ -321,6 +331,10 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
         ),
     ];
   }
+
+  int _withGap(PracticeAvailability a, List<int> preset) => a.words
+      .where((w) => preset.contains(w.id) && sentenceGap(w.data) != null)
+      .length;
 
   @override
   Widget build(BuildContext context) {
@@ -376,7 +390,11 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                     ],
                     if (preset != null) ...[
                       Text(
-                        'Memakai ${preset.length} kata terpilih.',
+                        type == PracticeType.kalimat
+                            ? '${_withGap(a, preset)} dari ${preset.length} '
+                                  'kata terpilih punya contoh kalimat yang '
+                                  'cocok.'
+                            : 'Memakai ${preset.length} kata terpilih.',
                         style: t.bodyMedium,
                       ),
                       const SizedBox(height: Dimens.s4),
@@ -408,7 +426,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                             cfg.mode != CardMode.dengar)
                           _Field(
                             label: 'Arah',
-                            child: _Segments<Direction>(
+                            child: Segments<Direction>(
                               values: Direction.values,
                               selected: cfg.direction,
                               label: (d) => d == Direction.idToForeign
@@ -422,7 +440,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                         if (type == PracticeType.bebas && preset == null)
                           _Field(
                             label: 'Kata dari',
-                            child: _Segments<WordSource>(
+                            child: Segments<WordSource>(
                               values: WordSource.values,
                               selected: cfg.source,
                               label: (s) => s.label,
@@ -434,7 +452,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                         if (preset == null)
                           _Field(
                             label: 'Jumlah',
-                            child: _Segments<int>(
+                            child: Segments<int>(
                               values: const [10, 20, 0],
                               selected: cfg.count,
                               label: (v) => v == 0 ? 'Semua' : '$v kata',
@@ -443,8 +461,8 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                             ),
                           ),
                         if (preset == null && type == PracticeType.bebas)
-                          _SwitchRow(
-                            label: 'Urutan acak',
+                          SwitchRow(
+                            title: 'Urutan acak',
                             value: cfg.random,
                             onChanged: (v) =>
                                 setState(() => _cfg = cfg.copyWith(random: v)),
@@ -452,15 +470,15 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                         // Hanya mode Ketik yang memakai pilihan ini.
                         if (cfg.mode == CardMode.ketik &&
                             type == PracticeType.bebas) ...[
-                          _SwitchRow(
-                            label: 'Cara Baca setelah menjawab',
+                          SwitchRow(
+                            title: 'Cara Baca setelah menjawab',
                             value: cfg.showReading,
                             onChanged: (v) => setState(
                               () => _cfg = cfg.copyWith(showReading: v),
                             ),
                           ),
-                          _SwitchRow(
-                            label: 'Contoh Kalimat setelah menjawab',
+                          SwitchRow(
+                            title: 'Contoh Kalimat setelah menjawab',
                             value: cfg.showExample,
                             onChanged: (v) => setState(
                               () => _cfg = cfg.copyWith(showExample: v),
@@ -488,12 +506,14 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
 class _Template {
   const _Template({
     required this.icon,
+    required this.color,
     required this.title,
     required this.detail,
     required this.tags,
     required this.cfg,
   });
   final IconData icon;
+  final Color color;
   final String title;
   final String detail;
   final List<String> tags;
@@ -515,20 +535,11 @@ class _TemplateCard extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     return SurfaceBox(
-      radius: Dimens.cardRadius - 4,
       onTap: busy ? null : onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: c.primary.withValues(alpha: 0.12),
-            ),
-            child: Icon(tpl.icon, color: c.primary),
-          ),
+          IconTile(tpl.icon, tpl.color, size: 40),
           const SizedBox(width: Dimens.s3),
           Expanded(
             child: Column(
@@ -540,7 +551,7 @@ class _TemplateCard extends StatelessWidget {
                       child: Text(
                         tpl.title,
                         style: t.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -623,95 +634,6 @@ class _Field extends StatelessWidget {
           Text(label, style: t.labelMedium),
           const SizedBox(height: Dimens.s2),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: Dimens.s4),
-    title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-    value: value,
-    onChanged: onChanged,
-  );
-}
-
-/// Pilihan berderet sama lebar, seperti tombol segmen.
-class _Segments<T> extends StatelessWidget {
-  const _Segments({
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onSelected,
-  });
-  final List<T> values;
-  final T selected;
-  final String Function(T) label;
-  final ValueChanged<T> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: c.textSecondary.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(Dimens.controlRadius),
-      ),
-      child: Row(
-        children: [
-          for (final v in values)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onSelected(v),
-                child: AnimatedContainer(
-                  duration: Motion.of(context, Motion.appear),
-                  curve: Curves.easeOut,
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: v == selected ? c.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(
-                      Dimens.controlRadius - 3,
-                    ),
-                    boxShadow: v == selected
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 6,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    label(v),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: v == selected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: v == selected ? c.primary : c.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );

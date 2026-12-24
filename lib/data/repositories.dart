@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../domain/confusion.dart';
 import '../domain/import_parser.dart';
 import '../domain/models.dart';
 import '../domain/session_engine.dart';
@@ -38,6 +39,7 @@ extension WordX on Word {
     foreign: foreign,
     reading: reading,
     example: example,
+    exampleMeaning: exampleMeaning,
     mnemonic: mnemonic,
     note: note,
   );
@@ -160,6 +162,14 @@ class WordRepository {
             ..orderBy([(w) => OrderingTerm.asc(w.fileOrder)]))
           .watch();
 
+  Stream<Word?> watch(int id) =>
+      (db.select(db.words)..where((w) => w.id.equals(id))).watchSingleOrNull();
+
+  /// Kata dari semua pembelajaran, untuk pencarian.
+  Stream<List<Word>> watchAll() => (db.select(
+    db.words,
+  )..orderBy([(w) => OrderingTerm.asc(w.fileOrder)])).watch();
+
   Future<List<Word>> byCourse(int courseId) =>
       (db.select(db.words)
             ..where((w) => w.courseId.equals(courseId))
@@ -208,6 +218,7 @@ class WordRepository {
             foreign: d.foreign.trim(),
             reading: Value(d.reading.trim()),
             example: Value(d.example.trim()),
+            exampleMeaning: Value(d.exampleMeaning.trim()),
             mnemonic: Value(d.mnemonic.trim()),
             note: Value(d.note.trim()),
           ),
@@ -229,6 +240,7 @@ class WordRepository {
               foreign: d.foreign.trim(),
               reading: Value(d.reading.trim()),
               example: Value(d.example.trim()),
+              exampleMeaning: Value(d.exampleMeaning.trim()),
               mnemonic: Value(d.mnemonic.trim()),
               note: Value(d.note.trim()),
             ),
@@ -257,6 +269,7 @@ class WordRepository {
           foreign: Value(d.foreign.trim()),
           reading: Value(d.reading.trim()),
           example: Value(d.example.trim()),
+          exampleMeaning: Value(d.exampleMeaning.trim()),
           mnemonic: Value(d.mnemonic.trim()),
           note: Value(d.note.trim()),
         ),
@@ -266,6 +279,18 @@ class WordRepository {
       (db.update(db.words)..where((w) => w.id.equals(id))).write(
         WordsCompanion(mnemonic: Value(text.trim())),
       );
+
+  Future<void> setStarred(int id, bool on) => (db.update(
+    db.words,
+  )..where((w) => w.id.equals(id))).write(WordsCompanion(starred: Value(on)));
+
+  /// Id semua kata berbintang, dari semua pembelajaran.
+  Stream<Set<int>> watchStarred() {
+    final q = db.selectOnly(db.words)
+      ..addColumns([db.words.id])
+      ..where(db.words.starred.equals(true));
+    return q.map((r) => r.read(db.words.id)!).watch().map((ids) => ids.toSet());
+  }
 
   Future<void> delete(int id) =>
       (db.delete(db.words)..where((w) => w.id.equals(id))).go();
@@ -320,6 +345,18 @@ class WordRepository {
     return q.get();
   }
 
+  /// Jumlah kata hafal dan jumlah semua kata.
+  Future<({int memorized, int total})> counts({int? courseId}) async {
+    final total = db.words.id.count();
+    final memorized = db.words.id.count(
+      filter: db.words.memorized.equals(true),
+    );
+    final q = db.selectOnly(db.words)..addColumns([total, memorized]);
+    if (courseId != null) q.where(db.words.courseId.equals(courseId));
+    final row = await q.getSingle();
+    return (memorized: row.read(memorized) ?? 0, total: row.read(total) ?? 0);
+  }
+
   /// Kata yang waktunya diulas.
   Future<List<DueWord>> due(DateTime now, {int? courseId}) async {
     final q = db.select(db.words)
@@ -331,13 +368,6 @@ class WordRepository {
     if (courseId != null) q.where((w) => w.courseId.equals(courseId));
     final rows = await q.get();
     return [for (final w in rows) DueWord(w.id, w.courseId, w.nextReviewAt!)];
-  }
-
-  Future<List<({bool memorized, int level})>> levels({int? courseId}) async {
-    final q = db.select(db.words);
-    if (courseId != null) q.where((w) => w.courseId.equals(courseId));
-    final rows = await q.get();
-    return [for (final w in rows) (memorized: w.memorized, level: w.level)];
   }
 }
 
@@ -447,6 +477,7 @@ class LogRepository {
     required AnswerResult result,
     required bool usedHint,
     bool wasDue = false,
+    int? confusedWith,
     int activeMs = 0,
   }) => db
       .into(db.answerLogs)
@@ -463,6 +494,7 @@ class LogRepository {
           result: result.id,
           usedHint: usedHint,
           wasDue: Value(wasDue),
+          confusedWith: Value(confusedWith),
           activeMs: Value(activeMs),
         ),
       );
@@ -492,7 +524,6 @@ class LogRepository {
     result: AnswerResult.fromId(l.result),
     usedHint: l.usedHint,
     wasDue: l.wasDue,
-    activeMs: l.activeMs,
   );
 
   Future<List<LogEntry>> answers({int? courseId, DateTime? since}) async {
@@ -503,10 +534,26 @@ class LogRepository {
     return (await q.get()).map(_entry).toList();
   }
 
-  Future<List<DateTime>> answerTimes({int? courseId}) async {
-    final q = db.selectOnly(db.answerLogs)..addColumns([db.answerLogs.at]);
-    if (courseId != null) q.where(db.answerLogs.courseId.equals(courseId));
-    return q.map((r) => r.read(db.answerLogs.at)!).get();
+  /// Jawaban percobaan pertama (tanpa Kartu Bolak-Balik), urut dari yang
+  /// terlama, untuk mencari kata yang tertukar.
+  Future<List<ConfusionLog>> confusionLogs(int courseId) async {
+    final rows =
+        await (db.select(db.answerLogs)
+              ..where(
+                (l) =>
+                    l.courseId.equals(courseId) &
+                    l.firstAttempt.equals(true) &
+                    l.mode.equals(CardMode.bolak.id).not(),
+              )
+              ..orderBy([
+                (l) => OrderingTerm.asc(l.at),
+                (l) => OrderingTerm.asc(l.id),
+              ]))
+            .get();
+    return [
+      for (final l in rows)
+        ConfusionLog(l.wordId, AnswerResult.fromId(l.result), l.confusedWith),
+    ];
   }
 
   Future<List<StatusEntry>> statuses({int? courseId}) async {

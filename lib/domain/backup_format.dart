@@ -3,8 +3,10 @@ library;
 
 const backupFormatId = 'hafalin-backup';
 
-/// Versi 2 menambah kolom Catatan (note) pada kata.
-const backupFormatVersion = 2;
+/// Versi 2 menambah kolom Catatan (note) pada kata, versi 3 menambah arti
+/// contoh kalimat (exampleMeaning), versi 4 menambah bintang (starred) dan
+/// kata yang tertukar (confusedWith, boleh tidak ada).
+const backupFormatVersion = 4;
 
 /// Kolom wajib dan tipenya per tabel. 'int', 'str', 'bool', 'date' (ISO
 /// string), dan akhiran '?' berarti boleh null.
@@ -25,8 +27,10 @@ const backupSchema = <String, Map<String, String>>{
     'foreign': 'str',
     'reading': 'str',
     'example': 'str',
+    'exampleMeaning': 'str',
     'mnemonic': 'str',
     'note': 'str',
+    'starred': 'bool',
     'memorized': 'bool',
     'level': 'int',
     'memorizedAt': 'date?',
@@ -59,6 +63,7 @@ const backupSchema = <String, Map<String, String>>{
     'result': 'str',
     'usedHint': 'bool',
     'wasDue': 'bool',
+    'confusedWith': 'int?',
     'activeMs': 'int',
   },
   'statusLogs': {
@@ -141,9 +146,11 @@ class BackupValidator {
           return BackupCheck.fail('Baris ${i + 1} di ${table.key} rusak.');
         }
         final row = {...raw};
-        // Cadangan versi 1 belum punya Catatan.
-        if (version < 2 && table.key == 'words') {
-          row.putIfAbsent('note', () => '');
+        // Kolom yang belum ada di cadangan versi lama.
+        if (table.key == 'words') {
+          if (version < 2) row.putIfAbsent('note', () => '');
+          if (version < 3) row.putIfAbsent('exampleMeaning', () => '');
+          if (version < 4) row.putIfAbsent('starred', () => false);
         }
         for (final col in table.value.entries) {
           if (!_typeOk(row[col.key], col.value)) {

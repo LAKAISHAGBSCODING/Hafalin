@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/answer_grader.dart';
+import '../../../domain/confusion.dart';
 import '../../../domain/language.dart';
 import '../../../domain/models.dart';
+import '../../../domain/sentence_gap.dart';
 import '../../../domain/status_rules.dart';
 import '../../../domain/text_utils.dart';
 import '../../../domain/word_view.dart';
@@ -13,7 +16,7 @@ import '../session_page.dart' show answerFeedback;
 import '../word_info.dart';
 import 'card_env.dart';
 
-/// Mode Ketik Jawaban dan Dengar dan Ketik.
+/// Mode Ketik Jawaban, Dengar dan Ketik, dan Lengkapi Kalimat.
 class TypeCard extends ConsumerStatefulWidget {
   const TypeCard({super.key, required this.env});
   final CardEnv env;
@@ -36,6 +39,15 @@ class _TypeCardState extends ConsumerState<TypeCard> {
   StatusChange? _change;
   bool _busy = false;
 
+  /// Kata lain yang diketik untuk soal ini, kalau tertukar.
+  int? _confused;
+
+  /// Hanya di Lengkapi Kalimat. Kalau kalimatnya sudah diubah sampai katanya
+  /// tidak ada lagi, kartu menjadi Ketik biasa.
+  late final SentenceGap? _gap = env.data.mode == CardMode.kalimat
+      ? sentenceGap(word)
+      : null;
+
   CardEnv get env => widget.env;
   WordData get word => env.word;
   bool get _listen => env.data.mode == CardMode.dengar;
@@ -46,7 +58,8 @@ class _TypeCardState extends ConsumerState<TypeCard> {
   bool get _answerForeign =>
       _listen || env.data.direction == Direction.idToForeign;
 
-  String get _expected => _answerForeign ? word.foreign : word.indonesian;
+  String get _expected =>
+      _gap?.expectedField ?? (_answerForeign ? word.foreign : word.indonesian);
 
   @override
   void initState() {
@@ -74,21 +87,23 @@ class _TypeCardState extends ConsumerState<TypeCard> {
     slow: slow,
   );
 
+  /// Jawaban pertama yang diterima, untuk dibuka huruf demi huruf.
+  String get _hintAnswer =>
+      withoutParens(splitAlternatives(_expected).firstOrNull ?? _expected);
+
+  bool get _hasMnemonic => word.mnemonic.isNotEmpty && !_listen;
+
+  /// Kata mirip dulu (kalau ada), lalu satu huruf setiap ketukan.
   String? get _hintText {
     if (_hintLevel == 0) return null;
-    final first = withoutParens(
-      splitAlternatives(_expected).firstOrNull ?? _expected,
-    );
-    final letter = first.isEmpty ? '' : first.characters.first;
-    final hasMnemonic = word.mnemonic.isNotEmpty && !_listen;
-    if (hasMnemonic && _hintLevel == 1) return 'Mirip: ${word.mnemonic}';
-    if (hasMnemonic) {
-      return 'Mirip: ${word.mnemonic}\nHuruf pertama: $letter';
-    }
-    return 'Huruf pertama: $letter';
+    final letters = _hintLevel - (_hasMnemonic ? 1 : 0);
+    return [
+      if (_hasMnemonic) 'Mirip: ${word.mnemonic}',
+      if (letters > 0) revealLetters(_hintAnswer, letters),
+    ].join('\n');
   }
 
-  int get _maxHint => word.mnemonic.isNotEmpty && !_listen ? 2 : 1;
+  int get _maxHint => maxRevealSteps(_hintAnswer) + (_hasMnemonic ? 1 : 0);
 
   void _hint() {
     if (_hintLevel >= _maxHint) return;
@@ -110,8 +125,24 @@ class _TypeCardState extends ConsumerState<TypeCard> {
       requireArticle: env.data.requireArticle,
       otherWordAnswers: _listen
           ? const []
-          : otherAcceptableAnswers(word, env.data.words.values, _direction),
+          : [
+              ...?_gap?.otherForms,
+              ...otherAcceptableAnswers(
+                word,
+                env.data.words.values,
+                _direction,
+              ),
+            ],
     );
+    if (grade.outcome == GradeOutcome.wrong ||
+        grade.outcome == GradeOutcome.almost) {
+      _confused ??= confusedWord(
+        input: _input.text,
+        target: word,
+        course: env.data.words.values,
+        answerForeign: _answerForeign,
+      );
+    }
     switch (grade.outcome) {
       case GradeOutcome.correct:
         await _finish(
@@ -120,7 +151,9 @@ class _TypeCardState extends ConsumerState<TypeCard> {
         );
       case GradeOutcome.otherWord:
         setState(() {
-          _message = 'Itu juga benar, tapi yang dicari kata lain.';
+          _message = _gap != null
+              ? 'Itu bentuk atau kata lain. Coba yang pas di kalimat ini.'
+              : 'Itu juga benar, tapi yang dicari kata lain.';
           _messageKind = VerdictKind.info;
         });
         _input.selection = TextSelection(
@@ -157,6 +190,7 @@ class _TypeCardState extends ConsumerState<TypeCard> {
       usedHint: _hintLevel > 0,
       mode: env.data.mode,
       direction: _direction,
+      confusedWith: _confused,
     );
     if (!mounted) return;
     setState(() {
@@ -242,7 +276,11 @@ class _TypeCardState extends ConsumerState<TypeCard> {
     final showReading =
         ok && env.data.options.showReading && word.reading.isNotEmpty;
     final showExample =
-        ok && env.data.options.showExample && word.example.isNotEmpty;
+        ok &&
+        env.data.options.showExample &&
+        _gap == null &&
+        word.example.isNotEmpty;
+    final confused = env.data.words[_confused];
     final accent = !done
         ? null
         : (ok
@@ -297,7 +335,15 @@ class _TypeCardState extends ConsumerState<TypeCard> {
                           const SizedBox(height: Dimens.s3),
                           CardWord(word.foreign, rtl: foreignRtl),
                         ],
-                      ] else ...[
+                      ] else if (_gap != null)
+                        _GapQuestion(
+                          gap: _gap,
+                          word: word,
+                          rtl: foreignRtl,
+                          done: done,
+                          accent: accent ?? c.primary,
+                        )
+                      else ...[
                         Text(
                           _answerForeign
                               ? 'Tulis dalam bahasa ${lang.name}'
@@ -323,12 +369,20 @@ class _TypeCardState extends ConsumerState<TypeCard> {
                         const SizedBox(height: Dimens.s2),
                         Text(
                           word.example,
-                          style: t.bodyMedium?.copyWith(color: c.textSecondary),
+                          style: t.bodyMedium,
                           textAlign: TextAlign.center,
                           textDirection: foreignRtl
                               ? TextDirection.rtl
                               : TextDirection.ltr,
                         ),
+                        if (word.exampleMeaning.isNotEmpty)
+                          Text(
+                            word.exampleMeaning,
+                            style: t.bodyMedium?.copyWith(
+                              color: c.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                       ],
                     ],
                   ),
@@ -363,7 +417,15 @@ class _TypeCardState extends ConsumerState<TypeCard> {
                     _AnswerLine(word: word, language: lang),
                     WordNote(word.note),
                   ] else ...[
-                    SurfaceInfo(word: word, language: lang),
+                    if (confused != null) ...[
+                      Text(
+                        'Tertukar dengan kata lain. Ini bedanya:',
+                        style: t.bodyMedium,
+                      ),
+                      const SizedBox(height: Dimens.s2),
+                      WordPairBox(a: word, b: confused, language: lang),
+                    ] else
+                      SurfaceInfo(word: word, language: lang),
                     const SizedBox(height: Dimens.s2),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -409,6 +471,76 @@ class _TypeCardState extends ConsumerState<TypeCard> {
   }
 }
 
+/// Soal Lengkapi Kalimat: kalimat dengan bagian kosong, artinya, dan arti kata
+/// yang dicari. Setelah menjawab, bagian kosong diisi jawabannya.
+class _GapQuestion extends ConsumerWidget {
+  const _GapQuestion({
+    required this.gap,
+    required this.word,
+    required this.rtl,
+    required this.done,
+    required this.accent,
+  });
+
+  final SentenceGap gap;
+  final WordData word;
+  final bool rtl;
+  final bool done;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scale = ref.watch(
+      settingsProvider.select((s) => s.value?.wordScale ?? 1),
+    );
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    return Column(
+      children: [
+        Text('Lengkapi kalimatnya', style: t.bodySmall),
+        const SizedBox(height: Dimens.s3),
+        Text.rich(
+          TextSpan(
+            children: [
+              for (final (i, part) in gap.parts.indexed) ...[
+                if (i > 0)
+                  TextSpan(
+                    text: done ? gap.answer : SentenceGap.blank,
+                    style: TextStyle(color: accent),
+                  ),
+                TextSpan(text: part),
+              ],
+            ],
+          ),
+          semanticsLabel: done ? word.example : gap.parts.join(' (kosong) '),
+          textAlign: TextAlign.center,
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          style: TextStyle(
+            fontSize: 24 * scale,
+            fontWeight: FontWeight.w700,
+            color: c.text,
+            height: 1.35,
+          ),
+        ),
+        if (word.exampleMeaning.isNotEmpty) ...[
+          const SizedBox(height: Dimens.s2),
+          Text(
+            word.exampleMeaning,
+            textAlign: TextAlign.center,
+            style: t.bodyLarge?.copyWith(color: c.textSecondary),
+          ),
+        ],
+        const SizedBox(height: Dimens.s3),
+        Text(
+          'Kata yang dicari: ${word.indonesian}',
+          textAlign: TextAlign.center,
+          style: t.bodyMedium,
+        ),
+      ],
+    );
+  }
+}
+
 /// Info lengkap di permukaan solid.
 class SurfaceInfo extends StatelessWidget {
   const SurfaceInfo({super.key, required this.word, required this.language});
@@ -420,14 +552,13 @@ class SurfaceInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Dimens.s4,
+        Dimens.s1,
         Dimens.s2,
-        Dimens.s2,
-        Dimens.s3,
+        Dimens.s1,
       ),
       decoration: BoxDecoration(
         color: context.colors.surface,
-        borderRadius: BorderRadius.circular(Dimens.controlRadius),
-        border: Border.all(color: context.colors.border),
+        borderRadius: BorderRadius.circular(Dimens.groupRadius),
       ),
       child: WordInfoPanel(word: word, language: language),
     );
@@ -564,7 +695,10 @@ class _InputBar extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.lightbulb_outline, size: 20),
-                    label: const Text('Bantuan'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Bantuan'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: Dimens.s2),
@@ -577,7 +711,10 @@ class _InputBar extends StatelessWidget {
                         horizontal: Dimens.s2,
                       ),
                     ),
-                    child: const Text('Nyerah'),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Nyerah'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: Dimens.s2),
@@ -585,7 +722,13 @@ class _InputBar extends StatelessWidget {
               Expanded(
                 child: FilledButton(
                   onPressed: busy ? null : onSubmit,
-                  child: Text(done ? 'Lanjut' : 'Periksa'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: Dimens.s2),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(done ? 'Lanjut' : 'Periksa'),
+                  ),
                 ),
               ),
             ],

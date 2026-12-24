@@ -36,12 +36,13 @@ final stagePlanProvider = Provider.family<AsyncValue<StagePlan>, int>((
 
 /// Tiga langkah dalam satu tahap: kenali dulu, latih, lalu uji.
 enum StageStep {
-  kenali('Kenali', Icons.style_outlined),
-  latih('Latih', Icons.grid_view_rounded),
-  uji('Uji', Icons.edit_rounded);
+  kenali('Kenali', Icons.style_rounded, HafalinColors.tilePurple),
+  latih('Latih', Icons.grid_view_rounded, HafalinColors.tileBlue),
+  uji('Uji', Icons.edit_rounded, HafalinColors.tileGreen);
 
-  const StageStep(this.label, this.icon);
+  const StageStep(this.label, this.icon, this.color);
   final String label;
+  final Color color;
   final IconData icon;
 
   /// Penjelasan singkat langkah ini.
@@ -197,7 +198,7 @@ Future<void> showStageSheet(
             children: [
               Text(
                 'Tahap ${stage.number}',
-                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
                 state == StageState.done
@@ -214,7 +215,7 @@ Future<void> showStageSheet(
                       icon: s.icon,
                       title: '${s.index + 1}. ${s.label}',
                       subtitle: s.detail(state),
-                      highlight: s == StageStep.uji,
+                      color: s.color,
                       onTap: () => Navigator.pop(sheet, s),
                     ),
                 ],
@@ -241,22 +242,7 @@ class StagePage extends ConsumerWidget {
     final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tahap Belajar'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: Dimens.s3),
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: Dimens.s3),
-              ),
-              onPressed: () => showStageSizeSheet(context),
-              icon: const Icon(Icons.tune_rounded, size: 18),
-              label: Text('$size kata/tahap'),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Tahap Belajar')),
       body: AsyncView(
         value: plan,
         data: (p) => p.stages.isEmpty
@@ -287,11 +273,10 @@ class StagePage extends ConsumerWidget {
                     ListGroup(
                       children: [
                         ListGroupRow(
-                          icon: Icons.replay_outlined,
+                          icon: Icons.replay_rounded,
                           title: '$due kata waktunya diulas',
                           subtitle: 'Ulas dulu supaya hafalan lama tidak lupa',
-                          action: 'Ulas',
-                          highlight: true,
+                          color: HafalinColors.tileOrange,
                           onTap: () => context.push('/ulas/$courseId'),
                         ),
                       ],
@@ -310,7 +295,15 @@ class StagePage extends ConsumerWidget {
                   ListGroup(
                     children: [
                       ListGroupRow(
-                        icon: Icons.school_outlined,
+                        icon: Icons.tune_rounded,
+                        color: HafalinColors.tileGray,
+                        title: 'Kata per tahap',
+                        value: '$size',
+                        onTap: () => showStageSizeSheet(context),
+                      ),
+                      ListGroupRow(
+                        icon: Icons.school_rounded,
+                        color: HafalinColors.tileIndigo,
                         title: 'Hafalin pilih sendiri',
                         subtitle: 'Tentukan sendiri jumlah dan urutan kata',
                         onTap: p.allDone
@@ -318,12 +311,12 @@ class StagePage extends ConsumerWidget {
                             : () => context.push('/hafalin/$courseId'),
                       ),
                       ListGroupRow(
-                        icon: Icons.replay_outlined,
+                        icon: Icons.replay_rounded,
                         title: 'Ulas Ulang',
                         subtitle: due > 0
                             ? '$due kata waktunya diulas'
                             : 'Ulang kata yang sudah hafal',
-                        action: 'Ulas',
+                        color: HafalinColors.tileOrange,
                         onTap: p.stages.any((s) => s.memorized > 0)
                             ? () => context.push('/ulas/$courseId')
                             : null,
@@ -366,7 +359,7 @@ class _StageSizeSheet extends ConsumerWidget {
           children: [
             Text(
               'Kata per tahap',
-              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: Dimens.s1),
             Text(
@@ -419,11 +412,10 @@ class _StageTile extends StatelessWidget {
       child: Material(
         color: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Dimens.cardRadius - 4),
-          side: BorderSide(
-            color: current ? c.primary : c.border,
-            width: current ? 1.5 : 1,
-          ),
+          borderRadius: BorderRadius.circular(Dimens.groupRadius),
+          side: current
+              ? BorderSide(color: c.primary, width: 2)
+              : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -456,7 +448,7 @@ class _StageTile extends StatelessWidget {
                           '${stage.number}',
                           style: TextStyle(
                             color: c.onPrimary,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
                         ),

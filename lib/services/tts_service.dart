@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../domain/language.dart';
@@ -7,6 +9,15 @@ class TtsService {
   final FlutterTts _tts = FlutterTts();
   final Map<String, bool> _available = {};
   String? _currentLocale;
+
+  /// Selesai saat suara yang ditunggu habis atau dihentikan.
+  Completer<void>? _waiting;
+
+  void _finishWaiting() {
+    final w = _waiting;
+    _waiting = null;
+    if (w != null && !w.isCompleted) w.complete();
+  }
 
   static const normalRate = 0.45;
   static const slowRate = 0.2;
@@ -47,7 +58,25 @@ class TtsService {
     }
   }
 
+  /// Putar teks dan tunggu sampai selesai dibacakan.
+  Future<bool> speakAndWait(String text, Language lang) async {
+    _finishWaiting();
+    final done = _waiting = Completer<void>();
+    // Kejadian "dibatalkan" sengaja tidak dipakai: bisa datang terlambat dari
+    // suara sebelumnya. stop() sudah menyelesaikan penantian sendiri.
+    _tts.setCompletionHandler(_finishWaiting);
+    _tts.setErrorHandler((_) => _finishWaiting());
+    if (!await speak(text, lang)) return false;
+    // Batas waktu supaya tidak macet kalau HP tidak memberi kabar selesai.
+    await done.future.timeout(
+      Duration(seconds: 5, milliseconds: text.length * 200),
+      onTimeout: () {},
+    );
+    return true;
+  }
+
   Future<void> stop() async {
+    _finishWaiting();
     try {
       await _tts.stop();
     } catch (_) {}

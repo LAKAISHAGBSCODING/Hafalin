@@ -17,7 +17,7 @@ void main() {
     test('baris tanpa kolom wajib dilewati dengan alasan', () {
       final p = parser.parse([
         header,
-        ['mobil', 'das Auto', '', '', 'otomotif'],
+        ['mobil', 'das Auto', '', '', '', 'otomotif'],
         ['', 'das Haus', '', '', ''],
         ['apel', '', '', '', ''],
         ['', '', '', '', ''],

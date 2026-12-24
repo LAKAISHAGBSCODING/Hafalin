@@ -21,7 +21,7 @@ class _HafalinSetupPageState extends ConsumerState<HafalinSetupPage> {
   int _count = 5;
   bool _random = false;
   bool _showReading = false;
-  bool _showExample = false;
+  bool _showExample = true;
   bool _busy = false;
   final _customCtrl = TextEditingController(text: '20');
 
@@ -105,24 +105,27 @@ class _HafalinSetupPageState extends ConsumerState<HafalinSetupPage> {
             ),
             const SizedBox(height: Dimens.s5),
             const SectionLabel('Di kartu'),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Tampilkan Cara Baca'),
-              subtitle: const Text('Muncul setelah menjawab.'),
-              value: _showReading,
-              onChanged: (v) => setState(() => _showReading = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Tampilkan Contoh Kalimat'),
-              subtitle: const Text('Muncul setelah menjawab.'),
-              value: _showExample,
-              onChanged: (v) => setState(() => _showExample = v),
+            ListGroup(
+              indent: Dimens.s4,
+              children: [
+                SwitchRow(
+                  title: 'Tampilkan Cara Baca',
+                  subtitle: 'Muncul setelah menjawab.',
+                  value: _showReading,
+                  onChanged: (v) => setState(() => _showReading = v),
+                ),
+                SwitchRow(
+                  title: 'Tampilkan Contoh Kalimat',
+                  subtitle: 'Muncul setelah menjawab.',
+                  value: _showExample,
+                  onChanged: (v) => setState(() => _showExample = v),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Glass(
+      bottomNavigationBar: BottomBar(
         child: SafeArea(
           top: false,
           child: Padding(

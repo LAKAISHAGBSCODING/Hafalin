@@ -63,6 +63,25 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
     ref.read(refreshTickProvider.notifier).bump();
   }
 
+  Future<void> _menu(Word w) async {
+    final pick = await showActions<String>(
+      context,
+      title: '${w.indonesian} – ${w.foreign}',
+      actions: const [
+        SheetAction('ubah', 'Ubah', Icons.edit_outlined),
+        SheetAction(
+          'hapus',
+          'Hapus',
+          Icons.delete_outline_rounded,
+          destructive: true,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    if (pick == 'ubah') await _edit(w);
+    if (pick == 'hapus') await _delete(w);
+  }
+
   @override
   Widget build(BuildContext context) {
     final words = ref.watch(courseWordsProvider(widget.courseId));
@@ -71,9 +90,10 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
       appBar: AppBar(title: const Text('Kelola Kata')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
-        backgroundColor: context.colors.surface,
-        foregroundColor: context.colors.primary,
-        elevation: 1,
+        backgroundColor: context.colors.primary,
+        foregroundColor: context.colors.onPrimary,
+        elevation: 2,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Tambah kata'),
       ),
@@ -122,47 +142,46 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
                     title: 'Tidak ada yang cocok',
                   );
                 }
-                return ListView.separated(
+                return ListView.builder(
                   padding: EdgeInsets.fromLTRB(
-                    Dimens.s3,
+                    Dimens.s5,
                     0,
-                    Dimens.s3,
+                    Dimens.s5,
                     MediaQuery.paddingOf(context).bottom + 88,
                   ),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: context.colors.border),
                   itemBuilder: (_, i) {
                     final w = filtered[i];
-                    return ListTile(
-                      title: Text(w.indonesian),
-                      subtitle: Text(
-                        w.foreign,
-                        textDirection: rtl
-                            ? TextDirection.rtl
-                            : TextDirection.ltr,
+                    return GroupedItem(
+                      index: i,
+                      count: filtered.length,
+                      indent: 56,
+                      child: ListTile(
+                        title: Text(w.indonesian),
+                        subtitle: Text(
+                          w.foreign,
+                          textDirection: rtl
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                        ),
+                        leading: Icon(
+                          w.memorized
+                              ? Icons.check_circle_outline
+                              : Icons.circle_outlined,
+                          color: w.memorized
+                              ? context.colors.success
+                              : context.colors.textSecondary,
+                          semanticLabel: w.memorized
+                              ? 'Sudah hafal'
+                              : 'Belum hafal',
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.more_horiz_rounded),
+                          tooltip: 'Menu kata',
+                          onPressed: () => _menu(w),
+                        ),
+                        onTap: () => _edit(w),
                       ),
-                      leading: Icon(
-                        w.memorized
-                            ? Icons.check_circle_outline
-                            : Icons.circle_outlined,
-                        color: w.memorized
-                            ? context.colors.success
-                            : context.colors.textSecondary,
-                        semanticLabel: w.memorized
-                            ? 'Sudah hafal'
-                            : 'Belum hafal',
-                      ),
-                      trailing: PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert),
-                        tooltip: 'Menu kata',
-                        onSelected: (v) => v == 'ubah' ? _edit(w) : _delete(w),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'ubah', child: Text('Ubah')),
-                          PopupMenuItem(value: 'hapus', child: Text('Hapus')),
-                        ],
-                      ),
-                      onTap: () => _edit(w),
                     );
                   },
                 );

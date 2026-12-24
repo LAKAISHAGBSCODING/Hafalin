@@ -139,7 +139,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
   Future<void> _pick(int i) async {
     if (_picked != null || _phase != _Phase.playing) return;
     // Pilihan selalu bahasa asing di Kilat: ucapkan kata yang diketuk.
-    autoSpeak(ref, _q!.options[i], _a!.language);
+    autoSpeak(context, _q!.options[i], _a!.language);
     final ok = i == _q!.correctIndex;
     setState(() {
       _picked = i;

@@ -37,7 +37,7 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
     // Pilihan berbahasa asing langsung diucapkan saat diketuk.
     final env = widget.env;
     if (env.data.direction == Direction.idToForeign) {
-      autoSpeak(ref, _q.options[i], env.data.language);
+      autoSpeak(context, _q.options[i], env.data.language);
     }
     final ok = i == _q.correctIndex;
     answerFeedback(context, correct: ok);

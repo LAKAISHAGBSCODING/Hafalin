@@ -75,6 +75,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     tracker.touch();
     _tts;
     warmUpSounds(ref);
+    // Sesi yang dilanjutkan langsung ke kartu: bacakan soal pertama.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _speakPrompt());
     _lifecycle = AppLifecycleListener(
       onPause: tracker.pause,
       onHide: tracker.pause,
@@ -99,6 +101,19 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     await ref.read(sessionRepoProvider).saveState(d.session.id, state);
     tracker.touch();
     setState(() => _shown = state.position);
+    _speakPrompt();
+  }
+
+  /// Kartu baru: hentikan suara kartu sebelumnya supaya tidak telat terdengar,
+  /// lalu bacakan soalnya kalau soal itu kata asing.
+  void _speakPrompt() {
+    _tts.stop();
+    final item = _shownItem;
+    if (item == null || state.phase != SessionPhase.cards) return;
+    if (d.direction != Direction.foreignToId) return;
+    if (d.mode == CardMode.dengar || d.mode == CardMode.artikel) return;
+    final w = d.words[item.wordId];
+    if (w != null && mounted) autoSpeak(context, w.foreign, d.language);
   }
 
   /// Jawaban akhir untuk kartu yang sedang tampil: terapkan aturan, catat
@@ -112,14 +127,17 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     final item = state.current;
     if (item == null || _saving) return null;
     _saving = true;
-    // Bacakan kata asing setelah menjawab. Di 4 Pilihan arah ke bahasa asing,
-    // pilihan yang diketuk sudah dibacakan oleh kartunya.
+    // Kata asing dibacakan saat ia muncul di layar. Di arah Indonesia ke
+    // bahasa asing, kata asing baru terlihat setelah menjawab. (4 Pilihan
+    // membacakan pilihan yang diketuk; Bolak-Balik membacakan saat dibalik.)
     final spoken = d.words[item.wordId];
     final m = mode ?? d.mode;
     final dir = direction ?? d.direction;
     if (spoken != null &&
-        !(m == CardMode.pilihan && dir == Direction.idToForeign)) {
-      autoSpeak(ref, spoken.foreign, d.language);
+        dir == Direction.idToForeign &&
+        m != CardMode.pilihan &&
+        m != CardMode.bolak) {
+      autoSpeak(context, spoken.foreign, d.language);
     }
     try {
       final row = d.rows[item.wordId];
@@ -165,6 +183,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   Future<void> _next() async {
     tracker.touch();
     setState(() => _shown = state.position);
+    _speakPrompt();
     if (state.phase == SessionPhase.done) {
       await ref.read(studyServiceProvider).afterSessionFinished();
       if (mounted) await offerReminderIfFirstTime(context, ref);

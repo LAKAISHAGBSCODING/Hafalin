@@ -194,6 +194,14 @@ void main() {
     await shot('4-pengaturan');
     appRouter.go('/beranda/kursus/$courseId');
     await settle(tester);
+    appRouter.push('/latihan/$courseId/bebas');
+    await shot('4b-latihan-bebas');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
+    await shot('4c-latihan-bebas-atur');
+    appRouter.pop();
+    await settle(tester);
+    appRouter.go('/beranda/kursus/$courseId');
+    await settle(tester);
     appRouter.push('/hafalin/$courseId');
     await shot('5-hafalin-setup');
     await tester.tap(find.text('Mulai'));

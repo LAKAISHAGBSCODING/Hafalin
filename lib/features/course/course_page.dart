@@ -191,8 +191,7 @@ class _Body extends ConsumerWidget {
                 title: 'Hafalin',
                 subtitle: unlearned == 0
                     ? 'Semua kata sudah hafal'
-                    : 'Pelajari kata baru, lalu ketik jawabannya',
-                trailing: unlearned == 0 ? null : '$unlearned kata',
+                    : 'Pelajari $unlearned kata baru, lalu ketik jawabannya',
                 onTap: unlearned == 0
                     ? null
                     : () => context.push('/hafalin/$id'),
@@ -203,9 +202,9 @@ class _Body extends ConsumerWidget {
                 subtitle: memorized == 0
                     ? 'Belum ada kata hafal'
                     : due > 0
-                    ? 'Jaga hafalan supaya tidak lupa'
+                    ? '$due kata waktunya diulas'
                     : 'Belum ada yang waktunya diulas',
-                trailing: due > 0 ? '$due kata' : null,
+                action: 'Ulas',
                 highlight: due > 0,
                 onTap: memorized == 0 ? null : () => context.push('/ulas/$id'),
               ),
@@ -219,6 +218,7 @@ class _Body extends ConsumerWidget {
               icon: Icons.edit_note_outlined,
               title: 'Kelola Kata',
               subtitle: 'Cari, tambah, ubah, hapus',
+              action: 'Buka',
               onTap: () => context.go('/beranda/kursus/$id/kata'),
             ),
           ],
@@ -310,11 +310,9 @@ class _StatPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Dimens.s3,
-            Dimens.s2,
-            Dimens.s2,
-            Dimens.s2,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimens.s3 + 2,
+            vertical: Dimens.s2,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -327,7 +325,6 @@ class _StatPill extends StatelessWidget {
                   fontSize: 14,
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, size: 18, color: fg),
             ],
           ),
         ),

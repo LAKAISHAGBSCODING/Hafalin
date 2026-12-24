@@ -12,6 +12,7 @@ import '../../core/widgets/common.dart';
 import '../../data/database.dart';
 import '../../data/repositories.dart';
 import '../../domain/choice_builder.dart';
+import '../../domain/language.dart';
 import '../../domain/models.dart';
 import '../study/study_service.dart';
 import 'practice_providers.dart';
@@ -247,8 +248,12 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
     });
   }
 
-  Future<void> _start(PracticeAvailability a) async {
-    final cfg = _cfg!;
+  Future<void> _start(
+    PracticeAvailability a, {
+    PracticeConfig? using,
+    bool remember = true,
+  }) async {
+    final cfg = using ?? _cfg!;
     final sel = selectPractice(
       widget.type,
       cfg,
@@ -260,7 +265,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
       return;
     }
     setState(() => _busy = true);
-    if (widget.presetWordIds == null) {
+    if (widget.presetWordIds == null && remember) {
       await ref
           .read(settingsProvider.notifier)
           .set(PracticeConfig.key(widget.type), cfg.encode());
@@ -281,6 +286,66 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
     if (id != null) context.pushReplacement('/sesi/$id');
   }
 
+  /// Template rekomendasi Latihan Bebas, disusun dari yang paling ringan.
+  List<_Template> _templates(PracticeAvailability a) {
+    final lang = Language.of(a.course.language).name;
+    final hasUnlearned = a.words.any((w) => !w.memorized);
+    final hasMemorized = a.words.any((w) => w.memorized);
+    final fresh = hasUnlearned ? WordSource.belum : WordSource.semua;
+    return [
+      _Template(
+        icon: Icons.grid_view_rounded,
+        title: 'Pemanasan',
+        detail:
+            'Pilih kata yang benar dari 4 pilihan. Cocok untuk kenalan '
+            'dengan kata baru.',
+        tags: ['4 Pilihan', 'Indonesia → $lang', '10 kata'],
+        cfg: PracticeConfig(
+          mode: CardMode.pilihan,
+          direction: Direction.idToForeign,
+          source: fresh,
+        ),
+      ),
+      _Template(
+        icon: Icons.flip_rounded,
+        title: 'Kartu Bolak-Balik',
+        detail: 'Tebak dalam hati, balik kartunya, lalu nilai sendiri.',
+        tags: ['Bolak-Balik', '$lang → Indonesia', '10 kata'],
+        cfg: PracticeConfig(
+          mode: CardMode.bolak,
+          direction: Direction.foreignToId,
+          source: fresh,
+        ),
+      ),
+      _Template(
+        icon: Icons.keyboard_alt_outlined,
+        title: 'Latihan Ketik',
+        detail:
+            'Persiapan sebelum Uji Hafalan. Jawaban benar tanpa Bantuan '
+            'juga menaikkan kata ke Sudah Hafal.',
+        tags: ['Ketik', 'Indonesia → $lang', '10 kata'],
+        cfg: PracticeConfig(
+          mode: CardMode.ketik,
+          direction: Direction.idToForeign,
+          source: fresh,
+        ),
+      ),
+      if (hasMemorized)
+        const _Template(
+          icon: Icons.refresh_rounded,
+          title: 'Segarkan Hafalan',
+          detail: 'Ulang cepat kata yang sudah hafal supaya tetap ingat.',
+          tags: ['4 Pilihan', 'Sudah Hafal', '20 kata'],
+          cfg: PracticeConfig(
+            count: 20,
+            mode: CardMode.pilihan,
+            direction: Direction.foreignToId,
+            source: WordSource.sudah,
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final avail = ref.watch(practiceAvailabilityProvider(widget.courseId));
@@ -288,6 +353,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
     final t = Theme.of(context).textTheme;
     final type = widget.type;
     final preset = widget.presetWordIds;
+    final isBebas = type == PracticeType.bebas && preset == null;
     return Scaffold(
       appBar: AppBar(title: Text(type.label)),
       body: cfg == null
@@ -296,111 +362,129 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
               value: avail,
               data: (a) {
                 final reason = a.reasons[type];
-                final choiceOk = const ChoiceBuilder().canBuild(
-                  a.words.map((w) => w.data),
-                  cfg.direction,
-                );
+                if (reason != null && preset == null) {
+                  return EmptyView(
+                    icon: Icons.hourglass_empty_rounded,
+                    title: 'Belum bisa dimulai',
+                    message: reason,
+                  );
+                }
+                final lang = Language.of(a.course.language).name;
                 return ListView(
-                  padding: const EdgeInsets.all(Dimens.s5),
+                  padding: EdgeInsets.fromLTRB(
+                    Dimens.s5,
+                    Dimens.s2,
+                    Dimens.s5,
+                    MediaQuery.paddingOf(context).bottom + Dimens.s8,
+                  ),
                   children: [
-                    if (reason != null && preset == null)
-                      Text(reason, style: t.bodyMedium)
-                    else ...[
-                      if (preset != null)
-                        Text(
-                          '${preset.length} kata tersulit dipilih.',
-                          style: t.bodyMedium,
-                        )
-                      else ...[
-                        const SectionLabel('Jumlah kata'),
-                        ChoiceChips<int>(
-                          options: const [10, 20, 0],
-                          selected: cfg.count,
-                          label: (v) => v == 0 ? 'Semua' : '$v',
-                          onSelected: (v) =>
-                              setState(() => _cfg = cfg.copyWith(count: v)),
+                    if (isBebas) ...[
+                      Text('Rekomendasi', style: t.titleMedium),
+                      Text(
+                        'Ketuk salah satu untuk langsung mulai.',
+                        style: t.bodySmall,
+                      ),
+                      const SizedBox(height: Dimens.s3),
+                      for (final tpl in _templates(a)) ...[
+                        _TemplateCard(
+                          tpl: tpl,
+                          busy: _busy,
+                          onTap: () =>
+                              _start(a, using: tpl.cfg, remember: false),
                         ),
+                        const SizedBox(height: Dimens.s3),
                       ],
-                      if (type == PracticeType.bebas) ...[
-                        const SizedBox(height: Dimens.s5),
-                        const SectionLabel('Mode'),
-                        ChoiceChips<CardMode>(
-                          options: bebasModes,
-                          selected: cfg.mode,
-                          label: (m) => m.label,
-                          onSelected: (m) =>
-                              setState(() => _cfg = cfg.copyWith(mode: m)),
-                        ),
-                        if (cfg.mode == CardMode.pilihan && !choiceOk)
-                          Padding(
-                            padding: const EdgeInsets.only(top: Dimens.s2),
-                            child: Text(
-                              '4 Pilihan nonaktif: butuh minimal 4 jawaban '
-                              'berbeda di pembelajaran ini.',
-                              style: t.bodySmall?.copyWith(
-                                color: context.colors.error,
+                      const SizedBox(height: Dimens.s3),
+                      Text('Atur sendiri', style: t.titleMedium),
+                      const SizedBox(height: Dimens.s3),
+                    ],
+                    if (preset != null) ...[
+                      Text(
+                        '${preset.length} kata tersulit dipilih.',
+                        style: t.bodyMedium,
+                      ),
+                      const SizedBox(height: Dimens.s4),
+                    ],
+                    _SettingsCard(
+                      children: [
+                        if (type == PracticeType.bebas)
+                          _Field(
+                            label: 'Mode',
+                            child: _ModeGrid(
+                              disabled: {
+                                if (!const ChoiceBuilder().canBuild(
+                                  a.words.map((w) => w.data),
+                                  cfg.direction,
+                                ))
+                                  CardMode.pilihan:
+                                      'Butuh minimal 4 jawaban berbeda di '
+                                      'pembelajaran ini.',
+                                if (a.reasons[PracticeType.dengar] != null)
+                                  CardMode.dengar:
+                                      a.reasons[PracticeType.dengar]!,
+                              },
+                              selected: cfg.mode,
+                              onSelected: (m) =>
+                                  setState(() => _cfg = cfg.copyWith(mode: m)),
+                            ),
+                          ),
+                        if (type == PracticeType.bebas &&
+                            cfg.mode != CardMode.dengar)
+                          _Field(
+                            label: 'Arah',
+                            child: _Segments<Direction>(
+                              values: Direction.values,
+                              selected: cfg.direction,
+                              label: (d) => d == Direction.idToForeign
+                                  ? 'Indonesia → $lang'
+                                  : '$lang → Indonesia',
+                              onSelected: (d) => setState(
+                                () => _cfg = cfg.copyWith(direction: d),
                               ),
                             ),
                           ),
-                        if (cfg.mode == CardMode.dengar &&
-                            a.reasons[PracticeType.dengar] != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: Dimens.s2),
-                            child: Text(
-                              a.reasons[PracticeType.dengar]!,
-                              style: t.bodySmall?.copyWith(
-                                color: context.colors.error,
+                        if (type == PracticeType.bebas && preset == null)
+                          _Field(
+                            label: 'Kata dari',
+                            child: _Segments<WordSource>(
+                              values: WordSource.values,
+                              selected: cfg.source,
+                              label: (s) => s.label,
+                              onSelected: (s) => setState(
+                                () => _cfg = cfg.copyWith(source: s),
                               ),
                             ),
                           ),
-                        if (cfg.mode != CardMode.dengar) ...[
-                          const SizedBox(height: Dimens.s5),
-                          const SectionLabel('Arah tebakan'),
-                          ChoiceChips<Direction>(
-                            options: Direction.values,
-                            selected: cfg.direction,
-                            label: (d) => d.label,
-                            onSelected: (d) => setState(
-                              () => _cfg = cfg.copyWith(direction: d),
+                        if (preset == null)
+                          _Field(
+                            label: 'Jumlah',
+                            child: _Segments<int>(
+                              values: const [10, 20, 0],
+                              selected: cfg.count,
+                              label: (v) => v == 0 ? 'Semua' : '$v kata',
+                              onSelected: (v) =>
+                                  setState(() => _cfg = cfg.copyWith(count: v)),
                             ),
                           ),
-                        ],
-                        if (preset == null) ...[
-                          const SizedBox(height: Dimens.s5),
-                          const SectionLabel('Sumber kata'),
-                          ChoiceChips<WordSource>(
-                            options: WordSource.values,
-                            selected: cfg.source,
-                            label: (s) => s.label,
-                            onSelected: (s) =>
-                                setState(() => _cfg = cfg.copyWith(source: s)),
-                          ),
-                          const SizedBox(height: Dimens.s5),
-                          const SectionLabel('Urutan'),
-                          ChoiceChips<bool>(
-                            options: const [true, false],
-                            selected: cfg.random,
-                            label: (v) => v ? 'Acak' : 'Urut file',
-                            onSelected: (v) =>
+                        if (preset == null && type == PracticeType.bebas)
+                          _SwitchRow(
+                            label: 'Urutan acak',
+                            value: cfg.random,
+                            onChanged: (v) =>
                                 setState(() => _cfg = cfg.copyWith(random: v)),
                           ),
-                        ],
                         // Hanya mode Ketik yang memakai pilihan ini.
-                        if (cfg.mode == CardMode.ketik) ...[
-                          const SizedBox(height: Dimens.s4),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Tampilkan Cara Baca'),
-                            subtitle: const Text('Muncul setelah menjawab.'),
+                        if (cfg.mode == CardMode.ketik &&
+                            type == PracticeType.bebas) ...[
+                          _SwitchRow(
+                            label: 'Cara Baca setelah menjawab',
                             value: cfg.showReading,
                             onChanged: (v) => setState(
                               () => _cfg = cfg.copyWith(showReading: v),
                             ),
                           ),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Tampilkan Contoh Kalimat'),
-                            subtitle: const Text('Muncul setelah menjawab.'),
+                          _SwitchRow(
+                            label: 'Contoh Kalimat setelah menjawab',
                             value: cfg.showExample,
                             onChanged: (v) => setState(
                               () => _cfg = cfg.copyWith(showExample: v),
@@ -408,29 +492,351 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                           ),
                         ],
                       ],
-                    ],
+                    ),
+                    const SizedBox(height: Dimens.s4),
+                    FilledButton.icon(
+                      onPressed: _busy ? null : () => _start(a),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(
+                        isBebas ? 'Mulai dengan pengaturan ini' : 'Mulai',
+                      ),
+                    ),
                   ],
                 );
               },
             ),
-      bottomNavigationBar: Glass(
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(Dimens.s4),
-            child: FilledButton(
-              onPressed:
-                  _busy ||
-                      cfg == null ||
-                      avail.value == null ||
-                      (avail.value!.reasons[type] != null && preset == null)
-                  ? null
-                  : () => _start(avail.value!),
-              child: const Text('Mulai'),
+    );
+  }
+}
+
+class _Template {
+  const _Template({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.tags,
+    required this.cfg,
+  });
+  final IconData icon;
+  final String title;
+  final String detail;
+  final List<String> tags;
+  final PracticeConfig cfg;
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({
+    required this.tpl,
+    required this.onTap,
+    required this.busy,
+  });
+  final _Template tpl;
+  final VoidCallback onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return SurfaceBox(
+      radius: Dimens.cardRadius - 4,
+      onTap: busy ? null : onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: c.primary.withValues(alpha: 0.12),
+            ),
+            child: Icon(tpl.icon, color: c.primary),
+          ),
+          const SizedBox(width: Dimens.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tpl.title,
+                        style: t.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Dimens.s3 + 2,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.primary,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        'Mulai',
+                        style: TextStyle(
+                          color: c.onPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(tpl.detail, style: t.bodySmall),
+                const SizedBox(height: Dimens.s2),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final tag in tpl.tags)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Dimens.s2,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.textSecondary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          tag,
+                          style: t.labelSmall?.copyWith(color: c.textSecondary),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ),
+        ],
       ),
+    );
+  }
+}
+
+/// Wadah pengaturan: setiap bagian dipisah garis tipis.
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListGroup(indent: Dimens.s4, children: children);
+}
+
+class _Field extends StatelessWidget {
+  const _Field({required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.all(Dimens.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: t.labelMedium),
+          const SizedBox(height: Dimens.s2),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: Dimens.s4),
+    title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+    value: value,
+    onChanged: onChanged,
+  );
+}
+
+/// Pilihan berderet sama lebar, seperti tombol segmen.
+class _Segments<T> extends StatelessWidget {
+  const _Segments({
+    required this.values,
+    required this.selected,
+    required this.label,
+    required this.onSelected,
+  });
+  final List<T> values;
+  final T selected;
+  final String Function(T) label;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: c.textSecondary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(Dimens.controlRadius),
+      ),
+      child: Row(
+        children: [
+          for (final v in values)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onSelected(v),
+                child: AnimatedContainer(
+                  duration: Motion.of(context, Motion.appear),
+                  curve: Curves.easeOut,
+                  constraints: const BoxConstraints(minHeight: 40),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: v == selected ? c.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(
+                      Dimens.controlRadius - 3,
+                    ),
+                    boxShadow: v == selected
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 6,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    label(v),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: v == selected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: v == selected ? c.primary : c.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Empat mode dalam kisi 2×2 dengan ikon.
+class _ModeGrid extends StatelessWidget {
+  const _ModeGrid({
+    required this.selected,
+    required this.onSelected,
+    this.disabled = const {},
+  });
+  final CardMode selected;
+
+  /// Mode yang tidak bisa dipakai, dengan alasannya.
+  final Map<CardMode, String> disabled;
+  final ValueChanged<CardMode> onSelected;
+
+  static const _short = {
+    CardMode.ketik: 'Ketik',
+    CardMode.pilihan: '4 Pilihan',
+    CardMode.bolak: 'Bolak-Balik',
+    CardMode.dengar: 'Dengar',
+  };
+
+  static const _icons = {
+    CardMode.ketik: Icons.keyboard_alt_outlined,
+    CardMode.pilihan: Icons.grid_view_rounded,
+    CardMode.bolak: Icons.flip_rounded,
+    CardMode.dengar: Icons.hearing_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = (box.maxWidth - Dimens.s2) / 2;
+        return Wrap(
+          spacing: Dimens.s2,
+          runSpacing: Dimens.s2,
+          children: [
+            for (final m in bebasModes)
+              SizedBox(
+                width: w,
+                child: Opacity(
+                  opacity: disabled[m] != null ? 0.45 : 1,
+                  child: Material(
+                    color: m == selected
+                        ? c.primary.withValues(alpha: 0.12)
+                        : Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Dimens.controlRadius),
+                      side: BorderSide(
+                        color: m == selected ? c.primary : c.border,
+                        width: m == selected ? 1.5 : 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: disabled[m] != null
+                          ? () => showMessage(context, disabled[m]!)
+                          : () => onSelected(m),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Dimens.s3,
+                          vertical: Dimens.s3,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _icons[m],
+                              size: 20,
+                              color: m == selected
+                                  ? c.primary
+                                  : c.textSecondary,
+                            ),
+                            const SizedBox(width: Dimens.s2),
+                            Expanded(
+                              child: Text(
+                                _short[m]!,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: m == selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: m == selected ? c.primary : c.text,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

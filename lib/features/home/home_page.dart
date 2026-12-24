@@ -201,10 +201,6 @@ class _TodayButton extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: HafalinColors.onBrand,
-                  ),
                 ],
               ),
             ),

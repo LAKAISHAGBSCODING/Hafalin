@@ -373,3 +373,10 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Menu Pembelajaran disusun ulang atas permintaan pengguna: judul besar dengan lingkaran progres, lalu **Latihan** (pemanasan, paling atas) dan **Uji Hafalan** (Hafalin dan Ulas Ulang) sebagai daftar berkelompok. Tidak ada lagi tombol biru besar. Fitur dan aturan tidak berubah.
 - Bacakan otomatis: ikon speaker di kanan atas setiap sesi dan Kilat. Kalau nyala, kata asing dibacakan setelah menjawab, benar atau salah; di 4 Pilihan dan Kilat yang dibacakan adalah pilihan yang diketuk. Juga bisa diatur di Pengaturan > Suara (bawaan: nyala).
 - Suara benar dan salah dibuat ulang, lebih jelas dan lebih keras.
+
+## 19. Perubahan setelah tes keempat (versi 1.0.5)
+
+- Bacakan otomatis mengikuti kapan kata asing muncul di layar: soal berbahasa asing dibacakan saat kartu muncul; di arah Indonesia ke bahasa asing, dibacakan saat jawabannya terlihat (setelah menjawab, saat kartu Bolak-Balik dibalik, atau pilihan yang diketuk). Suara dihentikan setiap pindah kartu supaya tidak terlambat terdengar di soal baru.
+- Suara benar (nada kayu dua ketukan) dan salah (nada turun pendek) diganti.
+- Latihan Bebas: bagian Rekomendasi berisi template siap mulai (Pemanasan, Kartu Bolak-Balik, Latihan Ketik, Segarkan Hafalan). Template tidak mengubah pilihan yang diingat. Di bawahnya "Atur sendiri" dengan pilihan yang dirapikan; mode yang tidak bisa dipakai tampil redup dengan alasannya.
+- Baris menu memakai tombol kecil (Mulai, Ulas, Buka) dan ikon dalam lingkaran, bukan tanda panah.

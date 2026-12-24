@@ -35,6 +35,10 @@ class _FlipCardState extends State<FlipCard>
   void _flip() {
     widget.env.tracker.touch();
     setState(() => _flipped = true);
+    // Sisi belakang berisi kata asing di arah Indonesia ke bahasa asing.
+    if (widget.env.data.direction == Direction.idToForeign) {
+      autoSpeak(context, widget.env.word.foreign, widget.env.data.language);
+    }
     _anim.duration = Motion.of(context, Motion.flip);
     _anim.forward();
   }

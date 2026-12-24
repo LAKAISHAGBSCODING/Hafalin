@@ -136,7 +136,7 @@ class PracticeGroup extends ConsumerWidget {
   final int courseId;
 
   static const _line = {
-    PracticeType.kilat: 'Pilih jawaban secepatnya dalam 60 detik',
+    PracticeType.kilat: 'Jawab secepatnya dalam 60 detik',
     PracticeType.artikel: 'Tebak der, die, atau das',
     PracticeType.dengar: 'Dengarkan, lalu ketik katanya',
     PracticeType.bandel: 'Ulang kata yang sering salah',
@@ -170,12 +170,13 @@ class PracticeGroup extends ConsumerWidget {
           ListGroupRow(
             icon: PracticeListPage._info[type]!.$1,
             title: type.label,
-            subtitle: a.reasons[type] ?? _line[type]!,
-            trailing: type == PracticeType.kilat && a.kilatBest != null
-                ? 'Rekor ${a.kilatBest}'
-                : type == PracticeType.bandel && a.stubborn.isNotEmpty
-                ? '${a.stubborn.length} kata'
-                : null,
+            subtitle:
+                a.reasons[type] ??
+                (type == PracticeType.kilat && a.kilatBest != null
+                    ? '${_line[type]!} · rekor ${a.kilatBest}'
+                    : type == PracticeType.bandel && a.stubborn.isNotEmpty
+                    ? '${a.stubborn.length} kata sering salah'
+                    : _line[type]!),
             onTap: a.reasons[type] != null
                 ? null
                 : () => type == PracticeType.kilat

@@ -203,13 +203,14 @@ class _MnemonicSheetState extends State<_MnemonicSheet> {
 
 /// Bacakan kata asing kalau "bacakan otomatis" nyala. Jawaban dengan
 /// beberapa pilihan hanya dibacakan yang pertama.
-void autoSpeak(WidgetRef ref, String foreignField, Language language) {
-  final on = ref.read(settingsProvider).value?.autoSpeak ?? true;
+void autoSpeak(BuildContext context, String foreignField, Language language) {
+  final c = ProviderScope.containerOf(context, listen: false);
+  final on = c.read(settingsProvider).value?.autoSpeak ?? true;
   if (!on || language.ttsLocale == null) return;
   final alts = splitAlternatives(foreignField);
   final text = alts.isEmpty ? foreignField : alts.first;
   if (text.trim().isEmpty) return;
-  ref.read(ttsProvider).speak(text, language);
+  c.read(ttsProvider).speak(text, language);
 }
 
 /// Tombol di kanan atas sesi: nyalakan atau matikan "bacakan otomatis".

@@ -436,8 +436,11 @@ class Appear extends StatelessWidget {
 
 /// Kelompok baris dalam satu wadah membulat, dipisah garis tipis.
 class ListGroup extends StatelessWidget {
-  const ListGroup({super.key, required this.children});
+  const ListGroup({super.key, required this.children, this.indent = 64});
   final List<Widget> children;
+
+  /// Jarak kiri garis pemisah (mengikuti posisi teks baris).
+  final double indent;
 
   @override
   Widget build(BuildContext context) {
@@ -453,7 +456,13 @@ class ListGroup extends StatelessWidget {
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)
-              Divider(height: 1, thickness: 1, indent: 60, color: c.border),
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: indent,
+                endIndent: indent == 64 ? 0 : indent,
+                color: c.border,
+              ),
             children[i],
           ],
         ],
@@ -462,8 +471,9 @@ class ListGroup extends StatelessWidget {
   }
 }
 
-/// Satu baris di [ListGroup]: ikon, judul, satu kalimat, dan keterangan
-/// kecil di kanan. Kalau [onTap] kosong, baris tampil redup.
+/// Satu baris di [ListGroup]: ikon dalam lingkaran, judul, satu kalimat,
+/// dan tombol aksi kecil di kanan. Kalau [onTap] kosong, baris tampil redup
+/// tanpa tombol.
 class ListGroupRow extends StatelessWidget {
   const ListGroupRow({
     super.key,
@@ -471,7 +481,7 @@ class ListGroupRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.trailing,
+    this.action = 'Mulai',
     this.highlight = false,
     this.onDisabledTap,
   });
@@ -480,9 +490,11 @@ class ListGroupRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
-  final String? trailing;
 
-  /// Keterangan kanan diberi warna utama (misalnya ada ulasan menunggu).
+  /// Tulisan tombol di kanan, misalnya "Mulai" atau "Buka".
+  final String action;
+
+  /// Tombol diberi warna penuh (misalnya ada ulasan yang menunggu).
   final bool highlight;
   final VoidCallback? onDisabledTap;
 
@@ -497,15 +509,23 @@ class ListGroupRow extends StatelessWidget {
         opacity: enabled ? 1 : 0.5,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            Dimens.s4,
+            Dimens.s3,
             Dimens.s3,
             Dimens.s3,
             Dimens.s3,
           ),
           child: Row(
             children: [
-              Icon(icon, size: 24, color: c.primary),
-              const SizedBox(width: Dimens.s4),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: c.primary.withValues(alpha: 0.12),
+                ),
+                child: Icon(icon, size: 21, color: c.primary),
+              ),
+              const SizedBox(width: Dimens.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,22 +541,42 @@ class ListGroupRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
+              if (enabled) ...[
                 const SizedBox(width: Dimens.s2),
-                Text(
-                  trailing!,
-                  style: t.labelMedium?.copyWith(
-                    color: highlight ? c.primary : c.textSecondary,
-                    fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
+                _ActionPill(label: action, filled: highlight),
               ],
-              Icon(
-                Icons.chevron_right_rounded,
-                color: c.textSecondary.withValues(alpha: 0.7),
-              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol kecil membulat di kanan baris. Ketukan diteruskan ke barisnya.
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({required this.label, required this.filled});
+  final String label;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimens.s3 + 2,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: filled ? c.primary : c.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: filled ? c.onPrimary : c.primary,
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
         ),
       ),
     );

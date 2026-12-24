@@ -78,7 +78,9 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               names: names,
               busy: _busy,
               onReview: () => _start(
-                () => ref.read(studyServiceProvider).startTodayReview(plan.value!),
+                () => ref
+                    .read(studyServiceProvider)
+                    .startTodayReview(plan.value!),
               ),
               onNew: () => _start(
                 () => ref.read(studyServiceProvider).startTodayNew(plan.value!),
@@ -108,9 +110,8 @@ class _Plan extends StatelessWidget {
         action: plan.newCourseId == null
             ? null
             : OutlinedButton.icon(
-                onPressed: () => context.go(
-                  '/beranda/kursus/${plan.newCourseId}/latihan',
-                ),
+                onPressed: () =>
+                    context.go('/beranda/kursus/${plan.newCourseId}/latihan'),
                 icon: const Icon(Icons.fitness_center_outlined),
                 label: Text('Latihan ${names[plan.newCourseId] ?? ''}'),
               ),

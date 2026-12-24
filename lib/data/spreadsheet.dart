@@ -63,9 +63,7 @@ class Spreadsheet {
       book.rename(defaultName, name);
     }
     final sheet = book[name];
-    sheet.appendRow([
-      for (final c in ImportColumns.all) TextCellValue(c),
-    ]);
+    sheet.appendRow([for (final c in ImportColumns.all) TextCellValue(c)]);
     for (final w in words) {
       sheet.appendRow([
         TextCellValue(w.indonesian),

@@ -132,8 +132,7 @@ class AppSettings extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  factory AppDatabase.open() =>
-      AppDatabase(driftDatabase(name: 'hafalin'));
+  factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'hafalin'));
 
   @override
   int get schemaVersion => 1;

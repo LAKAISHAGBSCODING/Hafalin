@@ -35,10 +35,7 @@ Future<PickedImport?> pickImportFile(
     );
     return PickedImport(file.name, preview);
   } on FormatException catch (e) {
-    return PickedImport(
-      'file',
-      ImportPreview(fatalError: e.message),
-    );
+    return PickedImport('file', ImportPreview(fatalError: e.message));
   } catch (e) {
     if (context.mounted) showMessage(context, 'Gagal membuka file: $e');
     return null;

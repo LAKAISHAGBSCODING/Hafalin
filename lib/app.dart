@@ -22,9 +22,7 @@ class _HafalinAppState extends ConsumerState<HafalinApp> {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
     // Perbarui jadwal pengingat saat aplikasi dibuka.
-    Future.microtask(
-      () => ref.read(studyServiceProvider).refreshReminders(),
-    );
+    Future.microtask(() => ref.read(studyServiceProvider).refreshReminders());
   }
 
   /// Hitungan "waktunya diulas" bergantung pada jam: hitung ulang saat

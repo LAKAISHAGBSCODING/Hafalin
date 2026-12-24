@@ -33,7 +33,9 @@ void main() {
 
     test('maksimal batas ulasan per sesi', () {
       final plan = planner.build(
-        due: [for (var i = 0; i < 25; i++) DueWord(i, 1, DateTime(2026, 12, 1 + i))],
+        due: [
+          for (var i = 0; i < 25; i++) DueWord(i, 1, DateTime(2026, 12, 1 + i)),
+        ],
         lastOpenedCourseId: 1,
         unlearnedInLastOpened: 0,
         newPerDay: 5,
@@ -58,7 +60,9 @@ void main() {
 
     test('ulasan lebih dari 30: kata baru dilewati dan diberi tahu', () {
       final plan = planner.build(
-        due: [for (var i = 0; i < 31; i++) DueWord(i, 1, DateTime(2026, 12, 1))],
+        due: [
+          for (var i = 0; i < 31; i++) DueWord(i, 1, DateTime(2026, 12, 1)),
+        ],
         lastOpenedCourseId: 1,
         unlearnedInLastOpened: 10,
         newPerDay: 5,
@@ -69,7 +73,9 @@ void main() {
       expect(plan.newSkippedForBacklog, isTrue);
 
       final forced = planner.build(
-        due: [for (var i = 0; i < 31; i++) DueWord(i, 1, DateTime(2026, 12, 1))],
+        due: [
+          for (var i = 0; i < 31; i++) DueWord(i, 1, DateTime(2026, 12, 1)),
+        ],
         lastOpenedCourseId: 1,
         unlearnedInLastOpened: 10,
         newPerDay: 5,
@@ -82,7 +88,9 @@ void main() {
 
     test('tepat 30 ulasan: kata baru tetap ada', () {
       final plan = planner.build(
-        due: [for (var i = 0; i < 30; i++) DueWord(i, 1, DateTime(2026, 12, 1))],
+        due: [
+          for (var i = 0; i < 30; i++) DueWord(i, 1, DateTime(2026, 12, 1)),
+        ],
         lastOpenedCourseId: 1,
         unlearnedInLastOpened: 10,
         newPerDay: 5,
@@ -256,7 +264,12 @@ void main() {
         log(ctx: AnswerContext.bebas, word: 1, r: AnswerResult.salah),
         log(ctx: AnswerContext.bebas, word: 1, r: AnswerResult.nyerah),
         log(ctx: AnswerContext.bebas, word: 2, r: AnswerResult.salah),
-        log(ctx: AnswerContext.bebas, word: 3, mode: CardMode.bolak, r: AnswerResult.salah),
+        log(
+          ctx: AnswerContext.bebas,
+          word: 3,
+          mode: CardMode.bolak,
+          r: AnswerResult.salah,
+        ),
       ]);
       expect(hard.map((h) => h.wordId), [1, 2]);
     });

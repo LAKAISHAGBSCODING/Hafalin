@@ -118,9 +118,6 @@ class StatusRules {
   /// Kembali ke Belum Hafal (salah di Ulas Ulang atau tombol manual).
   StatusChange demote(WordProgress p, DateTime now) {
     if (!p.memorized) return StatusChange(p, StatusEvent.none);
-    return StatusChange(
-      WordProgress(lastReviewedAt: now),
-      StatusEvent.down,
-    );
+    return StatusChange(WordProgress(lastReviewedAt: now), StatusEvent.down);
   }
 }

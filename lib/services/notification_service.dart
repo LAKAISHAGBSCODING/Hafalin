@@ -64,8 +64,7 @@ class NotificationService {
             IOSFlutterLocalNotificationsPlugin
           >();
       if (ios != null) {
-        return await ios.requestPermissions(alert: true, badge: true) ??
-            false;
+        return await ios.requestPermissions(alert: true, badge: true) ?? false;
       }
     } catch (_) {}
     return false;

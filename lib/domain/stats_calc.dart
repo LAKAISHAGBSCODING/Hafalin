@@ -184,13 +184,13 @@ class StatsCalc {
       total[l.wordId] = (total[l.wordId] ?? 0) + 1;
       if (l.result.isMiss) miss[l.wordId] = (miss[l.wordId] ?? 0) + 1;
     }
-    final list = [
-      for (final e in miss.entries) HardWord(e.key, e.value, total[e.key]!),
-    ]..sort((a, b) {
-        final c = b.misses.compareTo(a.misses);
-        if (c != 0) return c;
-        return (b.misses / b.total).compareTo(a.misses / a.total);
-      });
+    final list =
+        [for (final e in miss.entries) HardWord(e.key, e.value, total[e.key]!)]
+          ..sort((a, b) {
+            final c = b.misses.compareTo(a.misses);
+            if (c != 0) return c;
+            return (b.misses / b.total).compareTo(a.misses / a.total);
+          });
     return list.take(limit).toList();
   }
 

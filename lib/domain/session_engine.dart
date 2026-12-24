@@ -96,15 +96,13 @@ class SessionState {
     Map<int, WordOutcome>? outcomes,
   }) : outcomes = outcomes ?? {};
 
-  factory SessionState.start(
-    List<int> wordIds, {
-    required bool withStudy,
-  }) => SessionState(
-    phase: wordIds.isEmpty
-        ? SessionPhase.done
-        : (withStudy ? SessionPhase.study : SessionPhase.cards),
-    queue: [for (final id in wordIds) SessionItem(id)],
-  );
+  factory SessionState.start(List<int> wordIds, {required bool withStudy}) =>
+      SessionState(
+        phase: wordIds.isEmpty
+            ? SessionPhase.done
+            : (withStudy ? SessionPhase.study : SessionPhase.cards),
+        queue: [for (final id in wordIds) SessionItem(id)],
+      );
 
   SessionPhase phase;
   final List<SessionItem> queue;
@@ -119,8 +117,7 @@ class SessionState {
   /// Jumlah kartu percobaan pertama.
   int get firstCount => queue.where((i) => !i.repeat).length;
 
-  int get answeredFirst =>
-      queue.take(position).where((i) => !i.repeat).length;
+  int get answeredFirst => queue.take(position).where((i) => !i.repeat).length;
 
   void startCards() {
     if (phase == SessionPhase.study) phase = SessionPhase.cards;

@@ -75,9 +75,9 @@ class CourseRepository {
         );
   }
 
-  Stream<Course?> watch(int id) =>
-      (db.select(db.courses)..where((c) => c.id.equals(id)))
-          .watchSingleOrNull();
+  Stream<Course?> watch(int id) => (db.select(
+    db.courses,
+  )..where((c) => c.id.equals(id))).watchSingleOrNull();
 
   Future<Course?> get(int id) =>
       (db.select(db.courses)..where((c) => c.id.equals(id))).getSingleOrNull();
@@ -131,9 +131,9 @@ class CourseRepository {
             ..limit(1))
           .getSingleOrNull();
 
-  Future<KilatRecord?> kilatRecord(int courseId) =>
-      (db.select(db.kilatRecords)..where((k) => k.courseId.equals(courseId)))
-          .getSingleOrNull();
+  Future<KilatRecord?> kilatRecord(int courseId) => (db.select(
+    db.kilatRecords,
+  )..where((k) => k.courseId.equals(courseId))).getSingleOrNull();
 
   /// Simpan skor Kilat. Mengembalikan true kalau ini rekor baru.
   Future<bool> saveKilatScore(int courseId, int score, DateTime now) async {
@@ -282,7 +282,10 @@ class WordRepository {
               )
               ..orderBy([(w) => OrderingTerm.asc(w.fileOrder)]))
             .get();
-    final ids = rows.map((w) => w.id).where((i) => !exclude.contains(i)).toList();
+    final ids = rows
+        .map((w) => w.id)
+        .where((i) => !exclude.contains(i))
+        .toList();
     if (random) ids.shuffle(rng ?? Random());
     return ids.take(count).toList();
   }
@@ -291,7 +294,9 @@ class WordRepository {
     final c = db.words.id.count();
     final q = db.selectOnly(db.words)
       ..addColumns([c])
-      ..where(db.words.courseId.equals(courseId) & db.words.memorized.equals(false));
+      ..where(
+        db.words.courseId.equals(courseId) & db.words.memorized.equals(false),
+      );
     return q.map((r) => r.read(c) ?? 0).getSingle();
   }
 
@@ -335,9 +340,9 @@ class SessionRepository {
   SessionRepository(this.db);
   final AppDatabase db;
 
-  Future<StudySession?> get(int id) =>
-      (db.select(db.studySessions)..where((s) => s.id.equals(id)))
-          .getSingleOrNull();
+  Future<StudySession?> get(int id) => (db.select(
+    db.studySessions,
+  )..where((s) => s.id.equals(id))).getSingleOrNull();
 
   /// Mulai sesi baru. Sesi aktif lain di pembelajaran yang sama ditinggal.
   Future<int> create({
@@ -505,9 +510,7 @@ class LogRepository {
     final q = db.select(db.statusLogs);
     if (courseId != null) q.where((l) => l.courseId.equals(courseId));
     q.orderBy([(l) => OrderingTerm.asc(l.at)]);
-    return [
-      for (final s in await q.get()) StatusEntry(s.wordId, s.at, s.up),
-    ];
+    return [for (final s in await q.get()) StatusEntry(s.wordId, s.at, s.up)];
   }
 
   /// Jawaban percobaan pertama terbaru per kata (tanpa Kartu Bolak-Balik),
@@ -563,5 +566,7 @@ class SettingsRepository {
 
   Future<void> set(String key, String value) => db
       .into(db.appSettings)
-      .insertOnConflictUpdate(AppSettingsCompanion.insert(key: key, value: value));
+      .insertOnConflictUpdate(
+        AppSettingsCompanion.insert(key: key, value: value),
+      );
 }

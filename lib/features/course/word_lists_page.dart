@@ -14,11 +14,7 @@ import 'course_providers.dart';
 
 /// Daftar Belum Hafal dan Sudah Hafal dalam dua tab.
 class WordListsPage extends ConsumerWidget {
-  const WordListsPage({
-    super.key,
-    required this.courseId,
-    this.initialTab = 0,
-  });
+  const WordListsPage({super.key, required this.courseId, this.initialTab = 0});
 
   final int courseId;
   final int initialTab;
@@ -31,8 +27,11 @@ class WordListsPage extends ConsumerWidget {
     final list = words.value ?? const <Word>[];
     final unlearned = list.where((w) => !w.memorized).toList();
     final memorized = list.where((w) => w.memorized).toList()
-      ..sort((a, b) => (a.nextReviewAt ?? DateTime(0))
-          .compareTo(b.nextReviewAt ?? DateTime(0)));
+      ..sort(
+        (a, b) => (a.nextReviewAt ?? DateTime(0)).compareTo(
+          b.nextReviewAt ?? DateTime(0),
+        ),
+      );
 
     return DefaultTabController(
       length: 2,

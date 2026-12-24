@@ -11,7 +11,8 @@ class BackupService {
   final AppDatabase db;
 
   static String? _d(DateTime? d) => d?.toIso8601String();
-  static DateTime? _p(Object? s) => s == null ? null : DateTime.parse(s as String);
+  static DateTime? _p(Object? s) =>
+      s == null ? null : DateTime.parse(s as String);
 
   Future<String> export(DateTime now) async {
     final courses = await db.select(db.courses).get();

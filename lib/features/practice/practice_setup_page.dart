@@ -121,7 +121,9 @@ selectPractice(
   Direction direction;
   switch (type) {
     case PracticeType.artikel:
-      pool = a.words.where((w) => const ArticleRule().of(w.data) != null).toList();
+      pool = a.words
+          .where((w) => const ArticleRule().of(w.data) != null)
+          .toList();
       mode = CardMode.artikel;
       direction = Direction.idToForeign;
     case PracticeType.dengar:
@@ -150,13 +152,15 @@ selectPractice(
     pool = a.words.where((w) => set.contains(w.id)).toList();
   }
   if (pool.isEmpty) {
-    return (ids: [], mode: mode, direction: direction, error: 'Tidak ada kata untuk sumber ini.');
+    return (
+      ids: [],
+      mode: mode,
+      direction: direction,
+      error: 'Tidak ada kata untuk sumber ini.',
+    );
   }
   if (mode == CardMode.pilihan &&
-      !const ChoiceBuilder().canBuild(
-        a.words.map((w) => w.data),
-        direction,
-      )) {
+      !const ChoiceBuilder().canBuild(a.words.map((w) => w.data), direction)) {
     return (
       ids: [],
       mode: mode,

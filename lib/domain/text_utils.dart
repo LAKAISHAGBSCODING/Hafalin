@@ -22,11 +22,8 @@ String foldGerman(String normalized) => normalized
     .replaceAll('ß', 'ss');
 
 /// Memecah isian dengan beberapa jawaban yang dipisah titik koma.
-List<String> splitAlternatives(String field) => field
-    .split(';')
-    .map((e) => e.trim())
-    .where((e) => e.isNotEmpty)
-    .toList();
+List<String> splitAlternatives(String field) =>
+    field.split(';').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
 
 /// Artikel der/die/das dan kata bendanya, atau null kalau tidak diawali
 /// artikel.

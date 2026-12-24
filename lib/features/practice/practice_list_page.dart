@@ -128,3 +128,127 @@ class _Tile extends StatelessWidget {
     );
   }
 }
+
+/// Latihan dalam bentuk kotak, ditampilkan langsung di Menu Pembelajaran
+/// supaya cukup satu ketukan untuk mulai.
+class PracticeGrid extends ConsumerWidget {
+  const PracticeGrid({super.key, required this.courseId});
+  final int courseId;
+
+  static const _short = {
+    PracticeType.kilat: '4 Pilihan, 60 detik',
+    PracticeType.artikel: 'Tebak artikel',
+    PracticeType.dengar: 'Dengar lalu ketik',
+    PracticeType.bandel: 'Kata sering salah',
+    PracticeType.bebas: '4 Pilihan, Bolak-Balik, dll.',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final avail = ref.watch(practiceAvailabilityProvider(courseId));
+    final a = avail.value;
+    if (a == null) {
+      return avail.hasError
+          ? ErrorView(
+              error: avail.error!,
+              onRetry: () =>
+                  ref.invalidate(practiceAvailabilityProvider(courseId)),
+            )
+          : const SizedBox(height: 120, child: LoadingView());
+    }
+    // Latihan yang belum bisa dipakai tetap terlihat, dengan alasannya.
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = Dimens.s2;
+        final w = (box.maxWidth - gap) / 2;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final type in PracticeType.values)
+              SizedBox(
+                width: type == PracticeType.bebas ? box.maxWidth : w,
+                child: _GridTile(
+                  icon: PracticeListPage._info[type]!.$1,
+                  title: type.label,
+                  subtitle: type == PracticeType.kilat && a.kilatBest != null
+                      ? 'Rekor ${a.kilatBest}'
+                      : type == PracticeType.bandel && a.stubborn.isNotEmpty
+                      ? '${a.stubborn.length} kata'
+                      : _short[type]!,
+                  reason: a.reasons[type],
+                  onTap: () => type == PracticeType.kilat
+                      ? context.push('/kilat/$courseId')
+                      : context.push('/latihan/$courseId/${type.id}'),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _GridTile extends StatelessWidget {
+  const _GridTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.reason,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? reason;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final enabled = reason == null;
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: SurfaceBox(
+        radius: Dimens.controlRadius + 4,
+        padding: const EdgeInsets.all(Dimens.s3),
+        onTap: enabled ? onTap : () => showMessage(context, reason!),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: c.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(Dimens.controlRadius),
+              ),
+              child: Icon(icon, size: 20, color: c.primary),
+            ),
+            const SizedBox(width: Dimens.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: t.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    enabled ? subtitle : 'Belum tersedia',
+                    style: t.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

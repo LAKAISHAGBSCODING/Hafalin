@@ -8,13 +8,12 @@ import '../../../domain/word_view.dart';
 import '../../../services/activity_tracker.dart';
 import '../session_data.dart';
 
-typedef AnswerHandler =
-    Future<StatusChange?> Function(
-      AnswerResult result, {
-      required bool usedHint,
-      CardMode? mode,
-      Direction? direction,
-    });
+typedef AnswerHandler = Future<StatusChange?> Function(
+  AnswerResult result, {
+  required bool usedHint,
+  CardMode? mode,
+  Direction? direction,
+});
 
 /// Yang dibutuhkan setiap jenis kartu.
 class CardEnv {
@@ -61,7 +60,10 @@ class QuestionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(Dimens.cardRadius),
-        border: Border.all(color: accent ?? c.border, width: accent == null ? 1 : 2),
+        border: Border.all(
+          color: accent ?? c.border,
+          width: accent == null ? 1 : 2,
+        ),
       ),
       child: child,
     );
@@ -90,11 +92,7 @@ class CardWord extends StatelessWidget {
 
 /// Pesan hasil dengan ikon dan teks, tidak hanya warna.
 class Verdict extends StatelessWidget {
-  const Verdict({
-    super.key,
-    required this.kind,
-    required this.text,
-  });
+  const Verdict({super.key, required this.kind, required this.text});
 
   final VerdictKind kind;
   final String text;

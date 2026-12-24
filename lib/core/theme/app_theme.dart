@@ -30,9 +30,7 @@ class Motion {
 
   /// Hormati pengaturan kurangi animasi di HP.
   static Duration of(BuildContext context, Duration d) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false
-      ? Duration.zero
-      : d;
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;
 }
 
 class AppTheme {
@@ -154,9 +152,17 @@ class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
+        // Tombol sekunder: berlatar tipis supaya terlihat sebagai tombol,
+        // bukan sekadar tulisan.
         style: TextButton.styleFrom(
           foregroundColor: c.primary,
+          backgroundColor: c.primary.withValues(alpha: 0.12),
+          disabledBackgroundColor: c.border.withValues(alpha: 0.5),
           minimumSize: minSize,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimens.s4,
+            vertical: Dimens.s3,
+          ),
           shape: controlShape,
           textStyle: text.labelLarge,
         ),
@@ -238,7 +244,8 @@ class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.onPrimary : c.textSecondary,
+          (s) =>
+              s.contains(WidgetState.selected) ? c.onPrimary : c.textSecondary,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? c.primary : c.background,

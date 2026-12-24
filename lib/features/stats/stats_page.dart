@@ -63,22 +63,15 @@ class _Filters extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<int?>(
-          initialValue: courses.any((c) => c.course.id == f.courseId)
+        PickerField<int?>(
+          label: 'Pembelajaran',
+          value: courses.any((c) => c.course.id == f.courseId)
               ? f.courseId
               : null,
-          decoration: const InputDecoration(labelText: 'Pembelajaran'),
-          items: [
-            const DropdownMenuItem<int?>(
-              value: null,
-              child: Text('Semua pembelajaran'),
-            ),
-            for (final c in courses)
-              DropdownMenuItem<int?>(
-                value: c.course.id,
-                child: Text(c.course.name, overflow: TextOverflow.ellipsis),
-              ),
-          ],
+          options: [null, for (final c in courses) c.course.id],
+          optionLabel: (id) => id == null
+              ? 'Semua pembelajaran'
+              : courses.firstWhere((c) => c.course.id == id).course.name,
           onChanged: (v) =>
               notifier.set(StatsFilter(courseId: v, range: f.range)),
         ),
@@ -98,8 +91,15 @@ class _Filters extends ConsumerWidget {
   }
 }
 
+/// Satu bagian statistik dalam bentuk kartu.
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.note});
+  const _Section({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.note,
+  });
+  final IconData icon;
   final String title;
   final String? note;
   final Widget child;
@@ -107,22 +107,57 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: Dimens.s8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: t.titleMedium),
-          if (note != null) ...[
-            const SizedBox(height: Dimens.s1),
-            Text(note!, style: t.bodySmall),
+      padding: const EdgeInsets.only(bottom: Dimens.s4),
+      child: SurfaceBox(
+        radius: Dimens.cardRadius,
+        padding: const EdgeInsets.all(Dimens.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: c.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(Dimens.controlRadius),
+                  ),
+                  child: Icon(icon, size: 18, color: c.primary),
+                ),
+                const SizedBox(width: Dimens.s3),
+                Expanded(child: Text(title, style: t.titleMedium)),
+              ],
+            ),
+            if (note != null) ...[
+              const SizedBox(height: Dimens.s2),
+              Text(note!, style: t.bodySmall),
+            ],
+            const SizedBox(height: Dimens.s4),
+            child,
           ],
-          const SizedBox(height: Dimens.s3),
-          child,
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Deretan kotak angka yang sama lebar.
+class _Tiles extends StatelessWidget {
+  const _Tiles(this.children);
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) const SizedBox(width: Dimens.s2),
+        Expanded(child: children[i]),
+      ],
+    ],
+  );
 }
 
 class _Body extends StatelessWidget {
@@ -132,7 +167,6 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = context.colors;
     final minutes = (s.today.activeMs / 60000).round();
     final hasMemorized = s.series.any((p) => p.count > 0);
 
@@ -141,37 +175,26 @@ class _Body extends StatelessWidget {
       children: [
         // 1. Hari ini
         _Section(
+          icon: Icons.today_outlined,
           title: 'Hari ini',
-          child: Wrap(
-            spacing: Dimens.s8,
-            runSpacing: Dimens.s3,
-            children: [
-              _Figure(value: '${s.today.cards}', label: 'kartu dijawab'),
-              _Figure(
-                value: '${s.today.newMemorized}',
-                label: 'kata baru hafal',
-              ),
-              _Figure(value: '$minutes mnt', label: 'waktu belajar'),
-            ],
-          ),
+          child: _Tiles([
+            _Figure(value: '${s.today.cards}', label: 'kartu'),
+            _Figure(value: '${s.today.newMemorized}', label: 'kata baru hafal'),
+            _Figure(value: '$minutes mnt', label: 'belajar'),
+          ]),
         ),
         // 2. Hari berturut-turut
         _Section(
+          icon: Icons.local_fire_department_outlined,
           title: 'Hari berturut-turut',
-          note:
-              'Satu hari dihitung kalau minimal '
-              '${StatsCalc.streakMinCards} kartu dijawab.',
+          note: 'Dihitung jika ≥ ${StatsCalc.streakMinCards} kartu sehari.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: Dimens.s8,
-                runSpacing: Dimens.s3,
-                children: [
-                  _Figure(value: '${s.streak.current} hari', label: 'sekarang'),
-                  _Figure(value: '${s.streak.best} hari', label: 'rekor'),
-                ],
-              ),
+              _Tiles([
+                _Figure(value: '${s.streak.current} hari', label: 'sekarang'),
+                _Figure(value: '${s.streak.best} hari', label: 'rekor'),
+              ]),
               const SizedBox(height: Dimens.s4),
               _MonthCalendar(active: s.streak.activeDays, now: s.now),
             ],
@@ -179,53 +202,60 @@ class _Body extends StatelessWidget {
         ),
         // 3. Perkembangan hafalan
         _Section(
-          title: 'Perkembangan hafalan',
-          note: 'Jumlah kata berstatus Sudah Hafal.',
+          icon: Icons.trending_up_rounded,
+          title: 'Kata Sudah Hafal',
           child: hasMemorized
               ? _GrowthChart(series: s.series)
-              : Text(
-                  'Hafalkan kata pertamamu untuk melihat grafik ini.',
-                  style: t.bodyMedium,
-                ),
+              : Text('Belum ada kata hafal.', style: t.bodyMedium),
         ),
         // 4. Daya ingat
         _Section(
+          icon: Icons.psychology_outlined,
           title: 'Daya ingat',
           child: s.retention.total < StatsCalc.retentionMinReviews
-              ? Text(
-                  'Selesaikan ${StatsCalc.retentionMinReviews} ulasan untuk '
-                  'melihat daya ingat (sekarang ${s.retention.total}).',
-                  style: t.bodyMedium,
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              ? Row(
                   children: [
-                    Text(
-                      '${s.retention.percent}%',
-                      style: TextStyle(
-                        fontSize: 40,
-                        fontWeight: FontWeight.w800,
-                        color: c.text,
+                    _Ring(
+                      value: s.retention.total / StatsCalc.retentionMinReviews,
+                      center:
+                          '${s.retention.total}/'
+                          '${StatsCalc.retentionMinReviews}',
+                      muted: true,
+                    ),
+                    const SizedBox(width: Dimens.s4),
+                    Expanded(
+                      child: Text(
+                        'Muncul setelah ${StatsCalc.retentionMinReviews} '
+                        'ulasan.',
+                        style: t.bodyMedium,
                       ),
                     ),
-                    Text(
-                      'Dari ${s.retention.total} ulasan yang sudah waktunya, '
-                      '${s.retention.passed} kamu jawab benar tanpa bantuan. '
-                      'Inilah ukuran seberapa awet hafalanmu.',
-                      style: t.bodyMedium,
+                  ],
+                )
+              : Row(
+                  children: [
+                    _Ring(
+                      value: s.retention.value,
+                      center: '${s.retention.percent}%',
+                    ),
+                    const SizedBox(width: Dimens.s4),
+                    Expanded(
+                      child: Text(
+                        '${s.retention.passed} dari ${s.retention.total} '
+                        'ulasan benar tanpa bantuan.',
+                        style: t.bodyMedium,
+                      ),
                     ),
                   ],
                 ),
         ),
         // 5. Ketepatan per latihan
         _Section(
-          title: 'Ketepatan per latihan',
-          note: 'Benar pada percobaan pertama. Kartu Bolak-Balik tidak dihitung.',
+          icon: Icons.track_changes_outlined,
+          title: 'Ketepatan per mode',
+          note: 'Benar di percobaan pertama.',
           child: s.accuracy.isEmpty
-              ? Text(
-                  'Jawab beberapa kartu untuk melihat ketepatan.',
-                  style: t.bodyMedium,
-                )
+              ? Text('Belum ada jawaban.', style: t.bodyMedium)
               : Column(
                   children: [
                     for (final e in s.accuracy.entries)
@@ -239,14 +269,15 @@ class _Body extends StatelessWidget {
         ),
         // 6. Ulasan 7 hari ke depan
         _Section(
-          title: 'Ulasan 7 hari ke depan',
-          note: 'Yang terlewat masuk ke hari ini.',
+          icon: Icons.event_outlined,
+          title: 'Jadwal ulasan 7 hari',
           child: s.upcoming.every((v) => v == 0)
-              ? Text('Belum ada ulasan terjadwal.', style: t.bodyMedium)
+              ? Text('Belum ada jadwal.', style: t.bodyMedium)
               : _UpcomingChart(counts: s.upcoming, now: s.now),
         ),
         // 7. Sebaran level
         _Section(
+          icon: Icons.stacked_bar_chart_rounded,
           title: 'Sebaran level',
           child: Builder(
             builder: (context) {
@@ -267,12 +298,10 @@ class _Body extends StatelessWidget {
         ),
         // 8. Kata tersulit
         _Section(
+          icon: Icons.warning_amber_rounded,
           title: 'Kata tersulit',
           child: s.hardest.isEmpty
-              ? Text(
-                  'Belum ada kata yang salah di rentang ini.',
-                  style: t.bodyMedium,
-                )
+              ? Text('Belum ada kata salah.', style: t.bodyMedium)
               : _Hardest(s: s),
         ),
       ],
@@ -280,6 +309,7 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// Kotak angka: nilai besar dengan label pendek di bawahnya.
 class _Figure extends StatelessWidget {
   const _Figure({required this.value, required this.label});
   final String value;
@@ -288,12 +318,33 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: t.headlineMedium),
-        Text(label, style: t.bodySmall),
-      ],
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimens.s3,
+        vertical: Dimens.s3,
+      ),
+      decoration: BoxDecoration(
+        color: c.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Dimens.controlRadius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: t.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: c.text,
+              ),
+            ),
+          ),
+          Text(label, style: t.bodySmall, maxLines: 2),
+        ],
+      ),
     );
   }
 }
@@ -374,8 +425,7 @@ class _MonthCalendar extends StatelessWidget {
           mainAxisSpacing: Dimens.s1,
           crossAxisSpacing: Dimens.s1,
           children: [
-            for (final n in names)
-              Center(child: Text(n, style: t.bodySmall)),
+            for (final n in names) Center(child: Text(n, style: t.bodySmall)),
             for (var i = 0; i < offset; i++) const SizedBox(),
             for (var d = 1; d <= days; d++)
               Builder(
@@ -423,7 +473,9 @@ class _GrowthChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final maxY = series.map((p) => p.count).fold<int>(0, (a, b) => a > b ? a : b);
+    final maxY = series
+        .map((p) => p.count)
+        .fold<int>(0, (a, b) => a > b ? a : b);
     final fmt = DateFormat('d MMM', 'id');
     final labelStyle = TextStyle(fontSize: 12, color: c.textSecondary);
     return SizedBox(
@@ -628,6 +680,45 @@ class _Hardest extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Lingkaran progres dengan angka di tengah.
+class _Ring extends StatelessWidget {
+  const _Ring({required this.value, required this.center, this.muted = false});
+  final double value;
+  final String center;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SizedBox(
+      width: 76,
+      height: 76,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CircularProgressIndicator(
+            value: value.clamp(0, 1),
+            strokeWidth: 8,
+            strokeCap: StrokeCap.round,
+            color: muted ? c.textSecondary : c.primary,
+            backgroundColor: c.border,
+          ),
+          Center(
+            child: Text(
+              center,
+              style: TextStyle(
+                fontSize: muted ? 14 : 18,
+                fontWeight: FontWeight.w800,
+                color: c.text,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -9,7 +9,10 @@ void main() {
 
   group('8.1 normalisasi', () {
     test('abaikan huruf besar/kecil, spasi berlebih, tanda baca di akhir', () {
-      final r = g.grade(input: '  RUMAH   besar!!  ', expectedField: 'rumah besar');
+      final r = g.grade(
+        input: '  RUMAH   besar!!  ',
+        expectedField: 'rumah besar',
+      );
       expect(r.outcome, GradeOutcome.correct);
     });
 
@@ -18,7 +21,10 @@ void main() {
     });
 
     test('jawaban kosong salah', () {
-      expect(g.grade(input: '   ', expectedField: 'x').outcome, GradeOutcome.wrong);
+      expect(
+        g.grade(input: '   ', expectedField: 'x').outcome,
+        GradeOutcome.wrong,
+      );
     });
   });
 
@@ -36,7 +42,11 @@ void main() {
 
   group('8.3 ae/oe/ue/ss untuk Jerman', () {
     test('ae/oe/ue/ss diterima dan bentuk tepat dikembalikan', () {
-      final r = g.grade(input: 'die Strasse', expectedField: 'die Straße', german: true);
+      final r = g.grade(
+        input: 'die Strasse',
+        expectedField: 'die Straße',
+        german: true,
+      );
       expect(r.outcome, GradeOutcome.correct);
       expect(r.viaFolding, isTrue);
       expect(r.matchedForm, 'die Straße');
@@ -49,7 +59,9 @@ void main() {
         GradeOutcome.correct,
       );
       expect(
-        g.grade(input: 'maedchen', expectedField: 'Mädchen', german: true).outcome,
+        g
+            .grade(input: 'maedchen', expectedField: 'Mädchen', german: true)
+            .outcome,
         GradeOutcome.correct,
       );
     });
@@ -75,16 +87,19 @@ void main() {
       const a = WordData(id: 1, indonesian: 'mobil', foreign: 'das Auto');
       const b = WordData(id: 2, indonesian: 'mobil', foreign: 'der Wagen');
       const c = WordData(id: 3, indonesian: 'rumah', foreign: 'das Haus');
-      expect(
-        otherAcceptableAnswers(a, [a, b, c], Direction.idToForeign),
-        ['der Wagen'],
-      );
+      expect(otherAcceptableAnswers(a, [a, b, c], Direction.idToForeign), [
+        'der Wagen',
+      ]);
     });
   });
 
   group('8.5 artikel', () {
     test('artikel salah: salah dengan pesan artikel', () {
-      final r = g.grade(input: 'der Auto', expectedField: 'das Auto', german: true);
+      final r = g.grade(
+        input: 'der Auto',
+        expectedField: 'das Auto',
+        german: true,
+      );
       expect(r.outcome, GradeOutcome.wrong);
       expect(r.articleProblem, isTrue);
     });
@@ -143,7 +158,11 @@ void main() {
 
   group('8.7 lainnya salah', () {
     test('jauh berbeda: salah', () {
-      final r = g.grade(input: 'katze', expectedField: 'der Hund', german: true);
+      final r = g.grade(
+        input: 'katze',
+        expectedField: 'der Hund',
+        german: true,
+      );
       expect(r.outcome, GradeOutcome.wrong);
       expect(r.articleProblem, isFalse);
     });

@@ -103,10 +103,7 @@ class EmptyView extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: Dimens.s5),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: Dimens.s5), action!],
           ],
         ),
       ),
@@ -186,10 +183,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Dimens.s2),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.labelMedium,
-    ),
+    child: Text(text, style: Theme.of(context).textTheme.labelMedium),
   );
 }
 
@@ -300,5 +294,104 @@ class ChoiceChips<T> extends StatelessWidget {
   );
 }
 
-/// Untuk ConsumerWidget yang butuh ref di luar build.
-typedef RefCallback = void Function(WidgetRef ref);
+/// Kolom pilihan. Saat diketuk membuka daftar dari bawah layar (lebih rapi di
+/// HP daripada dropdown bawaan yang menutupi layar).
+class PickerField<T> extends StatelessWidget {
+  const PickerField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.optionLabel,
+    required this.onChanged,
+  });
+
+  final String label;
+  final T value;
+  final List<T> options;
+  final String Function(T) optionLabel;
+  final ValueChanged<T> onChanged;
+
+  Future<void> _open(BuildContext context) async {
+    final c = context.colors;
+    final picked = await showModalBottomSheet<_Picked<T>>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Dimens.s5,
+                0,
+                Dimens.s5,
+                Dimens.s2,
+              ),
+              child: Text(label, style: Theme.of(ctx).textTheme.titleMedium),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: Dimens.s4),
+                children: [
+                  for (final o in options)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: Dimens.s5,
+                      ),
+                      title: Text(
+                        optionLabel(o),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: o == value
+                            ? TextStyle(
+                                color: c.primary,
+                                fontWeight: FontWeight.w700,
+                              )
+                            : null,
+                      ),
+                      trailing: o == value
+                          ? Icon(Icons.check_rounded, color: c.primary)
+                          : null,
+                      onTap: () => Navigator.pop(ctx, _Picked(o)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && picked.value != value) onChanged(picked.value);
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(Dimens.controlRadius),
+    onTap: () => _open(context),
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: const Icon(Icons.expand_more_rounded),
+      ),
+      child: Text(
+        optionLabel(value),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+  );
+}
+
+/// Pembungkus supaya pilihan bernilai null (mis. "Semua") bisa dibedakan
+/// dari menutup lembar tanpa memilih.
+class _Picked<T> {
+  const _Picked(this.value);
+  final T value;
+}

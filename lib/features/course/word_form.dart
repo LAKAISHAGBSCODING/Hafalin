@@ -62,16 +62,9 @@ class _WordFormState extends State<_WordForm> {
   Widget build(BuildContext context) {
     final dir = widget.rtl ? TextDirection.rtl : TextDirection.ltr;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          Dimens.s5,
-          0,
-          Dimens.s5,
-          Dimens.s5,
-        ),
+        padding: const EdgeInsets.fromLTRB(Dimens.s5, 0, Dimens.s5, Dimens.s5),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

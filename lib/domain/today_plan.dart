@@ -62,21 +62,21 @@ class TodayPlanner {
     bool forceNew = false,
   }) {
     final byCourse = groupBy(due, (DueWord d) => d.courseId);
-    final groups = byCourse.entries.map((e) {
-      final sorted = [...e.value]
-        ..sort((a, b) {
-          final c = a.nextReviewAt.compareTo(b.nextReviewAt);
-          return c != 0 ? c : a.wordId.compareTo(b.wordId);
+    final groups =
+        byCourse.entries.map((e) {
+          final sorted = [...e.value]
+            ..sort((a, b) {
+              final c = a.nextReviewAt.compareTo(b.nextReviewAt);
+              return c != 0 ? c : a.wordId.compareTo(b.wordId);
+            });
+          return (
+            oldest: sorted.first.nextReviewAt,
+            group: ReviewGroup(e.key, sorted.map((d) => d.wordId).toList()),
+          );
+        }).toList()..sort((a, b) {
+          final c = a.oldest.compareTo(b.oldest);
+          return c != 0 ? c : a.group.courseId.compareTo(b.group.courseId);
         });
-      return (oldest: sorted.first.nextReviewAt, group: ReviewGroup(
-        e.key,
-        sorted.map((d) => d.wordId).toList(),
-      ));
-    }).toList()
-      ..sort((a, b) {
-        final c = a.oldest.compareTo(b.oldest);
-        return c != 0 ? c : a.group.courseId.compareTo(b.group.courseId);
-      });
 
     final totalDue = due.length;
     var newCount = 0;

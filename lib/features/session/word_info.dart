@@ -30,9 +30,7 @@ class SpeakButton extends ConsumerWidget {
     Language language, {
     bool slow = false,
   }) async {
-    final ok = await ref
-        .read(ttsProvider)
-        .speak(text, language, slow: slow);
+    final ok = await ref.read(ttsProvider).speak(text, language, slow: slow);
     if (!ok && context.mounted) {
       showMessage(
         context,
@@ -72,30 +70,34 @@ class WordInfoPanel extends StatelessWidget {
     final c = context.colors;
     final dir = language.rtl ? TextDirection.rtl : TextDirection.ltr;
 
-    Widget row(String label, String value, {bool foreign = false, bool speak = false}) =>
-        Padding(
-          padding: const EdgeInsets.only(top: Dimens.s2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: t.bodySmall),
-                    Text(
-                      value,
-                      style: t.bodyLarge,
-                      textDirection: foreign ? dir : TextDirection.ltr,
-                    ),
-                  ],
+    Widget row(
+      String label,
+      String value, {
+      bool foreign = false,
+      bool speak = false,
+    }) => Padding(
+      padding: const EdgeInsets.only(top: Dimens.s2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: t.bodySmall),
+                Text(
+                  value,
+                  style: t.bodyLarge,
+                  textDirection: foreign ? dir : TextDirection.ltr,
                 ),
-              ),
-              if (speak && showSpeaker)
-                SpeakButton(text: value, language: language, size: 20),
-            ],
+              ],
+            ),
           ),
-        );
+          if (speak && showSpeaker)
+            SpeakButton(text: value, language: language, size: 20),
+        ],
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,10 +115,7 @@ class WordInfoPanel extends StatelessWidget {
                 Icon(Icons.lightbulb_outline, size: 18, color: c.textSecondary),
                 const SizedBox(width: Dimens.s2),
                 Expanded(
-                  child: Text(
-                    'Mirip: ${word.mnemonic}',
-                    style: t.bodyMedium,
-                  ),
+                  child: Text('Mirip: ${word.mnemonic}', style: t.bodyMedium),
                 ),
               ],
             ),
@@ -169,7 +168,9 @@ class _MnemonicSheetState extends State<_MnemonicSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.word.mnemonic.isEmpty ? 'Buat kata mirip' : 'Ubah kata mirip',
+            widget.word.mnemonic.isEmpty
+                ? 'Buat kata mirip'
+                : 'Ubah kata mirip',
             style: t.titleLarge,
           ),
           const SizedBox(height: Dimens.s1),

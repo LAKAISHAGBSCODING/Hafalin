@@ -54,11 +54,8 @@ class SettingsPage extends ConsumerWidget {
                 value: s.newPerDay,
                 min: 1,
                 max: 50,
-                onChanged: (v) => _setAndRefresh(
-                  ref,
-                  AppSettingsData.keyNewPerDay,
-                  '$v',
-                ),
+                onChanged: (v) =>
+                    _setAndRefresh(ref, AppSettingsData.keyNewPerDay, '$v'),
               ),
               _Stepper(
                 label: 'Batas ulasan per sesi',
@@ -66,11 +63,8 @@ class SettingsPage extends ConsumerWidget {
                 min: 5,
                 max: 100,
                 step: 5,
-                onChanged: (v) => _setAndRefresh(
-                  ref,
-                  AppSettingsData.keyReviewLimit,
-                  '$v',
-                ),
+                onChanged: (v) =>
+                    _setAndRefresh(ref, AppSettingsData.keyReviewLimit, '$v'),
               ),
               const SizedBox(height: Dimens.s5),
               const SectionLabel('Pengingat harian'),
@@ -93,6 +87,21 @@ class SettingsPage extends ConsumerWidget {
                   style: t.titleMedium,
                 ),
                 onTap: () => _pickTime(context, ref, s),
+              ),
+              const SizedBox(height: Dimens.s5),
+              const SectionLabel('Suara'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Suara benar dan salah'),
+                subtitle: const Text('Bunyi pendek setelah menjawab.'),
+                value: s.soundEffects,
+                onChanged: (v) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .set(AppSettingsData.keySoundEffects, '$v');
+                  // Contoh bunyi saat dinyalakan.
+                  if (v) ref.read(soundProvider).play(correct: true);
+                },
               ),
               const SizedBox(height: Dimens.s5),
               const SectionLabel('Penilaian'),
@@ -123,7 +132,9 @@ class SettingsPage extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.restore_outlined),
                 title: const Text('Pulihkan data'),
-                subtitle: const Text('Ganti semua data dengan isi file cadangan.'),
+                subtitle: const Text(
+                  'Ganti semua data dengan isi file cadangan.',
+                ),
                 onTap: () => _restore(context, ref),
               ),
               const SizedBox(height: Dimens.s6),
@@ -276,7 +287,9 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge)),
+      Expanded(
+        child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+      ),
       IconButton(
         tooltip: 'Kurangi',
         onPressed: value - step >= min ? () => onChanged(value - step) : null,

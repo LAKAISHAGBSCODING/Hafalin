@@ -3,7 +3,8 @@
 /// Waktu berhenti dihitung kalau tidak ada aktivitas selama 60 detik atau
 /// aplikasi ditutup/ke latar belakang.
 class ActivityTracker {
-  ActivityTracker({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  ActivityTracker({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   static const idleLimit = Duration(seconds: 60);
 

@@ -104,9 +104,11 @@ class _ReviewSetupPageState extends ConsumerState<ReviewSetupPage> {
   }
 }
 
-final _poolProvider =
-    FutureProvider.family<({int count, bool early}), int>((ref, id) async {
-      ref.watch(refreshTickProvider);
-      final p = await ref.read(studyServiceProvider).reviewPool(id);
-      return (count: p.words.length, early: p.early);
-    });
+final _poolProvider = FutureProvider.family<({int count, bool early}), int>((
+  ref,
+  id,
+) async {
+  ref.watch(refreshTickProvider);
+  final p = await ref.read(studyServiceProvider).reviewPool(id);
+  return (count: p.words.length, early: p.early);
+});

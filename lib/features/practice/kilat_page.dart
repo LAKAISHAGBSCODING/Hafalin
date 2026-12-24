@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +17,7 @@ import '../../domain/session_engine.dart';
 import '../../domain/word_view.dart';
 import '../../services/activity_tracker.dart';
 import '../session/cards/card_env.dart';
+import '../session/session_page.dart' show answerFeedback;
 import '../study/study_service.dart';
 import 'practice_providers.dart';
 
@@ -131,6 +131,8 @@ class _KilatPageState extends ConsumerState<KilatPage> {
 
   Future<void> _pick(int i) async {
     if (_picked != null || _phase != _Phase.playing) return;
+    // Pilihan selalu bahasa asing di Kilat: ucapkan kata yang diketuk.
+    unawaited(ref.read(ttsProvider).speak(_q!.options[i], _a!.language));
     final ok = i == _q!.correctIndex;
     setState(() {
       _picked = i;
@@ -141,7 +143,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
         if (!_wrong.contains(_word!.id)) _wrong.add(_word!.id);
       }
     });
-    if (!ok) HapticFeedback.lightImpact();
+    answerFeedback(context, correct: ok);
     final row = _wordsById[_word!.id];
     if (row != null && _session != null) {
       final first = _seen.add(row.id);
@@ -323,7 +325,8 @@ class _KilatPageState extends ConsumerState<KilatPage> {
                               : i == _picked
                               ? c.error
                               : c.border,
-                          width: _picked != null &&
+                          width:
+                              _picked != null &&
                                   (i == q.correctIndex || i == _picked)
                               ? 2
                               : 1,
@@ -375,9 +378,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
         const SizedBox(height: Dimens.s2),
         Text(
           _newRecord ? 'Rekor baru!' : 'Rekor pribadi: ${_best ?? _score}',
-          style: t.titleMedium?.copyWith(
-            color: _newRecord ? c.success : null,
-          ),
+          style: t.titleMedium?.copyWith(color: _newRecord ? c.success : null),
         ),
         if (_wrong.isNotEmpty) ...[
           const SizedBox(height: Dimens.s5),
@@ -399,7 +400,10 @@ class _KilatPageState extends ConsumerState<KilatPage> {
           },
           child: const Text('Main lagi'),
         ),
-        TextButton(onPressed: () => context.pop(), child: const Text('Selesai')),
+        TextButton(
+          onPressed: () => context.pop(),
+          child: const Text('Selesai'),
+        ),
       ],
     );
   }

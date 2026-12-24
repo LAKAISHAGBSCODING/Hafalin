@@ -48,27 +48,28 @@ class SessionData {
       (options.showReading || options.showExample);
 }
 
-final sessionDataProvider = FutureProvider.autoDispose
-    .family<SessionData, int>((ref, id) async {
-      final session = await ref.read(sessionRepoProvider).get(id);
-      if (session == null) throw StateError('Sesi tidak ditemukan.');
-      final courseId = session.courseId;
-      if (courseId == null) throw StateError('Sesi tanpa pembelajaran.');
-      final course = await ref.read(courseRepoProvider).get(courseId);
-      if (course == null) throw StateError('Pembelajaran sudah dihapus.');
-      final rows = await ref.read(wordRepoProvider).byCourse(courseId);
-      final settings = await ref.read(settingsProvider.future);
-      return SessionData(
-        session: session,
-        course: course,
-        options: SessionOptions.fromJson(
-          (jsonDecode(session.options) as Map).cast<String, Object?>(),
-        ),
-        state: SessionState.fromJson(
-          (jsonDecode(session.state) as Map).cast<String, Object?>(),
-        ),
-        words: {for (final w in rows) w.id: w.data},
-        rows: {for (final w in rows) w.id: w},
-        requireArticle: settings.requireArticle,
-      );
-    });
+final sessionDataProvider = FutureProvider.autoDispose.family<SessionData, int>(
+  (ref, id) async {
+    final session = await ref.read(sessionRepoProvider).get(id);
+    if (session == null) throw StateError('Sesi tidak ditemukan.');
+    final courseId = session.courseId;
+    if (courseId == null) throw StateError('Sesi tanpa pembelajaran.');
+    final course = await ref.read(courseRepoProvider).get(courseId);
+    if (course == null) throw StateError('Pembelajaran sudah dihapus.');
+    final rows = await ref.read(wordRepoProvider).byCourse(courseId);
+    final settings = await ref.read(settingsProvider.future);
+    return SessionData(
+      session: session,
+      course: course,
+      options: SessionOptions.fromJson(
+        (jsonDecode(session.options) as Map).cast<String, Object?>(),
+      ),
+      state: SessionState.fromJson(
+        (jsonDecode(session.state) as Map).cast<String, Object?>(),
+      ),
+      words: {for (final w in rows) w.id: w.data},
+      rows: {for (final w in rows) w.id: w},
+      requireArticle: settings.requireArticle,
+    );
+  },
+);

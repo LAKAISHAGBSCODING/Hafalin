@@ -4,7 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/choice_builder.dart';
 import '../../../domain/models.dart';
-import '../session_page.dart' show wrongFeedback;
+import '../session_page.dart' show answerFeedback;
 import '../word_info.dart';
 import 'card_env.dart';
 
@@ -24,7 +24,7 @@ class _ArticleCardState extends State<ArticleCard> {
     if (_picked != null) return;
     setState(() => _picked = a);
     final ok = a == correct;
-    if (!ok) wrongFeedback();
+    answerFeedback(context, correct: ok);
     await widget.env.onAnswered(
       ok ? AnswerResult.benar : AnswerResult.salah,
       usedHint: false,
@@ -83,7 +83,9 @@ class _ArticleCardState extends State<ArticleCard> {
                       Text(env.word.indonesian, style: t.bodySmall),
                       const SizedBox(height: Dimens.s3),
                       CardWord(
-                        done ? '${parts.article} ${parts.noun}' : '___ ${parts.noun}',
+                        done
+                            ? '${parts.article} ${parts.noun}'
+                            : '___ ${parts.noun}',
                       ),
                     ],
                   ),
@@ -117,10 +119,7 @@ class _ArticleCardState extends State<ArticleCard> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          env.word.foreign,
-                          style: t.bodyLarge,
-                        ),
+                        child: Text(env.word.foreign, style: t.bodyLarge),
                       ),
                       SpeakButton(
                         text: '${parts.article} ${parts.noun}',
@@ -187,11 +186,7 @@ class _ArticleButton extends StatelessWidget {
           Text(label),
           if (state != null) ...[
             const SizedBox(width: Dimens.s1),
-            Icon(
-              state! ? Icons.check : Icons.close,
-              size: 20,
-              color: color,
-            ),
+            Icon(state! ? Icons.check : Icons.close, size: 20, color: color),
           ],
         ],
       ),

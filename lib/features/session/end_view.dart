@@ -103,7 +103,8 @@ class _EndViewState extends ConsumerState<EndView> {
     final t = Theme.of(context).textTheme;
     final ids = s.wordIds;
     final review = d.context.isReview;
-    final learning = d.context.canPromote &&
+    final learning =
+        d.context.canPromote &&
         d.mode == CardMode.ketik &&
         d.direction == Direction.idToForeign;
 
@@ -177,7 +178,9 @@ class _EndViewState extends ConsumerState<EndView> {
               ],
               if (good.isNotEmpty) ...[
                 const SizedBox(height: Dimens.s5),
-                SectionLabel(review ? 'Bertahan' : (learning ? 'Hafal' : 'Benar')),
+                SectionLabel(
+                  review ? 'Bertahan' : (learning ? 'Hafal' : 'Benar'),
+                ),
                 for (final id in good)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),

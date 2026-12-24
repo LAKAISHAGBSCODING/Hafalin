@@ -6,6 +6,7 @@ import '../data/database.dart';
 import '../data/repositories.dart';
 import '../data/spreadsheet.dart';
 import '../services/notification_service.dart';
+import '../services/sound_service.dart';
 import '../services/tts_service.dart';
 
 /// Database. Diganti di tes dengan database di memori.
@@ -38,13 +39,12 @@ final backupServiceProvider = Provider(
 );
 final spreadsheetProvider = Provider((ref) => const Spreadsheet());
 final ttsProvider = Provider((ref) => TtsService());
+final soundProvider = Provider((ref) => SoundService());
 final notificationProvider = Provider((ref) => NotificationService());
 
 /// Bertambah setiap ada perubahan yang memengaruhi hitungan (misalnya
 /// selesai sesi atau ganti hari) supaya data dihitung ulang.
-final refreshTickProvider = NotifierProvider<RefreshTick, int>(
-  RefreshTick.new,
-);
+final refreshTickProvider = NotifierProvider<RefreshTick, int>(RefreshTick.new);
 
 class RefreshTick extends Notifier<int> {
   @override
@@ -65,6 +65,7 @@ class AppSettingsData {
   static const keyReminderMinute = 'pengingat_menit';
   static const keyRequireArticle = 'wajib_artikel';
   static const keyReminderOffered = 'pengingat_ditawarkan';
+  static const keySoundEffects = 'suara_efek';
 
   String get(String key, String fallback) => values[key] ?? fallback;
   int getInt(String key, int fallback) =>
@@ -87,11 +88,13 @@ class AppSettingsData {
   int get reminderMinute => getInt(keyReminderMinute, 0);
   bool get requireArticle => getBool(keyRequireArticle, true);
   bool get reminderOffered => getBool(keyReminderOffered, false);
+  bool get soundEffects => getBool(keySoundEffects, true);
 }
 
-final settingsProvider = AsyncNotifierProvider<SettingsNotifier, AppSettingsData>(
-  SettingsNotifier.new,
-);
+final settingsProvider =
+    AsyncNotifierProvider<SettingsNotifier, AppSettingsData>(
+      SettingsNotifier.new,
+    );
 
 class SettingsNotifier extends AsyncNotifier<AppSettingsData> {
   @override

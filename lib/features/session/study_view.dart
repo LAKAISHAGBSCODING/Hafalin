@@ -59,8 +59,7 @@ class _StudyViewState extends State<StudyView> {
               _EyeToggle(
                 label: 'Indonesia',
                 hidden: _hideIndonesian,
-                onTap: () =>
-                    setState(() => _hideIndonesian = !_hideIndonesian),
+                onTap: () => setState(() => _hideIndonesian = !_hideIndonesian),
               ),
             ],
           ),

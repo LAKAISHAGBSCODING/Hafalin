@@ -1,26 +1,29 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/choice_builder.dart';
 import '../../../domain/models.dart';
 import '../../../domain/word_view.dart';
-import '../session_page.dart' show wrongFeedback;
+import '../session_page.dart' show answerFeedback;
 import '../word_info.dart';
 import 'card_env.dart';
 
 /// Mode 4 Pilihan: 1 benar, 3 pengecoh dari pembelajaran yang sama.
-class ChoiceCard extends StatefulWidget {
+class ChoiceCard extends ConsumerStatefulWidget {
   const ChoiceCard({super.key, required this.env});
   final CardEnv env;
 
   @override
-  State<ChoiceCard> createState() => _ChoiceCardState();
+  ConsumerState<ChoiceCard> createState() => _ChoiceCardState();
 }
 
-class _ChoiceCardState extends State<ChoiceCard> {
+class _ChoiceCardState extends ConsumerState<ChoiceCard> {
   late final ChoiceQuestion? _q = const ChoiceBuilder().build(
     widget.env.word,
     widget.env.data.words.values.toList(),
@@ -32,8 +35,13 @@ class _ChoiceCardState extends State<ChoiceCard> {
   Future<void> _pick(int i) async {
     if (_picked != null || _q == null) return;
     setState(() => _picked = i);
+    // Pilihan berbahasa asing langsung diucapkan saat diketuk.
+    final env = widget.env;
+    if (env.data.direction == Direction.idToForeign) {
+      unawaited(ref.read(ttsProvider).speak(_q.options[i], env.data.language));
+    }
     final ok = i == _q.correctIndex;
-    if (!ok) wrongFeedback();
+    answerFeedback(context, correct: ok);
     await widget.env.onAnswered(
       ok ? AnswerResult.benar : AnswerResult.salah,
       usedHint: false,
@@ -212,9 +220,7 @@ class _Option extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
-                      color: state == _OptState.dim
-                          ? c.textSecondary
-                          : c.text,
+                      color: state == _OptState.dim ? c.textSecondary : c.text,
                     ),
                   ),
                 ),

@@ -23,7 +23,9 @@ class StatsFilter {
 
   @override
   bool operator ==(Object other) =>
-      other is StatsFilter && other.courseId == courseId && other.range == range;
+      other is StatsFilter &&
+      other.courseId == courseId &&
+      other.range == range;
 
   @override
   int get hashCode => Object.hash(courseId, range);
@@ -108,13 +110,10 @@ final statsProvider = FutureProvider.autoDispose<StatsData>((ref) async {
     series: calc.memorizedSeries(statuses, from, now),
     retention: calc.retention(ranged),
     accuracy: calc.accuracyByMode(ranged),
-    upcoming: calc.upcoming(
-      [
-        for (final w in memorized)
-          if (w.nextReviewAt != null) w.nextReviewAt!,
-      ],
-      now,
-    ),
+    upcoming: calc.upcoming([
+      for (final w in memorized)
+        if (w.nextReviewAt != null) w.nextReviewAt!,
+    ], now),
     levels: calc.levelDistribution(levels),
     hardest: hardest,
     words: {for (final w in hardRows) w.id: w},

@@ -347,3 +347,13 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
 - Versi pertama: `1.0.0+1`. Naikkan angka setelah `+` setiap membuat APK baru.
 - Skema database versi 1. Perubahan database setelah ini wajib memakai migrasi Drift.
+
+## 16. Perubahan setelah tes di HP (versi 1.0.1)
+
+- Hafalin tetap hanya mode Ketik (dikonfirmasi). 4 Pilihan dan Bolak-Balik lewat Latihan.
+- Menu Pembelajaran dirapikan: progres dan dua angka di satu kartu, Hafalin dan Ulas Ulang berdampingan, semua latihan tampil langsung sebagai kotak, Kelola Kata di bawah. Fitur tidak berubah.
+- Statistik ditampilkan sebagai kartu dengan kotak angka, penjelasan diringkas.
+- Pilihan (bahasa, pembelajaran di Statistik) dibuka sebagai daftar dari bawah, bukan dropdown.
+- Tombol teks diberi latar supaya terlihat sebagai tombol.
+- Di 4 Pilihan dan Kilat, pilihan berbahasa asing langsung diucapkan saat diketuk.
+- Suara benar dan salah setelah menjawab. Bisa dimatikan di Pengaturan > Suara (bawaan: nyala). "Hampir" tidak berbunyi.

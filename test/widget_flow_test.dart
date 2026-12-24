@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hafalin/services/sound_service.dart';
 import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
 import 'package:hafalin/core/router.dart';
@@ -27,7 +28,10 @@ void main() {
       ),
     );
     final container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        soundProvider.overrideWithValue(_SilentSound()),
+      ],
     );
     if (seed != null) await tester.runAsync(() => seed(container));
     await tester.pumpWidget(
@@ -41,7 +45,9 @@ void main() {
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
@@ -56,8 +62,9 @@ void main() {
     await tester.runAsync(db.close);
   }
 
-  testWidgets('Beranda kosong menampilkan Belajar Hari Ini dan ajakan tambah',
-      (tester) async {
+  testWidgets('Beranda kosong menampilkan Belajar Hari Ini dan ajakan tambah', (
+    tester,
+  ) async {
     appRouter.go('/beranda');
     final (db, c) = await boot(tester);
     await settle(tester);
@@ -67,8 +74,9 @@ void main() {
     await shutdown(tester, db, c);
   });
 
-  testWidgets('Hafalin: Layar Hafalan, kartu, ketik benar, akhir sesi',
-      (tester) async {
+  testWidgets('Hafalin: Layar Hafalan, kartu, ketik benar, akhir sesi', (
+    tester,
+  ) async {
     appRouter.go('/beranda');
     late int courseId;
     final (db, c) = await boot(
@@ -135,4 +143,10 @@ void main() {
     expect(rows!.every((w) => w.memorized), isTrue);
     await shutdown(tester, db, c);
   }, timeout: const Timeout(Duration(seconds: 90)));
+}
+
+/// Tes tidak punya pemutar audio; suara efek diabaikan.
+class _SilentSound extends SoundService {
+  @override
+  Future<void> play({required bool correct}) async {}
 }

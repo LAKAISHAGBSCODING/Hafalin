@@ -74,9 +74,8 @@ class _AddCoursePageState extends ConsumerState<AddCoursePage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final picked = _picked;
-    final canImport = picked != null &&
-        picked.preview.ok &&
-        picked.preview.ready.isNotEmpty;
+    final canImport =
+        picked != null && picked.preview.ok && picked.preview.ready.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tambah Pembelajaran')),
@@ -98,14 +97,12 @@ class _AddCoursePageState extends ConsumerState<AddCoursePage> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: Dimens.s4),
-          DropdownButtonFormField<String>(
-            initialValue: _lang,
-            decoration: const InputDecoration(labelText: 'Bahasa'),
-            items: [
-              for (final l in Language.all)
-                DropdownMenuItem(value: l.code, child: Text(l.name)),
-            ],
-            onChanged: (v) => setState(() => _lang = v ?? _lang),
+          PickerField<String>(
+            label: 'Bahasa',
+            value: _lang,
+            options: [for (final l in Language.all) l.code],
+            optionLabel: (code) => Language.of(code).name,
+            onChanged: (v) => setState(() => _lang = v),
           ),
           if (_lang == Language.other) ...[
             const SizedBox(height: Dimens.s4),

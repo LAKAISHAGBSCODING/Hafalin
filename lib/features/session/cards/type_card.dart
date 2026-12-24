@@ -9,7 +9,7 @@ import '../../../domain/models.dart';
 import '../../../domain/status_rules.dart';
 import '../../../domain/text_utils.dart';
 import '../../../domain/word_view.dart';
-import '../session_page.dart' show wrongFeedback;
+import '../session_page.dart' show answerFeedback;
 import '../word_info.dart';
 import 'card_env.dart';
 
@@ -145,7 +145,11 @@ class _TypeCardState extends ConsumerState<TypeCard> {
 
   Future<void> _finish(AnswerResult result, GradeResult? grade) async {
     setState(() => _busy = true);
-    if (result.isMiss) wrongFeedback();
+    if (result == AnswerResult.benar) {
+      answerFeedback(context, correct: true);
+    } else if (result.isMiss) {
+      answerFeedback(context, correct: false);
+    }
     final change = await env.onAnswered(
       result,
       usedHint: _hintLevel > 0,
@@ -300,9 +304,7 @@ class _TypeCardState extends ConsumerState<TypeCard> {
                         const SizedBox(height: Dimens.s2),
                         Text(
                           word.example,
-                          style: t.bodyMedium?.copyWith(
-                            color: c.textSecondary,
-                          ),
+                          style: t.bodyMedium?.copyWith(color: c.textSecondary),
                           textAlign: TextAlign.center,
                           textDirection: foreignRtl
                               ? TextDirection.rtl
@@ -534,10 +536,12 @@ class _InputBar extends StatelessWidget {
                   icon: const Icon(Icons.lightbulb_outline, size: 20),
                   label: const Text('Bantuan'),
                 ),
-                const SizedBox(width: Dimens.s1),
-                TextButton(
+                const SizedBox(width: Dimens.s2),
+                OutlinedButton(
                   onPressed: busy ? null : onGiveUp,
-                  style: TextButton.styleFrom(foregroundColor: c.textSecondary),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: c.textSecondary,
+                  ),
                   child: const Text('Nyerah'),
                 ),
               ],

@@ -156,8 +156,7 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
                       trailing: PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert),
                         tooltip: 'Menu kata',
-                        onSelected: (v) =>
-                            v == 'ubah' ? _edit(w) : _delete(w),
+                        onSelected: (v) => v == 'ubah' ? _edit(w) : _delete(w),
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'ubah', child: Text('Ubah')),
                           PopupMenuItem(value: 'hapus', child: Text('Hapus')),

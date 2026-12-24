@@ -48,7 +48,8 @@ final practiceAvailabilityProvider = FutureProvider.autoDispose
       String? artikel;
       if (!lang.isGerman) {
         artikel = 'Hanya untuk bahasa Jerman.';
-      } else if (const ArticleRule().nouns(data).length < ArticleRule.minNouns) {
+      } else if (const ArticleRule().nouns(data).length <
+          ArticleRule.minNouns) {
         artikel =
             'Butuh minimal ${ArticleRule.minNouns} kata benda dengan artikel '
             '(Bahasa Asing diawali der, die, atau das).';

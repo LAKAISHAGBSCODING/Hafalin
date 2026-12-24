@@ -76,10 +76,7 @@ final appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(
-              path: '/statistik',
-              builder: (_, _) => const StatsPage(),
-            ),
+            GoRoute(path: '/statistik', builder: (_, _) => const StatsPage()),
           ],
         ),
         StatefulShellBranch(

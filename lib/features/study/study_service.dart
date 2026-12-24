@@ -65,8 +65,7 @@ class StudyService {
     bool showExample = false,
   }) async {
     final ids =
-        wordIds ??
-        await _words.pickUnlearned(courseId, count, random: random);
+        wordIds ?? await _words.pickUnlearned(courseId, count, random: random);
     if (ids.isEmpty) return null;
     return _create(
       courseId: courseId,
@@ -106,7 +105,8 @@ class StudyService {
       case ReviewOrder.due:
         sorted.sort((a, b) => a.nextReviewAt!.compareTo(b.nextReviewAt!));
       case ReviewOrder.oldest:
-        DateTime key(Word w) => w.lastReviewedAt ?? w.memorizedAt ?? DateTime(0);
+        DateTime key(Word w) =>
+            w.lastReviewedAt ?? w.memorizedAt ?? DateTime(0);
         sorted.sort((a, b) => key(a).compareTo(key(b)));
       case ReviewOrder.random:
         sorted.shuffle(rng ?? Random());

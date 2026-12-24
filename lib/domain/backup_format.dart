@@ -72,7 +72,8 @@ const backupSchema = <String, Map<String, String>>{
 class BackupCheck {
   const BackupCheck._(this.error, this.data, this.counts);
 
-  factory BackupCheck.fail(String error) => BackupCheck._(error, null, const {});
+  factory BackupCheck.fail(String error) =>
+      BackupCheck._(error, null, const {});
 
   final String? error;
 

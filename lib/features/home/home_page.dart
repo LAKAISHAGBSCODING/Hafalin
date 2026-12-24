@@ -210,10 +210,7 @@ class _CourseTile extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${lang.name} · ${s.total} kata',
-                      style: t.bodySmall,
-                    ),
+                    Text('${lang.name} · ${s.total} kata', style: t.bodySmall),
                   ],
                 ),
               ),

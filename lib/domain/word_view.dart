@@ -35,14 +35,15 @@ List<String> otherAcceptableAnswers(
   Iterable<WordData> course,
   Direction d,
 ) {
-  Set<String> meanings(WordData w) => splitAlternatives(
-    d == Direction.idToForeign ? w.indonesian : w.foreign,
-  ).map(normalizeAnswer).toSet();
+  Set<String> meanings(WordData w) =>
+      splitAlternatives(d == Direction.idToForeign ? w.indonesian : w.foreign)
+          .map(normalizeAnswer)
+          .toSet();
 
   final targetMeanings = meanings(target);
-  final targetAnswers = splitAlternatives(
-    target.answer(d),
-  ).map(normalizeAnswer).toSet();
+  final targetAnswers = splitAlternatives(target.answer(d))
+      .map(normalizeAnswer)
+      .toSet();
   final out = <String>[];
   for (final w in course) {
     if (w.id == target.id) continue;

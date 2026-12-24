@@ -77,7 +77,11 @@ void main() {
     final courseId = await seedCourse();
     final service = c.read(studyServiceProvider);
 
-    final sid = (await service.startHafalin(courseId, count: 5, random: false))!;
+    final sid = (await service.startHafalin(
+      courseId,
+      count: 5,
+      random: false,
+    ))!;
     final s = (await c.read(sessionRepoProvider).get(sid))!;
     expect(s.kind, 'hafalin');
     final words = await c.read(wordRepoProvider).byCourse(courseId);
@@ -116,24 +120,35 @@ void main() {
     expect(logs[1].wasDue, isTrue);
   });
 
-  test('menghapus pembelajaran ikut menghapus kata, sesi, dan riwayat', () async {
-    final courseId = await seedCourse();
-    final service = c.read(studyServiceProvider);
-    final sid = (await service.startHafalin(courseId, count: 2, random: false))!;
-    final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
-    await answer(sid, w.id);
+  test(
+    'menghapus pembelajaran ikut menghapus kata, sesi, dan riwayat',
+    () async {
+      final courseId = await seedCourse();
+      final service = c.read(studyServiceProvider);
+      final sid = (await service.startHafalin(
+        courseId,
+        count: 2,
+        random: false,
+      ))!;
+      final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
+      await answer(sid, w.id);
 
-    await c.read(courseRepoProvider).delete(courseId);
-    expect(await db.select(db.words).get(), isEmpty);
-    expect(await db.select(db.studySessions).get(), isEmpty);
-    expect(await db.select(db.answerLogs).get(), isEmpty);
-    expect(await db.select(db.statusLogs).get(), isEmpty);
-  });
+      await c.read(courseRepoProvider).delete(courseId);
+      expect(await db.select(db.words).get(), isEmpty);
+      expect(await db.select(db.studySessions).get(), isEmpty);
+      expect(await db.select(db.answerLogs).get(), isEmpty);
+      expect(await db.select(db.statusLogs).get(), isEmpty);
+    },
+  );
 
   test('menambah file ke pembelajaran lama tidak menghapus progres', () async {
     final courseId = await seedCourse(words: 2);
     final service = c.read(studyServiceProvider);
-    final sid = (await service.startHafalin(courseId, count: 1, random: false))!;
+    final sid = (await service.startHafalin(
+      courseId,
+      count: 1,
+      random: false,
+    ))!;
     final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
     await answer(sid, w.id);
 
@@ -164,35 +179,41 @@ void main() {
     expect(await service.stubbornWords(courseId), [w.id]);
   });
 
-  test('cadangan bisa dipulihkan utuh, dan file rusak tidak mengubah data',
-      () async {
-    final courseId = await seedCourse(words: 3);
-    final service = c.read(studyServiceProvider);
-    final sid = (await service.startHafalin(courseId, count: 3, random: false))!;
-    final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
-    await answer(sid, w.id);
-    await c.read(settingsRepoProvider).set('tema', 'gelap');
+  test(
+    'cadangan bisa dipulihkan utuh, dan file rusak tidak mengubah data',
+    () async {
+      final courseId = await seedCourse(words: 3);
+      final service = c.read(studyServiceProvider);
+      final sid = (await service.startHafalin(
+        courseId,
+        count: 3,
+        random: false,
+      ))!;
+      final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
+      await answer(sid, w.id);
+      await c.read(settingsRepoProvider).set('tema', 'gelap');
 
-    final backup = c.read(backupServiceProvider);
-    final json = await backup.export(now);
+      final backup = c.read(backupServiceProvider);
+      final json = await backup.export(now);
 
-    // File rusak: data tetap.
-    expect(backup.check('{bukan json').ok, isFalse);
-    expect((await db.select(db.words).get()).length, 3);
+      // File rusak: data tetap.
+      expect(backup.check('{bukan json').ok, isFalse);
+      expect((await db.select(db.words).get()).length, 3);
 
-    // Ubah data lalu pulihkan.
-    await c.read(courseRepoProvider).delete(courseId);
-    await c.read(settingsRepoProvider).set('tema', 'terang');
-    final check = backup.check(json);
-    expect(check.ok, isTrue);
-    await backup.restore(check);
+      // Ubah data lalu pulihkan.
+      await c.read(courseRepoProvider).delete(courseId);
+      await c.read(settingsRepoProvider).set('tema', 'terang');
+      final check = backup.check(json);
+      expect(check.ok, isTrue);
+      await backup.restore(check);
 
-    final words = await db.select(db.words).get();
-    expect(words.length, 3);
-    expect(words.firstWhere((x) => x.id == w.id).memorized, isTrue);
-    expect((await db.select(db.answerLogs).get()).length, 1);
-    expect((await c.read(settingsRepoProvider).all())['tema'], 'gelap');
-  });
+      final words = await db.select(db.words).get();
+      expect(words.length, 3);
+      expect(words.firstWhere((x) => x.id == w.id).memorized, isTrue);
+      expect((await db.select(db.answerLogs).get()).length, 1);
+      expect((await c.read(settingsRepoProvider).all())['tema'], 'gelap');
+    },
+  );
 
   test('sesi aktif lama ditinggal saat sesi baru dimulai', () async {
     final courseId = await seedCourse();

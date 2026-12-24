@@ -225,16 +225,11 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           onMnemonic: (text) => _saveMnemonic(word.id, text),
         );
         body = switch (d.mode) {
-          CardMode.ketik || CardMode.dengar => TypeCard(
-            key: ValueKey('k$_shown'),
-            env: env,
-          ),
+          CardMode.ketik ||
+          CardMode.dengar => TypeCard(key: ValueKey('k$_shown'), env: env),
           CardMode.pilihan => ChoiceCard(key: ValueKey('p$_shown'), env: env),
           CardMode.bolak => FlipCard(key: ValueKey('b$_shown'), env: env),
-          CardMode.artikel => ArticleCard(
-            key: ValueKey('a$_shown'),
-            env: env,
-          ),
+          CardMode.artikel => ArticleCard(key: ValueKey('a$_shown'), env: env),
         };
       }
     }
@@ -253,7 +248,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
               children: [
                 _Header(
                   title: _title(),
-                  progress: state.phase == SessionPhase.cards ||
+                  progress:
+                      state.phase == SessionPhase.cards ||
                           state.phase == SessionPhase.done
                       ? (total == 0 ? 1 : answered / total)
                       : null,
@@ -358,4 +354,11 @@ class _Header extends StatelessWidget {
 }
 
 /// Getar halus singkat untuk jawaban salah.
-void wrongFeedback() => HapticFeedback.lightImpact();
+/// Umpan balik setelah menjawab: getar ringan saat salah, dan suara benar
+/// atau salah kalau dinyalakan di Pengaturan.
+void answerFeedback(BuildContext context, {required bool correct}) {
+  if (!correct) HapticFeedback.lightImpact();
+  final container = ProviderScope.containerOf(context, listen: false);
+  final on = container.read(settingsProvider).value?.soundEffects ?? true;
+  if (on) container.read(soundProvider).play(correct: correct);
+}

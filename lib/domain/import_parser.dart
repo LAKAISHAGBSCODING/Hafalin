@@ -125,7 +125,9 @@ class ImportParser {
       final id = cell(row, ImportColumns.indonesian);
       final fo = cell(row, ImportColumns.foreign);
       if (id.isEmpty && fo.isEmpty) {
-        issues.add(ImportIssue(rowNo, 'Bahasa Indonesia dan Bahasa Asing kosong'));
+        issues.add(
+          ImportIssue(rowNo, 'Bahasa Indonesia dan Bahasa Asing kosong'),
+        );
         continue;
       }
       if (id.isEmpty) {

@@ -46,7 +46,12 @@ void main() {
     });
 
     test('mode lain tidak menaikkan', () {
-      for (final m in [CardMode.pilihan, CardMode.bolak, CardMode.dengar, CardMode.artikel]) {
+      for (final m in [
+        CardMode.pilihan,
+        CardMode.bolak,
+        CardMode.dengar,
+        CardMode.artikel,
+      ]) {
         expect(apply(const WordProgress(), mode: m).event, StatusEvent.none);
       }
     });
@@ -59,11 +64,17 @@ void main() {
     });
 
     test('pakai Bantuan tidak menaikkan', () {
-      expect(apply(const WordProgress(), usedHint: true).event, StatusEvent.none);
+      expect(
+        apply(const WordProgress(), usedHint: true).event,
+        StatusEvent.none,
+      );
     });
 
     test('pengulangan di akhir sesi tidak menaikkan', () {
-      expect(apply(const WordProgress(), firstAttempt: false).event, StatusEvent.none);
+      expect(
+        apply(const WordProgress(), firstAttempt: false).event,
+        StatusEvent.none,
+      );
     });
 
     test('hampir lalu benar: status tidak berubah', () {
@@ -73,18 +84,38 @@ void main() {
     });
 
     test('salah atau nyerah di Hafalin tidak mengubah apa pun', () {
-      expect(apply(const WordProgress(), result: AnswerResult.salah).changed, isFalse);
-      expect(apply(const WordProgress(), result: AnswerResult.nyerah).changed, isFalse);
+      expect(
+        apply(const WordProgress(), result: AnswerResult.salah).changed,
+        isFalse,
+      );
+      expect(
+        apply(const WordProgress(), result: AnswerResult.nyerah).changed,
+        isFalse,
+      );
     });
 
-    test('Latihan Bebas, Kata Bandel, dan kata baru Hari Ini boleh menaikkan', () {
-      for (final ctx in [AnswerContext.bebas, AnswerContext.bandel, AnswerContext.todayNew]) {
-        expect(apply(const WordProgress(), context: ctx).event, StatusEvent.up);
-      }
-    });
+    test(
+      'Latihan Bebas, Kata Bandel, dan kata baru Hari Ini boleh menaikkan',
+      () {
+        for (final ctx in [
+          AnswerContext.bebas,
+          AnswerContext.bandel,
+          AnswerContext.todayNew,
+        ]) {
+          expect(
+            apply(const WordProgress(), context: ctx).event,
+            StatusEvent.up,
+          );
+        }
+      },
+    );
 
     test('latihan lain tidak mengubah status', () {
-      for (final ctx in [AnswerContext.kilat, AnswerContext.artikel, AnswerContext.dengar]) {
+      for (final ctx in [
+        AnswerContext.kilat,
+        AnswerContext.artikel,
+        AnswerContext.dengar,
+      ]) {
         expect(apply(const WordProgress(), context: ctx).changed, isFalse);
       }
     });
@@ -110,10 +141,7 @@ void main() {
     test('lulus ulasan yang sudah waktunya menaikkan level dan jarak', () {
       final expected = {1: 3, 2: 7, 3: 14, 4: 30};
       for (final e in expected.entries) {
-        final c = apply(
-          memorized(e.key, today),
-          context: AnswerContext.ulas,
-        );
+        final c = apply(memorized(e.key, today), context: AnswerContext.ulas);
         expect(c.progress.level, e.key + 1);
         expect(c.progress.nextReviewAt, DateTime(2026, 12, 24 + e.value));
         expect(c.progress.lastReviewedAt, now);
@@ -201,7 +229,10 @@ void main() {
 
   group('isDue', () {
     test('jadwal hari ini sudah waktunya sejak tengah malam', () {
-      expect(rules.isDue(memorized(1, today), DateTime(2026, 12, 24, 0, 1)), isTrue);
+      expect(
+        rules.isDue(memorized(1, today), DateTime(2026, 12, 24, 0, 1)),
+        isTrue,
+      );
       expect(rules.isDue(memorized(1, DateTime(2026, 12, 25)), now), isFalse);
       expect(rules.isDue(const WordProgress(), now), isFalse);
     });

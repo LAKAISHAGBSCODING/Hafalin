@@ -66,18 +66,16 @@ Future<void> shareCourse(
     return;
   }
   try {
-    final bytes = ref
-        .read(spreadsheetProvider)
-        .buildXlsx([
-          for (final w in words)
-            WordDraft(
-              indonesian: w.indonesian,
-              foreign: w.foreign,
-              reading: w.reading,
-              example: w.example,
-              mnemonic: w.mnemonic,
-            ),
-        ]);
+    final bytes = ref.read(spreadsheetProvider).buildXlsx([
+      for (final w in words)
+        WordDraft(
+          indonesian: w.indonesian,
+          foreign: w.foreign,
+          reading: w.reading,
+          example: w.example,
+          mnemonic: w.mnemonic,
+        ),
+    ]);
     final dir = await getTemporaryDirectory();
     final safe = course.name.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
     final file = File(
@@ -89,12 +87,12 @@ Future<void> shareCourse(
         files: [
           XFile(
             file.path,
-            mimeType:
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           ),
         ],
         subject: course.name,
-        text: 'Kosakata "${course.name}" untuk HAFALIN. '
+        text:
+            'Kosakata "${course.name}" untuk HAFALIN. '
             'Buka lewat Tambah Pembelajaran.',
       ),
     );

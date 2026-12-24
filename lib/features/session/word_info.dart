@@ -219,27 +219,82 @@ class AutoSpeakButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(settingsProvider).value?.autoSpeak ?? true;
+    final s = ref.watch(settingsProvider).value;
+    final speak = s?.autoSpeak ?? true;
+    final effects = s?.soundEffects ?? true;
+    final any = speak || effects;
     return IconButton(
-      tooltip: on ? 'Matikan bacakan otomatis' : 'Nyalakan bacakan otomatis',
-      isSelected: on,
+      tooltip: 'Atur suara',
+      isSelected: any,
       icon: const Icon(Icons.volume_off_outlined),
       selectedIcon: Icon(
         Icons.volume_up_rounded,
         color: context.colors.primary,
       ),
-      onPressed: () {
-        ref
-            .read(settingsProvider.notifier)
-            .set(AppSettingsData.keyAutoSpeak, '${!on}');
-        if (on) ref.read(ttsProvider).stop();
-        showMessage(
-          context,
-          on
-              ? 'Bacakan otomatis dimatikan'
-              : 'Kata akan dibacakan setelah menjawab',
-        );
-      },
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        showDragHandle: true,
+        builder: (_) => const _SoundSheet(),
+      ),
+    );
+  }
+}
+
+/// Lembar pengaturan suara cepat, dibuka dari tombol speaker di kanan atas.
+class _SoundSheet extends ConsumerWidget {
+  const _SoundSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).value;
+    final speak = s?.autoSpeak ?? true;
+    final effects = s?.soundEffects ?? true;
+    final t = Theme.of(context).textTheme;
+    void set(String key, bool v) =>
+        ref.read(settingsProvider.notifier).set(key, '$v');
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, Dimens.s4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Dimens.s5,
+                0,
+                Dimens.s5,
+                Dimens.s2,
+              ),
+              child: Text(
+                'Suara',
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.record_voice_over_outlined),
+              title: const Text('Bacakan kata otomatis'),
+              subtitle: const Text('Kata bahasa asing dibacakan saat muncul'),
+              value: speak,
+              onChanged: (v) {
+                set(AppSettingsData.keyAutoSpeak, v);
+                if (!v) ref.read(ttsProvider).stop();
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.music_note_outlined),
+              title: const Text('Suara benar dan salah'),
+              subtitle: const Text('Bunyi pendek setelah menjawab'),
+              value: effects,
+              onChanged: (v) {
+                set(AppSettingsData.keySoundEffects, v);
+                if (v) ref.read(soundProvider).play(correct: true);
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

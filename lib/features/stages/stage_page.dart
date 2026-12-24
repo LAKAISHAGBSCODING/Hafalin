@@ -66,7 +66,23 @@ class StagePage extends ConsumerWidget {
     final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap Belajar')),
+      appBar: AppBar(
+        title: const Text('Tahap Belajar'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: Dimens.s3),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: Dimens.s3),
+              ),
+              onPressed: () => showStageSizeSheet(context),
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: Text('$size kata/tahap'),
+            ),
+          ),
+        ],
+      ),
       body: AsyncView(
         value: plan,
         data: (p) => p.stages.isEmpty
@@ -86,9 +102,8 @@ class StagePage extends ConsumerWidget {
                   Text(
                     p.allDone
                         ? 'Semua tahap selesai. Tahap mana pun bisa diulang.'
-                        : 'Setiap tahap berisi $size kata. Selesaikan satu '
-                              'tahap untuk membuka tahap berikutnya. Tidak ada '
-                              'batas harian.',
+                        : 'Selesaikan satu tahap untuk membuka tahap '
+                              'berikutnya. Tidak ada batas harian.',
                     style: t.bodyMedium?.copyWith(
                       color: context.colors.textSecondary,
                     ),
@@ -119,6 +134,64 @@ class StagePage extends ConsumerWidget {
                   ],
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// Pilih jumlah kata per tahap. Sama dengan Pengaturan → Tahap Belajar.
+Future<void> showStageSizeSheet(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (_) => const _StageSizeSheet(),
+    );
+
+class _StageSizeSheet extends ConsumerWidget {
+  const _StageSizeSheet();
+
+  static const _options = [5, 10, 15, 20, 25, 30, 40, 50];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
+    final t = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Dimens.s5, 0, Dimens.s5, Dimens.s5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Kata per tahap',
+              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: Dimens.s1),
+            Text(
+              'Kata yang sudah hafal tetap hafal. Hanya pembagian tahapnya '
+              'yang berubah.',
+              style: t.bodySmall,
+            ),
+            const SizedBox(height: Dimens.s4),
+            Wrap(
+              spacing: Dimens.s2,
+              runSpacing: Dimens.s2,
+              children: [
+                for (final n in _options)
+                  ChoiceChip(
+                    label: Text('$n'),
+                    selected: n == size,
+                    showCheckmark: false,
+                    onSelected: (_) => ref
+                        .read(settingsProvider.notifier)
+                        .set(AppSettingsData.keyStageSize, '$n'),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

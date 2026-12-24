@@ -388,6 +388,16 @@ Atas permintaan pengguna, mengganti aturan di bagian 5A dan 7:
 - Penggantinya adalah Tahap Belajar di dalam setiap pembelajaran. Kata dibagi per tahap sesuai urutan file, 20 kata per tahap secara bawaan. Jumlahnya bisa diatur di Pengaturan → Tahap Belajar (5–50).
 - Tidak ada batas harian. Pengguna boleh menyelesaikan tahap sebanyak apa pun dalam sehari.
 - Tahap berikutnya terbuka setelah semua kata di tahap sekarang masuk Sudah Hafal. Tahap yang belum terbuka ditampilkan terkunci.
-- Tahap yang sudah selesai bisa diulang lewat Latihan Bebas dengan kata dari tahap itu. Ulangan ini tidak mengubah status hafalan.
+- Tahap yang sudah selesai bisa diulang lewat Latihan Bebas dengan kata dari tahap itu. Aturan statusnya sama dengan Latihan Bebas biasa.
 - Kalau ada kata yang waktunya diulas, halaman Tahap Belajar menampilkan ajakan Ulas Ulang di bagian atas.
 - Pengaturan "Kata baru per hari" dan "Batas ulasan per sesi" dihapus. Pengingat harian tetap menghitung ulasan dari semua pembelajaran.
+
+## 21. Perubahan setelah tes kelima (versi 1.0.7)
+
+- Tombol speaker di kanan atas (sesi, latihan, Kilat) membuka lembar Suara. Isinya dua sakelar: "Bacakan kata otomatis" dan "Suara benar dan salah". Keduanya sama dengan Pengaturan.
+- Suara salah diganti dua nada kayu yang turun pelan, sejenis dengan suara benar.
+- Halaman Tahap Belajar punya tombol "N kata/tahap" di kanan atas untuk mengubah jumlah kata per tahap (5–50). Aturannya sama dengan Pengaturan.
+- Menu Pembelajaran:
+  - Baris Tahap jadi kartu biru (gradasi merek) dengan garis progres, karena dipakai setiap hari.
+  - Latihan jadi satu baris yang bisa dibuka dan ditutup, tertutup sejak awal.
+  - Hafalin di bagian Uji Hafalan jadi kartu hijau dengan tombol penuh "Mulai Uji Hafalin", karena inilah penentu hafal. Ulas Ulang tetap baris biasa dan tombolnya biru kalau ada yang waktunya diulas.

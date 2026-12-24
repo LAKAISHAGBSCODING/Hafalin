@@ -177,28 +177,22 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: Dimens.s5),
           _StageRow(courseId: id),
           const SizedBox(height: Dimens.s6),
-          const _GroupTitle(
-            'Latihan',
-            note: 'Pemanasan sebelum uji. Boleh diulang sesering mungkin.',
-          ),
-          PracticeGroup(courseId: id),
+          const _GroupTitle('Latihan'),
+          _PracticeFold(courseId: id),
           const SizedBox(height: Dimens.s6),
           const _GroupTitle(
             'Uji Hafalan',
-            note: 'Kata naik ke Sudah Hafal kalau diketik benar di sini.',
+            note:
+                'Penentu hafal: kata naik ke Sudah Hafal kalau diketik '
+                'benar di sini.',
           ),
+          _HafalinCard(
+            unlearned: unlearned,
+            onStart: unlearned == 0 ? null : () => context.push('/hafalin/$id'),
+          ),
+          const SizedBox(height: Dimens.s2),
           ListGroup(
             children: [
-              ListGroupRow(
-                icon: Icons.school_outlined,
-                title: 'Hafalin',
-                subtitle: unlearned == 0
-                    ? 'Semua kata sudah hafal'
-                    : 'Pelajari $unlearned kata baru, lalu ketik jawabannya',
-                onTap: unlearned == 0
-                    ? null
-                    : () => context.push('/hafalin/$id'),
-              ),
               ListGroupRow(
                 icon: Icons.replay_outlined,
                 title: 'Ulas Ulang',
@@ -208,7 +202,7 @@ class _Body extends ConsumerWidget {
                     ? '$due kata waktunya diulas'
                     : 'Belum ada yang waktunya diulas',
                 action: 'Ulas',
-                highlight: false,
+                highlight: due > 0,
                 onTap: memorized == 0 ? null : () => context.push('/ulas/$id'),
               ),
             ],
@@ -231,7 +225,7 @@ class _Body extends ConsumerWidget {
   }
 }
 
-/// Tahap belajar: lanjutkan tahap yang sedang berjalan.
+/// Tahap belajar: tombol rutin harian, dibuat biru supaya mudah ditemukan.
 class _StageRow extends ConsumerWidget {
   const _StageRow({required this.courseId});
   final int courseId;
@@ -241,23 +235,304 @@ class _StageRow extends ConsumerWidget {
     final plan = ref.watch(stagePlanProvider(courseId)).value;
     final cur = plan?.current;
     final done = plan?.allDone ?? false;
-    return ListGroup(
-      children: [
-        ListGroupRow(
-          icon: done ? Icons.emoji_events_outlined : Icons.flag_outlined,
-          title: done
-              ? 'Semua tahap selesai'
-              : cur == null
-              ? 'Tahap Belajar'
-              : 'Tahap ${cur.number} dari ${plan!.stages.length}',
-          subtitle: done
-              ? 'Ulangi tahap mana pun kapan saja'
-              : cur == null
-              ? 'Menghitung...'
-              : '${cur.memorized}/${cur.total} kata hafal · tanpa batas harian',
-          action: done ? 'Lihat' : 'Lanjut',
-          highlight: !done,
+    final t = Theme.of(context).textTheme;
+    const fg = HafalinColors.onBrand;
+    final title = done
+        ? 'Semua tahap selesai'
+        : cur == null
+        ? 'Tahap Belajar'
+        : 'Tahap ${cur.number} dari ${plan!.stages.length}';
+    final subtitle = done
+        ? 'Ulangi tahap mana pun kapan saja'
+        : cur == null
+        ? 'Menghitung...'
+        : '${cur.memorized}/${cur.total} kata hafal di tahap ini';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: HafalinColors.brandGradient,
+        borderRadius: BorderRadius.circular(Dimens.cardRadius),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(Dimens.cardRadius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: () => context.push('/tahap/$courseId'),
+          child: Padding(
+            padding: const EdgeInsets.all(Dimens.s4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: fg.withValues(alpha: 0.18),
+                      ),
+                      child: Icon(
+                        done ? Icons.emoji_events_outlined : Icons.flag_rounded,
+                        color: fg,
+                      ),
+                    ),
+                    const SizedBox(width: Dimens.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: t.titleMedium?.copyWith(
+                              color: fg,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            style: t.bodySmall?.copyWith(
+                              color: fg.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: Dimens.s2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Dimens.s4,
+                        vertical: Dimens.s2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: fg,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        done ? 'Lihat' : 'Lanjut',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          color: HafalinColors.brandBottom,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (cur != null && !done) ...[
+                  const SizedBox(height: Dimens.s3),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: cur.progress,
+                      minHeight: 6,
+                      color: fg,
+                      backgroundColor: fg.withValues(alpha: 0.22),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Uji Hafalan utama. Dibuat beda karena inilah yang menentukan hafal.
+class _HafalinCard extends StatelessWidget {
+  const _HafalinCard({required this.unlearned, required this.onStart});
+  final int unlearned;
+  final VoidCallback? onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final accent = c.success;
+    return Container(
+      padding: const EdgeInsets.all(Dimens.s4),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(accent.withValues(alpha: 0.08), c.surface),
+        borderRadius: BorderRadius.circular(Dimens.cardRadius),
+        border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent.withValues(alpha: 0.18),
+                ),
+                child: Icon(Icons.school_rounded, color: accent),
+              ),
+              const SizedBox(width: Dimens.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hafalin',
+                      style: t.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      unlearned == 0
+                          ? 'Semua kata sudah hafal'
+                          : 'Pelajari kata baru, lalu ketik jawabannya. '
+                                '$unlearned kata belum hafal.',
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Dimens.s3),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: c.surface,
+              ),
+              onPressed: onStart,
+              icon: const Icon(Icons.edit_rounded, size: 20),
+              label: const Text('Mulai Uji Hafalin'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Daftar latihan yang bisa dibuka dan ditutup. Tertutup sejak awal.
+class _PracticeFold extends StatefulWidget {
+  const _PracticeFold({required this.courseId});
+  final int courseId;
+
+  @override
+  State<_PracticeFold> createState() => _PracticeFoldState();
+}
+
+class _PracticeFoldState extends State<_PracticeFold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final d = Motion.of(context, Motion.page);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Dimens.cardRadius),
+            side: BorderSide(color: c.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.all(Dimens.s3 + 2),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.primary.withValues(alpha: 0.14),
+                    ),
+                    child: Icon(
+                      Icons.fitness_center_rounded,
+                      color: c.primary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: Dimens.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pilih latihan',
+                          style: t.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Pemanasan sebelum uji. Boleh diulang sesering '
+                          'mungkin.',
+                          style: t.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Dimens.s2),
+                  AnimatedContainer(
+                    duration: d,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Dimens.s3,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.primary.withValues(alpha: _open ? 0.22 : 0.12),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _open ? 'Tutup' : 'Buka',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            color: c.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        AnimatedRotation(
+                          turns: _open ? 0.5 : 0,
+                          duration: d,
+                          child: Icon(
+                            Icons.expand_more_rounded,
+                            size: 18,
+                            color: c.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: d,
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Dimens.s2),
+                  child: Appear(
+                    child: PracticeGroup(courseId: widget.courseId),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
         ),
       ],
     );

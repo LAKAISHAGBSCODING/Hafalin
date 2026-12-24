@@ -339,3 +339,11 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 
 ### Font
 - Plus Jakarta Sans diunduh sekali dari Google Fonts, disimpan di `assets/fonts/`, bersama file lisensi OFL-nya.
+
+## 15. Catatan Rilis APK
+
+- Keystore rilis: `C:\dev\hafalin-keystore\hafalin-upload.jks` (alias `hafalin`), di luar folder proyek.
+- Password dan lokasi keystore ada di `android/key.properties` (masuk `.gitignore`, tidak pernah di-commit).
+- Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
+- Versi pertama: `1.0.0+1`. Naikkan angka setelah `+` setiap membuat APK baru.
+- Skema database versi 1. Perubahan database setelah ini wajib memakai migrasi Drift.

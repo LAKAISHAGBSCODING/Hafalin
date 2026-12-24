@@ -25,8 +25,12 @@ import 'practice_providers.dart';
 /// Kilat 60 Detik: 4 Pilihan sebanyak mungkin. Tidak ada pengulangan di
 /// akhir. Jawaban benar terlihat sebentar setiap kali salah.
 class KilatPage extends ConsumerStatefulWidget {
-  const KilatPage({super.key, required this.courseId});
+  const KilatPage({super.key, required this.courseId, this.wordIds});
   final int courseId;
+
+  /// Kalau diisi, soal hanya dari kata ini (misalnya satu tahap). Pilihan
+  /// pengecoh tetap dari semua kata. Skornya tidak dihitung sebagai rekor.
+  final List<int>? wordIds;
 
   @override
   ConsumerState<KilatPage> createState() => _KilatPageState();
@@ -74,7 +78,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
   }
 
   Future<void> _begin(PracticeAvailability a) async {
-    final ids = a.words.map((w) => w.id).toList();
+    final ids = _targets(a).map((w) => w.id).toList();
     final id = await ref
         .read(studyServiceProvider)
         .startPractice(
@@ -113,11 +117,20 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     });
   }
 
+  /// Kata yang ditanyakan: semua kata, atau hanya kata tahap.
+  List<Word> _targets(PracticeAvailability a) {
+    final only = widget.wordIds?.toSet();
+    if (only == null) return a.words;
+    final list = a.words.where((w) => only.contains(w.id)).toList();
+    return list.isEmpty ? a.words : list;
+  }
+
   void _nextQuestion() {
     final pool = _a!.words.map((w) => w.data).toList();
+    final targets = _targets(_a!).map((w) => w.data).toList();
     for (var tries = 0; tries < 20; tries++) {
-      final w = pool[_rng.nextInt(pool.length)];
-      if (w.id == _word?.id && pool.length > 1) continue;
+      final w = targets[_rng.nextInt(targets.length)];
+      if (w.id == _word?.id && targets.length > 1) continue;
       final q = const ChoiceBuilder().build(
         w,
         pool,
@@ -184,9 +197,11 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     _timer?.cancel();
     setState(() => _phase = _Phase.done);
     final now = ref.read(clockProvider)();
-    final record = await ref
-        .read(courseRepoProvider)
-        .saveKilatScore(widget.courseId, _score, now);
+    final record =
+        widget.wordIds == null &&
+        await ref
+            .read(courseRepoProvider)
+            .saveKilatScore(widget.courseId, _score, now);
     final s = _session;
     if (s != null) {
       final state = SessionState(phase: SessionPhase.done, queue: []);
@@ -270,7 +285,10 @@ class _KilatPageState extends ConsumerState<KilatPage> {
           ),
           const SizedBox(height: Dimens.s4),
           Text(
-            a.kilatBest == null
+            widget.wordIds != null
+                ? 'Soal hanya dari ${_targets(a).length} kata tahap ini. '
+                      'Skornya tidak dihitung sebagai rekor.'
+                : a.kilatBest == null
                 ? 'Belum ada rekor.'
                 : 'Rekor pribadi: ${a.kilatBest}',
             style: t.titleMedium,
@@ -385,7 +403,11 @@ class _KilatPageState extends ConsumerState<KilatPage> {
         Text('Skor $_score dari $_answered jawaban', style: t.titleLarge),
         const SizedBox(height: Dimens.s2),
         Text(
-          _newRecord ? 'Rekor baru!' : 'Rekor pribadi: ${_best ?? _score}',
+          widget.wordIds != null
+              ? 'Latihan tahap, tidak dihitung sebagai rekor.'
+              : _newRecord
+              ? 'Rekor baru!'
+              : 'Rekor pribadi: ${_best ?? _score}',
           style: t.titleMedium?.copyWith(color: _newRecord ? c.success : null),
         ),
         if (_wrong.isNotEmpty) ...[

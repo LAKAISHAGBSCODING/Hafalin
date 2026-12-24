@@ -6,6 +6,9 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../data/repositories.dart' show WordX;
+import '../../domain/choice_builder.dart';
+import '../../domain/models.dart';
 import '../../domain/stages.dart';
 import '../course/course_providers.dart';
 import '../study/study_service.dart';
@@ -25,33 +28,167 @@ final stagePlanProvider = Provider.family<AsyncValue<StagePlan>, int>((
   );
 });
 
-/// Mulai tahap: kata yang belum hafal di tahap itu, lewat Layar Hafalan lalu
-/// Ketik. Tahap yang sudah selesai diulang sebagai latihan.
-Future<void> openStage(
+/// Tiga langkah dalam satu tahap: kenali dulu, latih, lalu uji.
+enum StageStep {
+  kenali('Kenali', Icons.style_outlined),
+  latih('Latih', Icons.grid_view_rounded),
+  uji('Uji', Icons.edit_rounded);
+
+  const StageStep(this.label, this.icon);
+  final String label;
+  final IconData icon;
+
+  /// Penjelasan singkat langkah ini.
+  String detail(StageState state) => switch (this) {
+    StageStep.kenali => 'Kartu Bolak-Balik dengan cara baca dan contoh',
+    StageStep.latih => 'Pilih jawaban yang benar dari 4 pilihan',
+    StageStep.uji =>
+      state == StageState.done
+          ? 'Ketik ulang semua kata tahap ini'
+          : 'Ketik jawabannya. Yang benar masuk Sudah Hafal',
+  };
+}
+
+/// Jalankan satu langkah tahap. Kenali dan Latih memakai kata yang belum
+/// hafal (atau semua kata tahap kalau sudah hafal semua). Uji di tahap yang
+/// sedang berjalan memakai Hafalin, di tahap selesai memakai latihan Ketik.
+Future<void> startStageStep(
+  BuildContext context,
+  WidgetRef ref,
+  int courseId,
+  StagePlan plan,
+  Stage stage,
+  StageStep step,
+) async {
+  final state = plan.stateOf(stage);
+  if (state == StageState.locked) {
+    showMessage(
+      context,
+      'Selesaikan Tahap ${plan.current?.number ?? stage.number - 1} dulu.',
+    );
+    return;
+  }
+  final focus = [
+    ...(stage.unlearnedIds.isNotEmpty ? stage.unlearnedIds : stage.wordIds),
+  ]..shuffle();
+  final svc = ref.read(studyServiceProvider);
+  int? id;
+  switch (step) {
+    case StageStep.kenali:
+      id = await svc.startPractice(
+        courseId: courseId,
+        type: PracticeType.bebas,
+        mode: CardMode.bolak,
+        direction: Direction.foreignToId,
+        wordIds: focus,
+        showReading: true,
+        showExample: true,
+      );
+    case StageStep.latih:
+      final words = await ref.read(courseWordsProvider(courseId).future);
+      if (!const ChoiceBuilder().canBuild(
+        words.map((w) => w.data),
+        Direction.idToForeign,
+      )) {
+        if (context.mounted) {
+          showMessage(
+            context,
+            '4 Pilihan butuh minimal 4 jawaban berbeda di pembelajaran ini.',
+          );
+        }
+        return;
+      }
+      id = await svc.startPractice(
+        courseId: courseId,
+        type: PracticeType.bebas,
+        mode: CardMode.pilihan,
+        direction: Direction.idToForeign,
+        wordIds: focus,
+        showReading: true,
+      );
+    case StageStep.uji:
+      id = state == StageState.current
+          ? await svc.startHafalin(
+              courseId,
+              count: stage.unlearnedIds.length,
+              random: false,
+              wordIds: stage.unlearnedIds,
+            )
+          : await svc.startPractice(
+              courseId: courseId,
+              type: PracticeType.bebas,
+              mode: CardMode.ketik,
+              direction: Direction.idToForeign,
+              wordIds: [...stage.wordIds]..shuffle(),
+              showReading: true,
+              showExample: true,
+            );
+  }
+  if (id != null && context.mounted) context.push('/sesi/$id');
+}
+
+/// Lembar langkah satu tahap.
+Future<void> showStageSheet(
   BuildContext context,
   WidgetRef ref,
   int courseId,
   StagePlan plan,
   Stage stage,
 ) async {
-  switch (plan.stateOf(stage)) {
-    case StageState.locked:
-      showMessage(
-        context,
-        'Selesaikan Tahap ${plan.current?.number ?? stage.number - 1} dulu.',
+  final state = plan.stateOf(stage);
+  if (state == StageState.locked) {
+    return startStageStep(context, ref, courseId, plan, stage, StageStep.uji);
+  }
+  final step = await showModalBottomSheet<StageStep>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    builder: (sheet) {
+      final t = Theme.of(sheet).textTheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Dimens.s5,
+            0,
+            Dimens.s5,
+            Dimens.s4,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tahap ${stage.number}',
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              Text(
+                state == StageState.done
+                    ? 'Sudah selesai. Ulangi langkah mana pun.'
+                    : '${stage.memorized}/${stage.total} hafal. Urutan yang '
+                          'disarankan: Kenali, Latih, lalu Uji.',
+                style: t.bodySmall,
+              ),
+              const SizedBox(height: Dimens.s3),
+              ListGroup(
+                children: [
+                  for (final s in StageStep.values)
+                    ListGroupRow(
+                      icon: s.icon,
+                      title: '${s.index + 1}. ${s.label}',
+                      subtitle: s.detail(state),
+                      highlight: s == StageStep.uji,
+                      onTap: () => Navigator.pop(sheet, s),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
       );
-    case StageState.done:
-      context.push('/latihan/$courseId/bebas', extra: stage.wordIds);
-    case StageState.current:
-      final id = await ref
-          .read(studyServiceProvider)
-          .startHafalin(
-            courseId,
-            count: stage.unlearnedIds.length,
-            random: false,
-            wordIds: stage.unlearnedIds,
-          );
-      if (id != null && context.mounted) context.push('/sesi/$id');
+    },
+  );
+  if (step != null && context.mounted) {
+    await startStageStep(context, ref, courseId, plan, stage, step);
   }
 }
 
@@ -128,10 +265,34 @@ class StagePage extends ConsumerWidget {
                     _StageTile(
                       stage: s,
                       state: p.stateOf(s),
-                      onTap: () => openStage(context, ref, courseId, p, s),
+                      onTap: () => showStageSheet(context, ref, courseId, p, s),
                     ),
                     const SizedBox(height: Dimens.s2),
                   ],
+                  const SizedBox(height: Dimens.s4),
+                  ListGroup(
+                    children: [
+                      ListGroupRow(
+                        icon: Icons.school_outlined,
+                        title: 'Hafalin pilih sendiri',
+                        subtitle: 'Tentukan sendiri jumlah dan urutan kata',
+                        onTap: p.allDone
+                            ? null
+                            : () => context.push('/hafalin/$courseId'),
+                      ),
+                      ListGroupRow(
+                        icon: Icons.replay_outlined,
+                        title: 'Ulas Ulang',
+                        subtitle: due > 0
+                            ? '$due kata waktunya diulas'
+                            : 'Ulang kata yang sudah hafal',
+                        action: 'Ulas',
+                        onTap: p.stages.any((s) => s.memorized > 0)
+                            ? () => context.push('/ulas/$courseId')
+                            : null,
+                      ),
+                    ],
+                  ),
                 ],
               ),
       ),

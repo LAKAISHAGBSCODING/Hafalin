@@ -401,3 +401,16 @@ Atas permintaan pengguna, mengganti aturan di bagian 5A dan 7:
   - Baris Tahap jadi kartu biru (gradasi merek) dengan garis progres, karena dipakai setiap hari.
   - Latihan jadi satu baris yang bisa dibuka dan ditutup, tertutup sejak awal.
   - Hafalin di bagian Uji Hafalan jadi kartu hijau dengan tombol penuh "Mulai Uji Hafalin", karena inilah penentu hafal. Ulas Ulang tetap baris biasa dan tombolnya biru kalau ada yang waktunya diulas.
+
+## 22. Tahap, latihan, dan uji saling terhubung (versi 1.0.8)
+
+Atas permintaan pengguna, Menu Pembelajaran disusun supaya latihan membantu tahap:
+- **Kartu biru tahap** jadi satu-satunya tombol utama. Isinya: Tahap N dari M, garis progres, dan tiga langkah tahap itu:
+  1. **Kenali**: Bolak-Balik (Bahasa Asing → Indonesia) dengan cara baca dan contoh.
+  2. **Latih**: 4 Pilihan (Indonesia → Bahasa Asing).
+  3. **Uji**: Hafalin (Layar Hafalan lalu Ketik). Kata yang benar masuk Sudah Hafal. Tombol ini putih penuh karena inilah penentu hafal.
+  Kenali dan Latih memakai kata tahap yang belum hafal. Urutannya disarankan, tidak dikunci.
+- Kalau ada kata yang waktunya diulas, ajakan Ulas muncul di dalam kartu biru.
+- **Latihan** jadi deretan kartu kecil yang bisa digeser. Pilihan "Tahap N | Semua" menentukan sumber kata. Bawaannya Tahap N, supaya kata tahap itu makin familiar. Kilat dengan kata tahap tidak dihitung sebagai rekor. der/die/das, Dengar, dan Kata Bandel tetap menyaring sesuai jenisnya dari kata terpilih.
+- Di halaman Tahap Belajar, ketuk sebuah tahap untuk membuka tiga langkahnya. Di tahap yang sudah selesai, Uji berupa latihan Ketik semua kata tahap itu. Di bawah daftar tahap ada "Hafalin pilih sendiri" dan "Ulas Ulang".
+- Kelola Kata pindah ke ikon di kanan atas. Kartu Hafalin dan baris Ulas Ulang terpisah dihapus dari Menu Pembelajaran.

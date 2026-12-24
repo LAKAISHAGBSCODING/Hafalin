@@ -149,15 +149,23 @@ selectPractice(
           : cfg.direction;
   }
   if (preset != null) {
+    // Latihan Bebas dan Kilat memakai semua kata terpilih. Latihan lain
+    // tetap menyaring sesuai jenisnya (misalnya hanya kata benda berartikel).
     final set = preset.toSet();
-    pool = a.words.where((w) => set.contains(w.id)).toList();
+    final base = type == PracticeType.bebas || type == PracticeType.kilat
+        ? a.words
+        : pool;
+    pool = base.where((w) => set.contains(w.id)).toList();
   }
   if (pool.isEmpty) {
     return (
       ids: [],
       mode: mode,
       direction: direction,
-      error: 'Tidak ada kata untuk sumber ini.',
+      error: preset != null
+          ? 'Tidak ada kata yang cocok untuk latihan ini di kata terpilih. '
+                'Coba pilih Semua kata.'
+          : 'Tidak ada kata untuk sumber ini.',
     );
   }
   if (mode == CardMode.pilihan &&
@@ -400,7 +408,7 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                     ],
                     if (preset != null) ...[
                       Text(
-                        '${preset.length} kata tersulit dipilih.',
+                        'Memakai ${preset.length} kata terpilih.',
                         style: t.bodyMedium,
                       ),
                       const SizedBox(height: Dimens.s4),

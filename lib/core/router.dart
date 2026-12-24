@@ -118,7 +118,10 @@ final appRouter = GoRouter(
     GoRoute(
       parentNavigatorKey: _rootKey,
       path: '/kilat/:id',
-      builder: (_, s) => KilatPage(courseId: _id(s, 'id')),
+      builder: (_, s) => KilatPage(
+        courseId: _id(s, 'id'),
+        wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      ),
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,

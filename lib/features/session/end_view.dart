@@ -217,8 +217,9 @@ class _EndViewState extends ConsumerState<EndView> {
                 ),
               if (isToday)
                 FilledButton(
-                  onPressed: () => context.pushReplacement('/hari-ini'),
-                  child: const Text('Lanjut Belajar Hari Ini'),
+                  onPressed: () =>
+                      context.pushReplacement('/tahap/${d.course.id}'),
+                  child: const Text('Lihat Tahap Belajar'),
                 )
               else if (d.kind != SessionKind.latihan)
                 FilledButton(

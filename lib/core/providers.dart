@@ -59,6 +59,7 @@ class AppSettingsData {
 
   static const keyTheme = 'tema';
   static const keyNewPerDay = 'kata_baru_per_hari';
+  static const keyStageSize = 'kata_per_tahap';
   static const keyReviewLimit = 'batas_ulasan';
   static const keyReminderOn = 'pengingat_nyala';
   static const keyReminderHour = 'pengingat_jam';
@@ -83,6 +84,9 @@ class AppSettingsData {
   };
 
   int get newPerDay => getInt(keyNewPerDay, 5);
+
+  /// Jumlah kata dalam satu tahap belajar.
+  int get stageSize => getInt(keyStageSize, 20);
   int get reviewLimit => getInt(keyReviewLimit, 20);
   bool get reminderOn => getBool(keyReminderOn, false);
   int get reminderHour => getInt(keyReminderHour, 19);

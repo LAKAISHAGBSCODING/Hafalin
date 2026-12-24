@@ -33,10 +33,6 @@ class HomePage extends ConsumerWidget {
               ),
               sliver: const SliverToBoxAdapter(child: _Brand()),
             ),
-            const SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: Dimens.s5),
-              sliver: SliverToBoxAdapter(child: _TodayButton()),
-            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 Dimens.s5,
@@ -123,94 +119,6 @@ class HomePage extends ConsumerWidget {
 }
 
 /// Satu-satunya tombol biru penuh di Beranda.
-class _TodayButton extends ConsumerWidget {
-  const _TodayButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(todayPlanProvider);
-    final subtitle = plan.when(
-      data: todaySummary,
-      loading: () => 'Menghitung...',
-      error: (_, _) => 'Tidak bisa menghitung jadwal',
-    );
-    final plannedNothing = plan.value?.isDone ?? false;
-    return Semantics(
-      button: true,
-      label: 'Belajar Hari Ini, $subtitle',
-      excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: HafalinColors.brandGradient,
-          borderRadius: BorderRadius.circular(Dimens.cardRadius),
-          boxShadow: [
-            BoxShadow(
-              color: HafalinColors.brandBottom.withValues(alpha: 0.22),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Dimens.cardRadius),
-            onTap: () => context.push('/hari-ini'),
-            child: Padding(
-              padding: const EdgeInsets.all(Dimens.s5),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      plannedNothing
-                          ? Icons.check_rounded
-                          : Icons.play_arrow_rounded,
-                      color: HafalinColors.onBrand,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: Dimens.s4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Belajar Hari Ini',
-                          style: TextStyle(
-                            color: HafalinColors.onBrand,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            color: HafalinColors.onBrand.withValues(
-                              alpha: 0.85,
-                            ),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Logo kecil dan nama aplikasi di kiri atas Beranda.
 class _Brand extends StatelessWidget {
   const _Brand();

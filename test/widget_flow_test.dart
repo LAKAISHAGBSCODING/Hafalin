@@ -62,13 +62,11 @@ void main() {
     await tester.runAsync(db.close);
   }
 
-  testWidgets('Beranda kosong menampilkan Belajar Hari Ini dan ajakan tambah', (
-    tester,
-  ) async {
+  testWidgets('Beranda kosong menampilkan ajakan tambah', (tester) async {
     appRouter.go('/beranda');
     final (db, c) = await boot(tester);
     await settle(tester);
-    expect(find.text('Belajar Hari Ini'), findsOneWidget);
+    expect(find.text('Belajar Hari Ini'), findsNothing);
     expect(find.text('Belum ada pembelajaran'), findsOneWidget);
     expect(find.text('Beranda'), findsOneWidget);
     await shutdown(tester, db, c);

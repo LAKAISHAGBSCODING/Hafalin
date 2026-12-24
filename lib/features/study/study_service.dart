@@ -10,7 +10,6 @@ import '../../domain/reminder_plan.dart';
 import '../../domain/session_engine.dart';
 import '../../domain/status_rules.dart';
 import '../../domain/stubborn.dart';
-import '../../domain/today_plan.dart';
 
 enum ReviewOrder {
   due('Waktunya diulas'),
@@ -29,7 +28,6 @@ class StudyService {
 
   static const rules = StatusRules();
 
-  CourseRepository get _courses => ref.read(courseRepoProvider);
   WordRepository get _words => ref.read(wordRepoProvider);
   SessionRepository get _sessions => ref.read(sessionRepoProvider);
   LogRepository get _logs => ref.read(logRepoProvider);
@@ -121,57 +119,6 @@ class StudyService {
       options: const SessionOptions(context: AnswerContext.ulas),
       wordIds: ids,
       withStudy: false,
-    );
-  }
-
-  // ---------------------------------------------------------------- Hari ini
-
-  Future<TodayPlan> todayPlan({bool forceNew = false}) async {
-    final now = _now;
-    final settings = await ref.read(settingsProvider.future);
-    final due = await _words.due(now);
-    final last = await _courses.lastOpened();
-    final unlearned = last == null ? 0 : await _words.unlearnedCount(last.id);
-    final doneToday = await _logs.newIntroducedToday(now);
-    return const TodayPlanner().build(
-      due: due,
-      lastOpenedCourseId: last?.id,
-      unlearnedInLastOpened: unlearned,
-      newPerDay: settings.newPerDay,
-      newDoneToday: doneToday,
-      reviewLimit: settings.reviewLimit,
-      forceNew: forceNew,
-    );
-  }
-
-  Future<int?> startTodayReview(TodayPlan plan) async {
-    final batch = plan.nextReviewBatch;
-    if (batch == null) return null;
-    return _create(
-      courseId: batch.courseId,
-      kind: SessionKind.today,
-      mode: CardMode.ketik,
-      direction: Direction.idToForeign,
-      options: const SessionOptions(context: AnswerContext.todayReview),
-      wordIds: batch.wordIds,
-      withStudy: false,
-    );
-  }
-
-  Future<int?> startTodayNew(TodayPlan plan, {int? count}) async {
-    final courseId = plan.newCourseId;
-    final n = count ?? plan.newCount;
-    if (courseId == null || n <= 0) return null;
-    final ids = await _words.pickUnlearned(courseId, n, random: false);
-    if (ids.isEmpty) return null;
-    return _create(
-      courseId: courseId,
-      kind: SessionKind.today,
-      mode: CardMode.ketik,
-      direction: Direction.idToForeign,
-      options: const SessionOptions(context: AnswerContext.todayNew),
-      wordIds: ids,
-      withStudy: true,
     );
   }
 

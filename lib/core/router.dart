@@ -16,7 +16,7 @@ import '../features/settings/settings_page.dart';
 import '../features/setup/hafalin_setup_page.dart';
 import '../features/setup/review_setup_page.dart';
 import '../features/stats/stats_page.dart';
-import '../features/today/today_page.dart';
+import '../features/stages/stage_page.dart';
 import 'shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -92,8 +92,9 @@ final appRouter = GoRouter(
     // Halaman sesi: navigasi bawah disembunyikan.
     GoRoute(
       parentNavigatorKey: _rootKey,
-      path: '/hari-ini',
-      builder: (_, _) => const TodayPage(),
+      path: '/tahap/:id',
+      builder: (_, s) =>
+          StagePage(courseId: int.parse(s.pathParameters['id']!)),
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,

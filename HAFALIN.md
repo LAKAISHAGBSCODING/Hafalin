@@ -380,3 +380,14 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Suara benar (nada kayu dua ketukan) dan salah (nada turun pendek) diganti.
 - Latihan Bebas: bagian Rekomendasi berisi template siap mulai (Pemanasan, Kartu Bolak-Balik, Latihan Ketik, Segarkan Hafalan). Template tidak mengubah pilihan yang diingat. Di bawahnya "Atur sendiri" dengan pilihan yang dirapikan; mode yang tidak bisa dipakai tampil redup dengan alasannya.
 - Baris menu memakai tombol kecil (Mulai, Ulas, Buka) dan ikon dalam lingkaran, bukan tanda panah.
+
+## 20. Tahap Belajar menggantikan Belajar Hari Ini (versi 1.0.6)
+
+Atas permintaan pengguna, mengganti aturan di bagian 5A dan 7:
+- Belajar Hari Ini dihapus, baik dari Beranda maupun dari Menu Pembelajaran. Beranda hanya berisi logo dan daftar pembelajaran.
+- Penggantinya adalah Tahap Belajar di dalam setiap pembelajaran. Kata dibagi per tahap sesuai urutan file, 20 kata per tahap secara bawaan. Jumlahnya bisa diatur di Pengaturan → Tahap Belajar (5–50).
+- Tidak ada batas harian. Pengguna boleh menyelesaikan tahap sebanyak apa pun dalam sehari.
+- Tahap berikutnya terbuka setelah semua kata di tahap sekarang masuk Sudah Hafal. Tahap yang belum terbuka ditampilkan terkunci.
+- Tahap yang sudah selesai bisa diulang lewat Latihan Bebas dengan kata dari tahap itu. Ulangan ini tidak mengubah status hafalan.
+- Kalau ada kata yang waktunya diulas, halaman Tahap Belajar menampilkan ajakan Ulas Ulang di bagian atas.
+- Pengaturan "Kata baru per hari" dan "Batas ulasan per sesi" dihapus. Pengingat harian tetap menghitung ulasan dari semua pembelajaran.

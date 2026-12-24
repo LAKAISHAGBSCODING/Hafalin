@@ -12,6 +12,7 @@ import '../../data/database.dart';
 import '../../domain/language.dart';
 import '../../domain/session_engine.dart';
 import '../practice/practice_list_page.dart';
+import '../stages/stage_page.dart';
 import 'course_actions.dart';
 import 'course_providers.dart';
 
@@ -173,6 +174,8 @@ class _Body extends ConsumerWidget {
             message: 'Tambahkan kata lewat Kelola Kata atau dari file.',
           ),
         ] else ...[
+          const SizedBox(height: Dimens.s5),
+          _StageRow(courseId: id),
           const SizedBox(height: Dimens.s6),
           const _GroupTitle(
             'Latihan',
@@ -205,7 +208,7 @@ class _Body extends ConsumerWidget {
                     ? '$due kata waktunya diulas'
                     : 'Belum ada yang waktunya diulas',
                 action: 'Ulas',
-                highlight: due > 0,
+                highlight: false,
                 onTap: memorized == 0 ? null : () => context.push('/ulas/$id'),
               ),
             ],
@@ -222,6 +225,39 @@ class _Body extends ConsumerWidget {
               onTap: () => context.go('/beranda/kursus/$id/kata'),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Tahap belajar: lanjutkan tahap yang sedang berjalan.
+class _StageRow extends ConsumerWidget {
+  const _StageRow({required this.courseId});
+  final int courseId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = ref.watch(stagePlanProvider(courseId)).value;
+    final cur = plan?.current;
+    final done = plan?.allDone ?? false;
+    return ListGroup(
+      children: [
+        ListGroupRow(
+          icon: done ? Icons.emoji_events_outlined : Icons.flag_outlined,
+          title: done
+              ? 'Semua tahap selesai'
+              : cur == null
+              ? 'Tahap Belajar'
+              : 'Tahap ${cur.number} dari ${plan!.stages.length}',
+          subtitle: done
+              ? 'Ulangi tahap mana pun kapan saja'
+              : cur == null
+              ? 'Menghitung...'
+              : '${cur.memorized}/${cur.total} kata hafal · tanpa batas harian',
+          action: done ? 'Lihat' : 'Lanjut',
+          highlight: !done,
+          onTap: () => context.push('/tahap/$courseId'),
         ),
       ],
     );

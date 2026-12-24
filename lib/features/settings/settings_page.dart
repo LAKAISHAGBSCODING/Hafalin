@@ -48,23 +48,15 @@ class SettingsPage extends ConsumerWidget {
                     .set(AppSettingsData.keyTheme, v.first),
               ),
               const SizedBox(height: Dimens.s6),
-              const SectionLabel('Belajar Hari Ini'),
+              const SectionLabel('Tahap Belajar'),
               _Stepper(
-                label: 'Kata baru per hari',
-                value: s.newPerDay,
-                min: 1,
-                max: 50,
-                onChanged: (v) =>
-                    _setAndRefresh(ref, AppSettingsData.keyNewPerDay, '$v'),
-              ),
-              _Stepper(
-                label: 'Batas ulasan per sesi',
-                value: s.reviewLimit,
+                label: 'Kata per tahap',
+                value: s.stageSize,
                 min: 5,
-                max: 100,
+                max: 50,
                 step: 5,
                 onChanged: (v) =>
-                    _setAndRefresh(ref, AppSettingsData.keyReviewLimit, '$v'),
+                    _setAndRefresh(ref, AppSettingsData.keyStageSize, '$v'),
               ),
               const SizedBox(height: Dimens.s5),
               const SectionLabel('Pengingat harian'),

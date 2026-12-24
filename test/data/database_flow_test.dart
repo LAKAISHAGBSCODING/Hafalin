@@ -224,24 +224,6 @@ void main() {
     expect((await c.read(sessionRepoProvider).get(b))!.status, 'aktif');
   });
 
-  test('Belajar Hari Ini memakai pembelajaran yang terakhir dibuka', () async {
-    final a = await seedCourse(words: 8);
-    now = now.add(const Duration(minutes: 1));
-    final b = await c
-        .read(courseRepoProvider)
-        .create(name: 'Inggris', language: 'en', now: now);
-    await c.read(wordRepoProvider).addAll(b, const [
-      WordDraft(indonesian: 'buku', foreign: 'book'),
-    ]);
-    now = now.add(const Duration(minutes: 1));
-    await c.read(courseRepoProvider).markOpened(a, now);
-
-    final plan = await c.read(studyServiceProvider).todayPlan();
-    expect(plan.newCourseId, a);
-    expect(plan.newCount, 5);
-    expect(plan.totalDue, 0);
-  });
-
   test('rekor Kilat per pembelajaran', () async {
     final courseId = await seedCourse();
     final repo = c.read(courseRepoProvider);

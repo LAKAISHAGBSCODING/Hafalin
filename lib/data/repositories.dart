@@ -541,7 +541,7 @@ class LogRepository {
   }
 
   /// Kata baru yang sudah dikenalkan lewat Belajar Hari Ini pada hari ini.
-  Future<int> newIntroducedToday(DateTime now) async {
+  Future<int> newIntroducedToday(DateTime now, {int? courseId}) async {
     final start = startOfDay(now);
     final rows =
         await (db.selectOnly(db.answerLogs, distinct: true)
@@ -549,7 +549,10 @@ class LogRepository {
               ..where(
                 db.answerLogs.context.equals(AnswerContext.todayNew.id) &
                     db.answerLogs.firstAttempt.equals(true) &
-                    db.answerLogs.at.isBiggerOrEqualValue(start),
+                    db.answerLogs.at.isBiggerOrEqualValue(start) &
+                    (courseId == null
+                        ? const Constant(true)
+                        : db.answerLogs.courseId.equals(courseId)),
               ))
             .get();
     return rows.length;

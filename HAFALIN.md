@@ -450,3 +450,16 @@ Atas permintaan pengguna:
 - Database naik ke skema 2 dan cadangan ke format 2. Data lama dan cadangan lama tetap terbaca, catatannya kosong.
 - Ikon speaker dan putar pelan di Dengar dan Ketik memakai warna kontras di atas biru, supaya terbaca di tema gelap dan terang.
 - Kata Sudah Hafal punya 3 kesempatan di Ulas Ulang sebelum kembali ke Belum Hafal (lihat bagian 7). Hitungannya diambil dari riwayat jawaban sejak kata terakhir masuk Sudah Hafal, jadi tidak ada kolom baru.
+
+## 27. Perbaikan hasil pemeriksaan (versi 1.0.13)
+
+- **Akhir sesi:** kata yang memang sudah hafal dan dijawab benar ditulis sebagai "benar, memang sudah hafal", bukan dianggap belum masuk.
+- **Impor memperbarui kata lama:** kalau pasangan kata sudah ada tetapi isi lainnya berbeda, pengguna ditanya dulu. Kolom kosong di file tidak menghapus isi lama dan progres tidak berubah.
+- **Jenis teks CSV:** UTF-8, UTF-16, dan Windows-1252 terbaca. Untuk yang terakhir, pengguna diminta mengecek huruf khususnya. Baris dengan kolom berlebih dilewati dengan alasan.
+- **Pengingat:** tiap hari selama 7 hari, lalu seminggu sekali selama 12 minggu.
+- **Sesi:** Hafalin, Ulas Ulang, dan Latihan masing-masing punya satu sesi yang bisa dilanjutkan. Kilat tidak bisa dilanjutkan.
+- **Tahap:** tahap yang pernah terbuka tidak terkunci lagi kalau ada kata lama yang kembali ke Belum Hafal.
+- **Cadangan:** tanggal cadangan terakhir tampil di Pengaturan. Beranda mengingatkan setelah 14 hari, dan "Nanti saja" menundanya 7 hari.
+- **Salin prompt AI** di halaman impor, sesuai bahasa pembelajaran.
+- Lembar bawah dan halaman penutup kartu bisa digulir kalau huruf HP besar. Ikon notifikasi memakai siluet putih. Versi di Pengaturan harus sama dengan pubspec.yaml.
+- Kode Belajar Hari Ini dan daftar latihan lama yang tidak dipakai dihapus. Riwayat lamanya tetap terbaca.

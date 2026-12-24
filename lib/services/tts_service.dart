@@ -24,7 +24,9 @@ class TtsService {
     } catch (_) {
       ok = false;
     }
-    _available[locale] = ok;
+    // Hanya hasil "ada" yang diingat: suara bisa dipasang selagi aplikasi
+    // terbuka.
+    if (ok) _available[locale] = true;
     return ok;
   }
 

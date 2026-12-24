@@ -22,9 +22,15 @@ final stagePlanProvider = Provider.family<AsyncValue<StagePlan>, int>((
   final words = ref.watch(courseWordsProvider(courseId));
   final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
   return words.whenData(
-    (list) => StagePlan.build([
-      for (final w in list) (w.id, w.fileOrder, w.memorized),
-    ], size),
+    (list) => StagePlan.build(
+      [for (final w in list) (w.id, w.fileOrder, w.memorized)],
+      size,
+      // Kata yang belum pernah hafal tidak punya tanggal terakhir diulas.
+      lapsed: {
+        for (final w in list)
+          if (!w.memorized && w.lastReviewedAt != null) w.id,
+      },
+    ),
   );
 });
 
@@ -173,10 +179,12 @@ Future<void> showStageSheet(
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (sheet) {
       final t = Theme.of(sheet).textTheme;
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             Dimens.s5,
             0,
@@ -240,7 +248,6 @@ class StagePage extends ConsumerWidget {
             padding: const EdgeInsets.only(right: Dimens.s3),
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: Dimens.s3),
               ),
               onPressed: () => showStageSizeSheet(context),
@@ -336,6 +343,8 @@ Future<void> showStageSizeSheet(BuildContext context) =>
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => const _StageSizeSheet(),
     );
 
@@ -349,7 +358,7 @@ class _StageSizeSheet extends ConsumerWidget {
     final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
     final t = Theme.of(context).textTheme;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Dimens.s5, 0, Dimens.s5, Dimens.s5),
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -58,9 +58,7 @@ class AppSettingsData {
   final Map<String, String> values;
 
   static const keyTheme = 'tema';
-  static const keyNewPerDay = 'kata_baru_per_hari';
   static const keyStageSize = 'kata_per_tahap';
-  static const keyReviewLimit = 'batas_ulasan';
   static const keyReminderOn = 'pengingat_nyala';
   static const keyReminderHour = 'pengingat_jam';
   static const keyReminderMinute = 'pengingat_menit';
@@ -68,6 +66,8 @@ class AppSettingsData {
   static const keyReminderOffered = 'pengingat_ditawarkan';
   static const keySoundEffects = 'suara_efek';
   static const keyAutoSpeak = 'baca_otomatis';
+  static const keyLastBackup = 'cadangan_terakhir';
+  static const keyBackupSnoozed = 'cadangan_ditunda';
 
   String get(String key, String fallback) => values[key] ?? fallback;
   int getInt(String key, int fallback) =>
@@ -83,12 +83,12 @@ class AppSettingsData {
     _ => ThemeMode.system,
   };
 
-  int get newPerDay => getInt(keyNewPerDay, 5);
-
   /// Jumlah kata dalam satu tahap belajar.
   int get stageSize => getInt(keyStageSize, 20);
-  int get reviewLimit => getInt(keyReviewLimit, 20);
   bool get reminderOn => getBool(keyReminderOn, false);
+  DateTime? get lastBackup => DateTime.tryParse(values[keyLastBackup] ?? '');
+  DateTime? get backupSnoozed =>
+      DateTime.tryParse(values[keyBackupSnoozed] ?? '');
   int get reminderHour => getInt(keyReminderHour, 19);
   int get reminderMinute => getInt(keyReminderMinute, 0);
   bool get requireArticle => getBool(keyRequireArticle, true);

@@ -24,8 +24,11 @@ class Stage {
 enum StageState { done, current, locked }
 
 class StagePlan {
-  const StagePlan(this.stages);
+  const StagePlan(this.stages, {this.unlocked = 1});
   final List<Stage> stages;
+
+  /// Jumlah tahap yang sudah pernah terbuka.
+  final int unlocked;
 
   /// Tahap pertama yang belum selesai; null kalau semua selesai.
   Stage? get current {
@@ -37,13 +40,21 @@ class StagePlan {
 
   StageState stateOf(Stage s) {
     if (s.done) return StageState.done;
-    return identical(s, current) ? StageState.current : StageState.locked;
+    return identical(s, current) || s.number <= unlocked
+        ? StageState.current
+        : StageState.locked;
   }
 
   bool get allDone => stages.isNotEmpty && current == null;
 
-  /// [words]: (id, urutan file, sudah hafal).
-  static StagePlan build(List<(int, int, bool)> words, int size) {
+  /// [words]: (id, urutan file, sudah hafal). [lapsed] adalah kata yang pernah
+  /// hafal lalu kembali ke Belum Hafal: tahapnya perlu dilengkapi lagi, tapi
+  /// tahap sesudahnya tidak ikut terkunci.
+  static StagePlan build(
+    List<(int, int, bool)> words,
+    int size, {
+    Set<int> lapsed = const {},
+  }) {
     final n = size < 1 ? 1 : size;
     final sorted = [...words]
       ..sort((a, b) {
@@ -67,6 +78,11 @@ class StagePlan {
         ),
       );
     }
-    return StagePlan(stages);
+    var unlocked = 1;
+    for (final s in stages) {
+      if (!s.unlearnedIds.every(lapsed.contains)) break;
+      unlocked = s.number + 1;
+    }
+    return StagePlan(stages, unlocked: unlocked);
   }
 }

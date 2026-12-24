@@ -261,6 +261,8 @@ class AutoSpeakButton extends ConsumerWidget {
         context: context,
         useRootNavigator: true,
         showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
         builder: (_) => const _SoundSheet(),
       ),
     );
@@ -280,7 +282,7 @@ class _SoundSheet extends ConsumerWidget {
     void set(String key, bool v) =>
         ref.read(settingsProvider.notifier).set(key, '$v');
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, Dimens.s4),
         child: Column(
           mainAxisSize: MainAxisSize.min,

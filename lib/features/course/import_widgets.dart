@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,19 +7,26 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../data/spreadsheet.dart';
+import '../../domain/ai_prompt.dart';
 import '../../domain/import_parser.dart';
+import '../../domain/language.dart';
+import '../../domain/word_view.dart';
 
 class PickedImport {
-  const PickedImport(this.fileName, this.preview);
+  const PickedImport(this.fileName, this.preview, {this.checkLetters = false});
   final String fileName;
   final ImportPreview preview;
+
+  /// Jenis teks filenya hanya tebakan: huruf khusus perlu dicek.
+  final bool checkLetters;
 }
 
 /// Pilih file .xlsx/.csv lalu buat pratinjau. Null kalau dibatalkan.
 Future<PickedImport?> pickImportFile(
   BuildContext context,
   WidgetRef ref, {
-  Set<String> existingPairs = const {},
+  Map<String, WordData> existing = const {},
 }) async {
   try {
     final file = await FilePicker.pickFile(
@@ -29,11 +37,14 @@ Future<PickedImport?> pickImportFile(
     if (file == null) return null;
     final bytes = await file.readAsBytes();
     final rows = ref.read(spreadsheetProvider).read(file.name, bytes);
-    final preview = const ImportParser().parse(
-      rows,
-      existingPairs: existingPairs,
+    final preview = const ImportParser().parse(rows, existing: existing);
+    return PickedImport(
+      file.name,
+      preview,
+      checkLetters:
+          file.name.toLowerCase().endsWith('.csv') &&
+          Spreadsheet.decodeText(bytes).guessed,
     );
-    return PickedImport(file.name, preview);
   } on FormatException catch (e) {
     return PickedImport('file', ImportPreview(fatalError: e.message));
   } catch (e) {
@@ -59,6 +70,53 @@ Future<void> downloadTemplate(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) showMessage(context, 'Gagal menyimpan template: $e');
   }
+}
+
+/// Tombol di bawah pilihan file: contoh template dan prompt untuk AI.
+class ImportHelpButtons extends ConsumerWidget {
+  const ImportHelpButtons({super.key, required this.language});
+  final Language language;
+
+  Future<void> _copyPrompt(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: aiCsvPrompt(language)));
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Prompt tersalin'),
+        content: const Text(
+          '1. Tempel ke ChatGPT, Gemini, atau Claude.\n'
+          '2. Ganti bagian dalam [kurung siku], misalnya topik dan jumlah '
+          'kata.\n'
+          '3. Unduh file CSV-nya, lalu unggah di sini.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Oke'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Wrap(
+    spacing: Dimens.s2,
+    runSpacing: Dimens.s2,
+    children: [
+      TextButton.icon(
+        onPressed: () => _copyPrompt(context),
+        icon: const Icon(Icons.auto_awesome_outlined),
+        label: const Text('Salin prompt AI'),
+      ),
+      TextButton.icon(
+        onPressed: () => downloadTemplate(context, ref),
+        icon: const Icon(Icons.download_outlined),
+        label: const Text('Unduh template'),
+      ),
+    ],
+  );
 }
 
 /// Pratinjau impor: jumlah kata siap masuk dan baris bermasalah.
@@ -106,6 +164,30 @@ class ImportPreviewView extends StatelessWidget {
               ),
             ],
           ),
+          if (p.updates.isNotEmpty) ...[
+            const SizedBox(height: Dimens.s3),
+            Row(
+              children: [
+                Icon(Icons.sync_rounded, color: c.primary),
+                const SizedBox(width: Dimens.s2),
+                Expanded(
+                  child: Text(
+                    '${p.updates.length} kata lama punya isi baru',
+                    style: t.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (picked.checkLetters) ...[
+            const SizedBox(height: Dimens.s3),
+            Text(
+              'File ini bukan UTF-8. Cek dulu huruf khususnya di contoh isi, '
+              'misalnya ä atau é. Kalau ada yang salah, simpan ulang sebagai '
+              '"CSV UTF-8".',
+              style: t.bodyMedium?.copyWith(color: c.warning),
+            ),
+          ],
           if (p.issues.isNotEmpty) ...[
             const SizedBox(height: Dimens.s3),
             Row(

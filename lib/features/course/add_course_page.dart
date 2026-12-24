@@ -134,11 +134,7 @@ class _AddCoursePageState extends ConsumerState<AddCoursePage> {
                 icon: const Icon(Icons.upload_file_outlined),
                 label: Text(picked == null ? 'Unggah file' : 'Ganti file'),
               ),
-              TextButton.icon(
-                onPressed: () => downloadTemplate(context, ref),
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Unduh template'),
-              ),
+              ImportHelpButtons(language: Language.of(_lang)),
             ],
           ),
           if (picked != null) ...[

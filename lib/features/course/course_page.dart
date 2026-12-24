@@ -114,7 +114,9 @@ class _Body extends ConsumerWidget {
     final memorized = words.where((w) => w.memorized).length;
     final unlearned = words.length - memorized;
     final due = ref.watch(courseDueProvider(course.id));
-    final active = ref.watch(activeSessionProvider(course.id)).value;
+    final active =
+        ref.watch(activeSessionProvider(course.id)).value ??
+        const <StudySession>[];
     final lang = Language.of(course.language);
     final progress = words.isEmpty ? 0.0 : memorized / words.length;
     final id = course.id;
@@ -170,9 +172,10 @@ class _Body extends ConsumerWidget {
             ),
           ],
         ),
-        if (active != null) ...[
-          const SizedBox(height: Dimens.s5),
-          _ResumeTile(session: active),
+        if (active.isNotEmpty) const SizedBox(height: Dimens.s3),
+        for (final s in active) ...[
+          const SizedBox(height: Dimens.s2),
+          _ResumeTile(session: s),
         ],
         if (words.isEmpty) ...[
           const SizedBox(height: Dimens.s6),
@@ -327,7 +330,7 @@ class _GlassPill extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Dimens.s3 + 2,
-            vertical: 7,
+            vertical: 12,
           ),
           child: Text(
             label,
@@ -478,7 +481,7 @@ class _ScopeToggle extends StatelessWidget {
           duration: Motion.of(context, Motion.appear),
           padding: const EdgeInsets.symmetric(
             horizontal: Dimens.s3,
-            vertical: 6,
+            vertical: 12,
           ),
           decoration: BoxDecoration(
             color: on ? c.primary : Colors.transparent,
@@ -572,7 +575,7 @@ class _StatPill extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Dimens.s3 + 2,
-            vertical: Dimens.s2,
+            vertical: 14,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -607,12 +610,22 @@ class _ResumeTile extends StatelessWidget {
     } catch (_) {
       state = SessionState(phase: SessionPhase.cards, queue: []);
     }
+    String name;
+    try {
+      name =
+          SessionOptions.fromJson(
+            (jsonDecode(session.options) as Map).cast<String, Object?>(),
+          ).practice?.label ??
+          (session.kind == SessionKind.ulas.id ? 'Ulas Ulang' : 'Hafalin');
+    } catch (_) {
+      name = 'Sesi';
+    }
     final done = state.answeredFirst;
     final total = state.firstCount;
     return OutlinedButton.icon(
       onPressed: () => context.push('/sesi/${session.id}'),
       icon: const Icon(Icons.play_arrow_rounded),
-      label: Text('Lanjutkan Sesi ($done/$total)'),
+      label: Text('Lanjutkan $name ($done/$total)'),
     );
   }
 }

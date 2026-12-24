@@ -239,6 +239,56 @@ void main() {
     expect((await c.read(sessionRepoProvider).get(b))!.status, 'aktif');
   });
 
+  test(
+    'latihan tidak membuang Hafalin, Kilat tidak bisa dilanjutkan',
+    () async {
+      final courseId = await seedCourse();
+      final service = c.read(studyServiceProvider);
+      final sessions = c.read(sessionRepoProvider);
+      final ids = [
+        for (final w in await c.read(wordRepoProvider).byCourse(courseId)) w.id,
+      ];
+      Future<int?> practice(PracticeType type) => service.startPractice(
+        courseId: courseId,
+        type: type,
+        mode: CardMode.pilihan,
+        direction: Direction.idToForeign,
+        wordIds: ids,
+      );
+      final hafalin = await service.startHafalin(
+        courseId,
+        count: 2,
+        random: false,
+      );
+      final bebas = await practice(PracticeType.bebas);
+      await practice(PracticeType.kilat);
+      final active = await sessions.watchActive(courseId).first;
+      expect(active.map((s) => s.id).toSet(), {hafalin, bebas});
+    },
+  );
+
+  test('impor memperbarui isi kata tanpa mengubah progres', () async {
+    final courseId = await seedCourse(words: 2);
+    final repo = c.read(wordRepoProvider);
+    final w = (await repo.byCourse(courseId)).first;
+    await repo.saveProgress(
+      w.id,
+      WordProgress(memorized: true, level: 3, memorizedAt: now),
+    );
+    final p = const ImportParser().parse([
+      ImportColumns.all,
+      [w.indonesian, w.foreign, '', '', '', 'catatan baru'],
+      ['baru', 'das Neue', '', '', '', ''],
+    ], existing: await repo.existingPairs(courseId));
+    await repo.applyImport(courseId, p.ready, p.updates);
+    final after = (await repo.get(w.id))!;
+    expect(
+      (after.note, after.memorized, after.level),
+      ('catatan baru', true, 3),
+    );
+    expect((await repo.byCourse(courseId)).length, 3);
+  });
+
   test('rekor Kilat per pembelajaran', () async {
     final courseId = await seedCourse();
     final repo = c.read(courseRepoProvider);

@@ -15,7 +15,6 @@ class HafalinApp extends ConsumerStatefulWidget {
 
 class _HafalinAppState extends ConsumerState<HafalinApp> {
   late final AppLifecycleListener _lifecycle;
-  DateTime _lastDay = DateTime.now();
 
   @override
   void initState() {
@@ -28,11 +27,8 @@ class _HafalinAppState extends ConsumerState<HafalinApp> {
   /// Hitungan "waktunya diulas" bergantung pada jam: hitung ulang saat
   /// aplikasi kembali dibuka.
   void _onResume() {
-    final now = DateTime.now();
-    if (now.day != _lastDay.day || now.difference(_lastDay).inMinutes > 10) {
-      _lastDay = now;
-      ref.read(refreshTickProvider.notifier).bump();
-    }
+    // Juga memeriksa ulang suara bahasa yang mungkin baru dipasang.
+    ref.read(refreshTickProvider.notifier).bump();
   }
 
   @override

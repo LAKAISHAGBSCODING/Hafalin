@@ -206,6 +206,7 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                               ? 'Geser ke kanan untuk melihat kartu lagi'
                               : 'Ketuk kartu untuk membalik · geser untuk '
                                     'pindah',
+                          textAlign: TextAlign.center,
                           style: t.bodySmall,
                         ),
                       ),
@@ -379,42 +380,46 @@ class _EndCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     return QuestionCard(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Icon(Icons.check_circle_rounded, size: 56, color: c.success),
-          const SizedBox(height: Dimens.s3),
-          Text(
-            'Semua $count kartu sudah dilihat',
-            textAlign: TextAlign.center,
-            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Icon(Icons.check_circle_rounded, size: 56, color: c.success),
+              const SizedBox(height: Dimens.s3),
+              Text(
+                'Semua $count kartu sudah dilihat',
+                textAlign: TextAlign.center,
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: Dimens.s1),
+              Text(
+                stageNumber != null
+                    ? 'Lanjut latih supaya makin ingat, atau lihat kartunya lagi.'
+                    : 'Lihat kartunya lagi atau keluar.',
+                textAlign: TextAlign.center,
+                style: t.bodyMedium?.copyWith(color: c.textSecondary),
+              ),
+              const SizedBox(height: Dimens.s6),
+              if (stageNumber != null) ...[
+                FilledButton.icon(
+                  onPressed: busy ? null : onPractice,
+                  icon: const Icon(Icons.grid_view_rounded),
+                  label: const Text('Lanjut ke 2. Latih'),
+                ),
+                const SizedBox(height: Dimens.s2),
+              ],
+              OutlinedButton.icon(
+                onPressed: busy ? null : onRestart,
+                icon: const Icon(Icons.replay_rounded),
+                label: const Text('Lihat kartu dari awal'),
+              ),
+              const SizedBox(height: Dimens.s1),
+              TextButton(onPressed: onExit, child: const Text('Keluar')),
+            ],
           ),
-          const SizedBox(height: Dimens.s1),
-          Text(
-            stageNumber != null
-                ? 'Lanjut latih supaya makin ingat, atau lihat kartunya lagi.'
-                : 'Lihat kartunya lagi atau keluar.',
-            textAlign: TextAlign.center,
-            style: t.bodyMedium?.copyWith(color: c.textSecondary),
-          ),
-          const SizedBox(height: Dimens.s6),
-          if (stageNumber != null) ...[
-            FilledButton.icon(
-              onPressed: busy ? null : onPractice,
-              icon: const Icon(Icons.grid_view_rounded),
-              label: const Text('Lanjut ke 2. Latih'),
-            ),
-            const SizedBox(height: Dimens.s2),
-          ],
-          OutlinedButton.icon(
-            onPressed: busy ? null : onRestart,
-            icon: const Icon(Icons.replay_rounded),
-            label: const Text('Lihat kartu dari awal'),
-          ),
-          const SizedBox(height: Dimens.s1),
-          TextButton(onPressed: onExit, child: const Text('Keluar')),
-        ],
+        ),
       ),
     );
   }

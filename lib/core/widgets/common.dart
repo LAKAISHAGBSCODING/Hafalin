@@ -147,6 +147,7 @@ class AsyncView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => value.when(
+    skipLoadingOnReload: true,
     data: data,
     loading: () => const LoadingView(),
     error: (e, _) => ErrorView(error: e, onRetry: onRetry),

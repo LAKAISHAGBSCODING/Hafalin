@@ -3,15 +3,21 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
-import '../domain/dates.dart';
 import '../domain/import_parser.dart';
 import '../domain/models.dart';
 import '../domain/session_engine.dart';
 import '../domain/stats_calc.dart';
 import '../domain/status_rules.dart';
-import '../domain/today_plan.dart';
 import '../domain/word_view.dart';
 import 'database.dart';
+
+/// Kata yang waktunya diulas.
+class DueWord {
+  const DueWord(this.wordId, this.courseId, this.nextReviewAt);
+  final int wordId;
+  final int courseId;
+  final DateTime nextReviewAt;
+}
 
 /// Ringkasan pembelajaran untuk Beranda.
 class CourseSummary {
@@ -123,16 +129,6 @@ class CourseRepository {
   Future<void> delete(int id) =>
       (db.delete(db.courses)..where((c) => c.id.equals(id))).go();
 
-  /// Pembelajaran yang terakhir dibuka.
-  Future<Course?> lastOpened() =>
-      (db.select(db.courses)
-            ..orderBy([
-              (c) => OrderingTerm.desc(c.lastOpenedAt),
-              (c) => OrderingTerm.desc(c.createdAt),
-            ])
-            ..limit(1))
-          .getSingleOrNull();
-
   Future<KilatRecord?> kilatRecord(int courseId) => (db.select(
     db.kilatRecords,
   )..where((k) => k.courseId.equals(courseId))).getSingleOrNull();
@@ -194,9 +190,10 @@ class WordRepository {
     return (v ?? 0) + 1;
   }
 
-  Future<Set<String>> existingPairs(int courseId) async {
+  /// Kata yang sudah ada, per pasangan Indonesia–asing.
+  Future<Map<String, WordData>> existingPairs(int courseId) async {
     final rows = await byCourse(courseId);
-    return {for (final w in rows) pairKey(w.indonesian, w.foreign)};
+    return {for (final w in rows) pairKey(w.indonesian, w.foreign): w.data};
   }
 
   Future<int> add(int courseId, WordDraft d) async {
@@ -240,6 +237,18 @@ class WordRepository {
       });
     });
   }
+
+  /// Simpan hasil impor sekaligus: kata baru dan pembaruan kata lama.
+  Future<void> applyImport(
+    int courseId,
+    List<WordDraft> added,
+    List<WordUpdate> updates,
+  ) => db.transaction(() async {
+    for (final u in updates) {
+      await updateContent(u.wordId, u.draft);
+    }
+    if (added.isNotEmpty) await addAll(courseId, added);
+  });
 
   Future<void> updateContent(int id, WordDraft d) =>
       (db.update(db.words)..where((w) => w.id.equals(id))).write(
@@ -305,15 +314,6 @@ class WordRepository {
     return q.map((r) => r.read(c) ?? 0).getSingle();
   }
 
-  /// Kata Sudah Hafal.
-  Stream<List<Word>> watchMemorized(int courseId) =>
-      (db.select(db.words)
-            ..where(
-              (w) => w.courseId.equals(courseId) & w.memorized.equals(true),
-            )
-            ..orderBy([(w) => OrderingTerm.asc(w.nextReviewAt)]))
-          .watch();
-
   Future<List<Word>> memorized({int? courseId}) {
     final q = db.select(db.words)..where((w) => w.memorized.equals(true));
     if (courseId != null) q.where((w) => w.courseId.equals(courseId));
@@ -349,7 +349,9 @@ class SessionRepository {
     db.studySessions,
   )..where((s) => s.id.equals(id))).getSingleOrNull();
 
-  /// Mulai sesi baru. Sesi aktif lain di pembelajaran yang sama ditinggal.
+  /// Mulai sesi baru. Sesi aktif sejenis di pembelajaran yang sama ditinggal;
+  /// jenis lain tetap bisa dilanjutkan. Sesi yang tidak [resumable] (Kilat)
+  /// tidak pernah ditawarkan untuk dilanjutkan.
   Future<int> create({
     required int? courseId,
     required SessionKind kind,
@@ -358,11 +360,15 @@ class SessionRepository {
     required SessionOptions options,
     required SessionState state,
     required DateTime now,
+    bool resumable = true,
   }) async {
     return db.transaction(() async {
-      if (courseId != null) {
+      if (courseId != null && resumable) {
         await (db.update(db.studySessions)..where(
-              (s) => s.courseId.equals(courseId) & s.status.equals('aktif'),
+              (s) =>
+                  s.courseId.equals(courseId) &
+                  s.kind.equals(kind.id) &
+                  s.status.equals('aktif'),
             ))
             .write(const StudySessionsCompanion(status: Value('ditinggal')));
       }
@@ -378,7 +384,9 @@ class SessionRepository {
               state: jsonEncode(state.toJson()),
               startedAt: now,
               status: Value(
-                state.phase == SessionPhase.done ? 'selesai' : 'aktif',
+                state.phase == SessionPhase.done
+                    ? 'selesai'
+                    : (resumable ? 'aktif' : 'ditinggal'),
               ),
             ),
           );
@@ -409,28 +417,18 @@ class SessionRepository {
     );
   }
 
-  Future<void> abandon(int id) =>
-      (db.update(db.studySessions)..where((s) => s.id.equals(id))).write(
-        const StudySessionsCompanion(status: Value('ditinggal')),
-      );
-
-  /// Sesi yang belum selesai untuk sebuah pembelajaran.
-  Stream<StudySession?> watchActive(int courseId) =>
+  /// Sesi yang belum selesai untuk sebuah pembelajaran, terbaru dulu. Sesi
+  /// Kilat dari versi lama dilewati karena tidak bisa dilanjutkan.
+  Stream<List<StudySession>> watchActive(int courseId) =>
       (db.select(db.studySessions)
             ..where(
-              (s) => s.courseId.equals(courseId) & s.status.equals('aktif'),
+              (s) =>
+                  s.courseId.equals(courseId) &
+                  s.status.equals('aktif') &
+                  s.options.like('%"practice":"kilat"%').not(),
             )
-            ..orderBy([(s) => OrderingTerm.desc(s.startedAt)])
-            ..limit(1))
-          .watchSingleOrNull();
-
-  Future<bool> anyFinished() async {
-    final c = db.studySessions.id.count();
-    final q = db.selectOnly(db.studySessions)
-      ..addColumns([c])
-      ..where(db.studySessions.status.equals('selesai'));
-    return (await q.map((r) => r.read(c) ?? 0).getSingle()) > 0;
-  }
+            ..orderBy([(s) => OrderingTerm.desc(s.startedAt)]))
+          .watch();
 }
 
 class LogRepository {
@@ -575,24 +573,6 @@ class LogRepository {
       }
     }
     return misses;
-  }
-
-  /// Kata baru yang sudah dikenalkan lewat Belajar Hari Ini pada hari ini.
-  Future<int> newIntroducedToday(DateTime now, {int? courseId}) async {
-    final start = startOfDay(now);
-    final rows =
-        await (db.selectOnly(db.answerLogs, distinct: true)
-              ..addColumns([db.answerLogs.wordId])
-              ..where(
-                db.answerLogs.context.equals(AnswerContext.todayNew.id) &
-                    db.answerLogs.firstAttempt.equals(true) &
-                    db.answerLogs.at.isBiggerOrEqualValue(start) &
-                    (courseId == null
-                        ? const Constant(true)
-                        : db.answerLogs.courseId.equals(courseId)),
-              ))
-            .get();
-    return rows.length;
   }
 }
 

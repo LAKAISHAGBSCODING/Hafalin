@@ -19,12 +19,58 @@ class Spreadsheet {
   }
 
   List<List<String>> _readCsv(Uint8List bytes) {
-    var text = utf8.decode(bytes, allowMalformed: true);
-    if (text.startsWith('\uFEFF')) text = text.substring(1);
-    final rows = csv.decode(text);
+    final rows = csv.decode(_stripFence(decodeText(bytes).text));
     return [
       for (final r in rows) [for (final c in r) c?.toString() ?? ''],
     ];
+  }
+
+  /// Teks dari file CSV. Excel sering menyimpan CSV sebagai UTF-16 atau
+  /// Windows-1252, bukan UTF-8. [guessed] true kalau jenisnya hanya tebakan,
+  /// jadi pengguna perlu mengecek huruf khususnya.
+  static ({String text, bool guessed}) decodeText(Uint8List b) {
+    if (b.length >= 2 &&
+        ((b[0] == 0xFF && b[1] == 0xFE) || (b[0] == 0xFE && b[1] == 0xFF))) {
+      final little = b[0] == 0xFF;
+      return (
+        text: String.fromCharCodes([
+          for (var i = 2; i + 1 < b.length; i += 2)
+            little ? b[i] | b[i + 1] << 8 : b[i] << 8 | b[i + 1],
+        ]),
+        guessed: false,
+      );
+    }
+    try {
+      final t = utf8.decode(b);
+      return (
+        text: t.startsWith('\uFEFF') ? t.substring(1) : t,
+        guessed: false,
+      );
+    } on FormatException {
+      return (
+        text: String.fromCharCodes([
+          for (final c in b) c >= 0x80 && c < 0xA0 ? _windows1252[c - 0x80] : c,
+        ]),
+        guessed: true,
+      );
+    }
+  }
+
+  /// Huruf Windows-1252 di 0x80-0x9F, yang berbeda dari Latin-1.
+  static const _windows1252 = [
+    0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, //
+    0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F,
+    0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+    0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x9D, 0x017E, 0x0178,
+  ];
+
+  /// Buang pembatas blok kode (```) yang ikut tersalin dari jawaban AI.
+  static String _stripFence(String text) {
+    final t = text.trim();
+    if (!t.startsWith('```')) return text;
+    final lines = t.split('\n')..removeAt(0);
+    if (lines.isNotEmpty && lines.last.trim() == '```') lines.removeLast();
+    return lines.join('\n');
   }
 
   List<List<String>> _readXlsx(Uint8List bytes) {

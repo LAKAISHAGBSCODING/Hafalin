@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../domain/import_parser.dart';
+import '../../domain/language.dart';
+import 'course_providers.dart';
 import 'import_widgets.dart';
 
 /// Tambah kata dari file ke pembelajaran yang sudah ada. Kata lama dan
@@ -28,11 +31,7 @@ class _ImportPageState extends ConsumerState<ImportPage> {
           .read(wordRepoProvider)
           .existingPairs(widget.courseId);
       if (!mounted) return;
-      final picked = await pickImportFile(
-        context,
-        ref,
-        existingPairs: existing,
-      );
+      final picked = await pickImportFile(context, ref, existing: existing);
       if (picked != null) setState(() => _picked = picked);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -40,14 +39,29 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   }
 
   Future<void> _save() async {
-    final words = _picked?.preview.ready ?? const [];
-    if (words.isEmpty) return;
+    final words = _picked?.preview.ready ?? const <WordDraft>[];
+    var updates = _picked?.preview.updates ?? const <WordUpdate>[];
+    if (words.isEmpty && updates.isEmpty) return;
+    if (updates.isNotEmpty) {
+      final update = await _askUpdate(updates.length);
+      if (update == null || !mounted) return;
+      if (!update) updates = const [];
+      if (words.isEmpty && updates.isEmpty) return;
+    }
     setState(() => _busy = true);
     try {
-      await ref.read(wordRepoProvider).addAll(widget.courseId, words);
+      await ref
+          .read(wordRepoProvider)
+          .applyImport(widget.courseId, words, updates);
       ref.read(refreshTickProvider.notifier).bump();
       if (!mounted) return;
-      showMessage(context, '${words.length} kata ditambahkan.');
+      showMessage(
+        context,
+        [
+          if (words.isNotEmpty) '${words.length} kata ditambahkan',
+          if (updates.isNotEmpty) '${updates.length} kata diperbarui',
+        ].join(', '),
+      );
       context.pop();
     } catch (e) {
       if (mounted) showMessage(context, 'Gagal menyimpan: $e');
@@ -56,11 +70,35 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     }
   }
 
+  /// True: perbarui kata lama, false: lewati, null: batal menyimpan.
+  Future<bool?> _askUpdate(int n) => showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Perbarui $n kata lama?'),
+      content: const Text(
+        'Cara Baca, Contoh Kalimat, kata mirip, dan Catatan diganti dengan isi '
+        'dari file. Kolom yang kosong di file tidak menghapus isi lama, dan '
+        'progres hafalan tidak berubah.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Lewati'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Perbarui'),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final picked = _picked;
     final count = picked?.preview.ready.length ?? 0;
+    final updates = picked?.preview.updates.length ?? 0;
     return Scaffold(
       appBar: AppBar(title: const Text('Tambah dari file')),
       body: ListView(
@@ -68,7 +106,8 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         children: [
           Text(
             'Kata baru ditambahkan di akhir. Kata yang sudah ada beserta '
-            'progresnya tidak berubah. Pasangan yang sudah ada dilewati.',
+            'progresnya aman. Kalau file berisi kata lama dengan isi baru, kamu '
+            'bisa memilih untuk memperbaruinya.',
             style: t.bodyMedium,
           ),
           const SizedBox(height: Dimens.s4),
@@ -81,10 +120,11 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                 icon: const Icon(Icons.upload_file_outlined),
                 label: Text(picked == null ? 'Pilih file' : 'Ganti file'),
               ),
-              TextButton.icon(
-                onPressed: () => downloadTemplate(context, ref),
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Unduh template'),
+              ImportHelpButtons(
+                language: Language.of(
+                  ref.watch(courseProvider(widget.courseId)).value?.language ??
+                      Language.other,
+                ),
               ),
             ],
           ),
@@ -102,9 +142,11 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(Dimens.s4),
                   child: FilledButton(
-                    onPressed: _busy || count == 0 ? null : _save,
+                    onPressed: _busy || count + updates == 0 ? null : _save,
                     child: Text(
-                      count == 0 ? 'Tidak ada kata baru' : 'Simpan $count kata',
+                      count + updates == 0
+                          ? 'Tidak ada yang baru'
+                          : 'Simpan ${count + updates} kata',
                     ),
                   ),
                 ),

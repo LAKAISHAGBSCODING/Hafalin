@@ -37,7 +37,13 @@ void main() {
           ['Mobil', 'das  Auto'],
           ['rumah', 'das Haus'],
         ],
-        existingPairs: {pairKey('rumah', 'das Haus')},
+        existing: {
+          pairKey('rumah', 'das Haus'): const WordData(
+            id: 1,
+            indonesian: 'rumah',
+            foreign: 'das Haus',
+          ),
+        },
       );
       expect(p.ready.length, 1);
       expect(p.issues[0].reason, 'Duplikat dari baris 2');

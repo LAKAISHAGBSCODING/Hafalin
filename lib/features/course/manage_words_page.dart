@@ -35,7 +35,7 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
     final existing = await ref
         .read(wordRepoProvider)
         .existingPairs(widget.courseId);
-    if (existing.contains(pairKey(draft.indonesian, draft.foreign))) {
+    if (existing.containsKey(pairKey(draft.indonesian, draft.foreign))) {
       if (mounted) showMessage(context, 'Kata itu sudah ada.');
       return;
     }

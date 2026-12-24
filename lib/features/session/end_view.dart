@@ -141,6 +141,16 @@ class _EndViewState extends ConsumerState<EndView> {
       goodLabel = 'benar pada percobaan pertama';
       badLabel = 'salah';
     }
+    // Kata yang sudah hafal sebelum sesi ini tidak bisa "masuk" lagi, jadi
+    // ditulis terpisah supaya jawaban benarnya tidak terlihat gagal.
+    final kept = [
+      if (learning)
+        for (final id in ids)
+          if (s.outcomes[id]?.first == AnswerResult.benar &&
+              !good.contains(id) &&
+              (d.rows[id]?.memorized ?? false))
+            id,
+    ];
     final missed = s.missedWordIds;
     final isToday = d.kind == SessionKind.today;
     final stage = d.kind == SessionKind.latihan ? d.options.stage : null;
@@ -164,6 +174,15 @@ class _EndViewState extends ConsumerState<EndView> {
                 count: good.length,
                 label: goodLabel,
               ),
+              if (kept.isNotEmpty) ...[
+                const SizedBox(height: Dimens.s2),
+                _CountLine(
+                  icon: Icons.verified_outlined,
+                  color: c.primary,
+                  count: kept.length,
+                  label: 'benar, memang sudah hafal',
+                ),
+              ],
               const SizedBox(height: Dimens.s2),
               _CountLine(
                 icon: Icons.cancel_outlined,
@@ -191,7 +210,17 @@ class _EndViewState extends ConsumerState<EndView> {
                     child: Text(name(id), style: t.bodyLarge),
                   ),
               ],
-              if (learning && good.length < ids.length - bad.length) ...[
+              if (kept.isNotEmpty) ...[
+                const SizedBox(height: Dimens.s5),
+                const SectionLabel('Tetap hafal'),
+                for (final id in kept)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(name(id), style: t.bodyLarge),
+                  ),
+              ],
+              if (learning &&
+                  good.length + kept.length < ids.length - bad.length) ...[
                 const SizedBox(height: Dimens.s4),
                 Text(
                   'Kata yang benar setelah Bantuan, cek ejaan, atau di '

@@ -1,4 +1,5 @@
 import 'text_utils.dart';
+import 'word_view.dart';
 
 /// Kata yang siap disimpan dari file.
 class WordDraft {
@@ -21,6 +22,13 @@ class WordDraft {
   final String note;
 }
 
+/// Isi baru untuk kata yang sudah ada. Progres kata tidak ikut berubah.
+class WordUpdate {
+  const WordUpdate(this.wordId, this.draft);
+  final int wordId;
+  final WordDraft draft;
+}
+
 class ImportIssue {
   const ImportIssue(this.row, this.reason);
 
@@ -32,11 +40,15 @@ class ImportIssue {
 class ImportPreview {
   const ImportPreview({
     this.ready = const [],
+    this.updates = const [],
     this.issues = const [],
     this.fatalError,
   });
 
   final List<WordDraft> ready;
+
+  /// Kata yang sudah ada dan isinya di file berbeda.
+  final List<WordUpdate> updates;
   final List<ImportIssue> issues;
 
   /// Masalah yang membuat seluruh file tidak bisa dibaca.
@@ -84,10 +96,10 @@ class ImportParser {
   };
 
   /// [rows] berisi isi file mentah, baris pertama adalah judul kolom.
-  /// [existingPairs] berisi [pairKey] kata yang sudah ada di pembelajaran.
+  /// [existing] berisi kata yang sudah ada di pembelajaran, per [pairKey].
   ImportPreview parse(
     List<List<String>> rows, {
-    Set<String> existingPairs = const {},
+    Map<String, WordData> existing = const {},
   }) {
     if (rows.isEmpty) {
       return const ImportPreview(fatalError: 'File kosong.');
@@ -122,12 +134,26 @@ class ImportParser {
     }
 
     final ready = <WordDraft>[];
+    final updates = <WordUpdate>[];
     final issues = <ImportIssue>[];
     final seen = <String, int>{};
     for (var r = 1; r < rows.length; r++) {
       final row = rows[r];
       final rowNo = r + 1;
       if (row.every((c) => c.trim().isEmpty)) continue;
+
+      // Koma di dalam isi tanpa tanda kutip menggeser kolom sesudahnya.
+      if (row.length > header.length &&
+          row.skip(header.length).any((c) => c.trim().isNotEmpty)) {
+        issues.add(
+          ImportIssue(
+            rowNo,
+            'Kolomnya lebih banyak dari judul. Isi yang memuat koma harus '
+            'diapit tanda kutip dua',
+          ),
+        );
+        continue;
+      }
 
       final id = cell(row, ImportColumns.indonesian);
       final fo = cell(row, ImportColumns.foreign);
@@ -146,16 +172,38 @@ class ImportParser {
         continue;
       }
       final key = pairKey(id, fo);
-      if (existingPairs.contains(key)) {
-        issues.add(ImportIssue(rowNo, 'Sudah ada di pembelajaran ini'));
-        continue;
-      }
       final firstRow = seen[key];
       if (firstRow != null) {
         issues.add(ImportIssue(rowNo, 'Duplikat dari baris $firstRow'));
         continue;
       }
       seen[key] = rowNo;
+      final old = existing[key];
+      if (old != null) {
+        // Kolom kosong di file tidak menghapus isi yang sudah ada.
+        String merged(String col, String current) {
+          final v = cell(row, col);
+          return v.isEmpty ? current : v;
+        }
+
+        final draft = WordDraft(
+          indonesian: old.indonesian,
+          foreign: old.foreign,
+          reading: merged(ImportColumns.reading, old.reading),
+          example: merged(ImportColumns.example, old.example),
+          mnemonic: merged(ImportColumns.mnemonic, old.mnemonic),
+          note: merged(ImportColumns.note, old.note),
+        );
+        if (draft.reading == old.reading &&
+            draft.example == old.example &&
+            draft.mnemonic == old.mnemonic &&
+            draft.note == old.note) {
+          issues.add(ImportIssue(rowNo, 'Sudah ada di pembelajaran ini'));
+        } else {
+          updates.add(WordUpdate(old.id, draft));
+        }
+        continue;
+      }
       ready.add(
         WordDraft(
           indonesian: id,
@@ -167,6 +215,6 @@ class ImportParser {
         ),
       );
     }
-    return ImportPreview(ready: ready, issues: issues);
+    return ImportPreview(ready: ready, updates: updates, issues: issues);
   }
 }

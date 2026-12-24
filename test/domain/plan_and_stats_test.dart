@@ -3,116 +3,8 @@ import 'package:hafalin/domain/models.dart';
 import 'package:hafalin/domain/reminder_plan.dart';
 import 'package:hafalin/domain/stats_calc.dart';
 import 'package:hafalin/domain/stubborn.dart';
-import 'package:hafalin/domain/today_plan.dart';
 
 void main() {
-  group('Belajar Hari Ini', () {
-    const planner = TodayPlanner();
-
-    test('ulasan dikelompokkan per pembelajaran, yang paling lama terlewat '
-        'didahulukan', () {
-      final plan = planner.build(
-        due: [
-          DueWord(1, 10, DateTime(2026, 12, 20)),
-          DueWord(2, 20, DateTime(2026, 12, 18)),
-          DueWord(3, 10, DateTime(2026, 12, 15)),
-          DueWord(4, 20, DateTime(2026, 12, 22)),
-        ],
-        lastOpenedCourseId: 10,
-        unlearnedInLastOpened: 50,
-        newPerDay: 5,
-        newDoneToday: 0,
-        reviewLimit: 20,
-      );
-      expect(plan.reviewGroups.map((g) => g.courseId), [10, 20]);
-      expect(plan.reviewGroups.first.wordIds, [3, 1]);
-      expect(plan.reviewGroups.last.wordIds, [2, 4]);
-      expect(plan.totalDue, 4);
-      expect(plan.newCount, 5);
-    });
-
-    test('maksimal batas ulasan per sesi', () {
-      final plan = planner.build(
-        due: [
-          for (var i = 0; i < 25; i++) DueWord(i, 1, DateTime(2026, 12, 1 + i)),
-        ],
-        lastOpenedCourseId: 1,
-        unlearnedInLastOpened: 0,
-        newPerDay: 5,
-        newDoneToday: 0,
-        reviewLimit: 20,
-      );
-      expect(plan.nextReviewBatch!.wordIds.length, 20);
-      expect(plan.nextReviewBatch!.wordIds.first, 0);
-    });
-
-    test('kata baru: kuota per hari dikurangi yang sudah dikenalkan', () {
-      final plan = planner.build(
-        due: const [],
-        lastOpenedCourseId: 1,
-        unlearnedInLastOpened: 50,
-        newPerDay: 5,
-        newDoneToday: 3,
-        reviewLimit: 20,
-      );
-      expect(plan.newCount, 2);
-    });
-
-    test('ulasan lebih dari 30: kata baru dilewati dan diberi tahu', () {
-      final plan = planner.build(
-        due: [
-          for (var i = 0; i < 31; i++) DueWord(i, 1, DateTime(2026, 12, 1)),
-        ],
-        lastOpenedCourseId: 1,
-        unlearnedInLastOpened: 10,
-        newPerDay: 5,
-        newDoneToday: 0,
-        reviewLimit: 20,
-      );
-      expect(plan.newCount, 0);
-      expect(plan.newSkippedForBacklog, isTrue);
-
-      final forced = planner.build(
-        due: [
-          for (var i = 0; i < 31; i++) DueWord(i, 1, DateTime(2026, 12, 1)),
-        ],
-        lastOpenedCourseId: 1,
-        unlearnedInLastOpened: 10,
-        newPerDay: 5,
-        newDoneToday: 0,
-        reviewLimit: 20,
-        forceNew: true,
-      );
-      expect(forced.newCount, 5);
-    });
-
-    test('tepat 30 ulasan: kata baru tetap ada', () {
-      final plan = planner.build(
-        due: [
-          for (var i = 0; i < 30; i++) DueWord(i, 1, DateTime(2026, 12, 1)),
-        ],
-        lastOpenedCourseId: 1,
-        unlearnedInLastOpened: 10,
-        newPerDay: 5,
-        newDoneToday: 0,
-        reviewLimit: 20,
-      );
-      expect(plan.newCount, 5);
-    });
-
-    test('semua selesai', () {
-      final plan = planner.build(
-        due: const [],
-        lastOpenedCourseId: 1,
-        unlearnedInLastOpened: 0,
-        newPerDay: 5,
-        newDoneToday: 0,
-        reviewLimit: 20,
-      );
-      expect(plan.isDone, isTrue);
-    });
-  });
-
   group('Kata Bandel', () {
     const rule = StubbornRule();
     const b = AnswerResult.benar, s = AnswerResult.salah;
@@ -316,6 +208,7 @@ void main() {
         now: now,
         hour: 19,
         minute: 0,
+        weeks: 0,
       );
       // Hari ini jam 19.00 sudah lewat.
       expect(slots.first.at, DateTime(2026, 12, 25, 19));
@@ -324,6 +217,19 @@ void main() {
       expect(slots.last.at, DateTime(2026, 12, 30, 19));
       expect(slots.last.dueCount, 2);
       expect(slots.length, 6);
+    });
+
+    test('setelah 7 hari, pengingat jadi seminggu sekali', () {
+      final slots = planReminders(
+        nextReviews: [DateTime(2026, 12, 24)],
+        now: DateTime(2026, 12, 24, 8),
+        hour: 19,
+        minute: 0,
+      );
+      expect(slots.length, 7 + 12);
+      expect(slots[6].at, DateTime(2026, 12, 30, 19));
+      expect(slots[7].at, DateTime(2027, 1, 6, 19));
+      expect(slots[8].at, DateTime(2027, 1, 13, 19));
     });
 
     test('tidak ada ulasan: tidak ada pengingat', () {

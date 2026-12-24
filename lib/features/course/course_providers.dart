@@ -12,7 +12,7 @@ final courseWordsProvider = StreamProvider.family<List<Word>, int>(
   (ref, id) => ref.watch(wordRepoProvider).watchByCourse(id),
 );
 
-final activeSessionProvider = StreamProvider.family<StudySession?, int>(
+final activeSessionProvider = StreamProvider.family<List<StudySession>, int>(
   (ref, id) => ref.watch(sessionRepoProvider).watchActive(id),
 );
 

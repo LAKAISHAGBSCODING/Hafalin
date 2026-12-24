@@ -216,8 +216,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       context,
       title: 'Keluar dari sesi?',
       message:
-          'Progres sudah tersimpan. Kamu bisa melanjutkan lewat Lanjutkan Sesi '
-          'di menu pembelajaran.',
+          'Progres sudah tersimpan. Kamu bisa melanjutkannya nanti dari menu '
+          'pembelajaran.',
       confirmLabel: 'Keluar',
     );
     if (ok && mounted) context.pop();

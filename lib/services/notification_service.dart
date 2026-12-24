@@ -33,7 +33,7 @@ class NotificationService {
       }
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('ic_notifikasi'),
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,
             requestBadgePermission: false,
@@ -70,7 +70,7 @@ class NotificationService {
     return false;
   }
 
-  /// Jadwalkan ulang 7 hari ke depan.
+  /// Ganti semua jadwal pengingat.
   Future<void> reschedule(List<ReminderSlot> slots) async {
     if (!await _init()) return;
     try {

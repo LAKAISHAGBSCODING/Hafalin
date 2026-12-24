@@ -189,38 +189,6 @@ selectPractice(
   );
 }
 
-/// Mulai latihan dengan pilihan terakhir (satu ketukan).
-Future<void> quickStartPractice(
-  BuildContext context,
-  WidgetRef ref,
-  int courseId,
-  PracticeType type,
-) async {
-  final settings = await ref.read(settingsProvider.future);
-  final cfg =
-      PracticeConfig.decode(settings.values[PracticeConfig.key(type)]) ??
-      const PracticeConfig();
-  final a = await ref.read(practiceAvailabilityProvider(courseId).future);
-  final sel = selectPractice(type, cfg, a);
-  if (!context.mounted) return;
-  if (sel.error != null) {
-    showMessage(context, sel.error!);
-    return;
-  }
-  final id = await ref
-      .read(studyServiceProvider)
-      .startPractice(
-        courseId: courseId,
-        type: type,
-        mode: sel.mode,
-        direction: sel.direction,
-        wordIds: sel.ids,
-        showReading: cfg.showReading,
-        showExample: cfg.showExample,
-      );
-  if (id != null && context.mounted) context.push('/sesi/$id');
-}
-
 class PracticeSetupPage extends ConsumerStatefulWidget {
   const PracticeSetupPage({
     super.key,
@@ -711,7 +679,7 @@ class _Segments<T> extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: Motion.of(context, Motion.appear),
                   curve: Curves.easeOut,
-                  constraints: const BoxConstraints(minHeight: 40),
+                  constraints: const BoxConstraints(minHeight: 44),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
@@ -811,7 +779,7 @@ class _ModeGrid extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: Dimens.s3,
-                          vertical: Dimens.s3,
+                          vertical: 14,
                         ),
                         child: Row(
                           children: [

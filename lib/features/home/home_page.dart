@@ -2,12 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/repositories.dart';
+import '../../domain/backup_reminder.dart';
 import '../../domain/language.dart';
 import '../course/course_actions.dart';
+import '../settings/backup_actions.dart';
 import 'home_providers.dart';
 
 class HomePage extends ConsumerWidget {
@@ -33,6 +36,7 @@ class HomePage extends ConsumerWidget {
               ),
               sliver: const SliverToBoxAdapter(child: _Brand()),
             ),
+            const SliverToBoxAdapter(child: _BackupBanner()),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 Dimens.s5,
@@ -61,6 +65,7 @@ class HomePage extends ConsumerWidget {
               ),
             ),
             ...courses.when(
+              skipLoadingOnReload: true,
               loading: () => [
                 const SliverFillRemaining(
                   hasScrollBody: false,
@@ -118,7 +123,70 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-/// Satu-satunya tombol biru penuh di Beranda.
+/// Ajakan mencadangkan data. Hanya muncul kalau sudah lama tidak dicadangkan.
+class _BackupBanner extends ConsumerWidget {
+  const _BackupBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).value;
+    final list = ref.watch(courseSummariesProvider).value;
+    if (s == null || list == null || list.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final now = ref.watch(clockProvider)();
+    const rule = BackupReminder();
+    final show = rule.shouldRemind(
+      now: now,
+      since: list
+          .map((e) => e.course.createdAt)
+          .reduce((a, b) => a.isBefore(b) ? a : b),
+      memorized: list.fold(0, (sum, e) => sum + e.memorized),
+      lastBackup: s.lastBackup,
+      snoozedAt: s.backupSnoozed,
+    );
+    if (!show) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Dimens.s5),
+      child: SurfaceBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Cadangkan hafalanmu', style: t.titleSmall),
+            const SizedBox(height: Dimens.s1),
+            Text(
+              '${rule.describe(s.lastBackup, now)}. Data hanya ada di HP ini, '
+              'jadi simpan filenya di Google Drive atau tempat lain.',
+              style: t.bodySmall,
+            ),
+            const SizedBox(height: Dimens.s3),
+            Wrap(
+              spacing: Dimens.s2,
+              runSpacing: Dimens.s2,
+              children: [
+                FilledButton(
+                  onPressed: () => backupData(context, ref),
+                  child: const Text('Cadangkan'),
+                ),
+                TextButton(
+                  onPressed: () => ref
+                      .read(settingsProvider.notifier)
+                      .set(
+                        AppSettingsData.keyBackupSnoozed,
+                        now.toIso8601String(),
+                      ),
+                  child: const Text('Nanti saja'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Logo kecil dan nama aplikasi di kiri atas Beranda.
 class _Brand extends StatelessWidget {
   const _Brand();

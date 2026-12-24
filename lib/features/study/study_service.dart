@@ -41,6 +41,7 @@ class StudyService {
     required SessionOptions options,
     required List<int> wordIds,
     required bool withStudy,
+    bool resumable = true,
   }) => _sessions.create(
     courseId: courseId,
     kind: kind,
@@ -48,6 +49,7 @@ class StudyService {
     direction: direction,
     options: options,
     state: SessionState.start(wordIds, withStudy: withStudy),
+    resumable: resumable,
     now: _now,
   );
 
@@ -169,6 +171,8 @@ class StudyService {
       ),
       wordIds: wordIds,
       withStudy: false,
+      // Kilat memakai waktu, jadi tidak bisa dilanjutkan nanti.
+      resumable: type != PracticeType.kilat,
     );
   }
 
@@ -261,7 +265,7 @@ class StudyService {
     await refreshReminders();
   }
 
-  /// Perbarui jadwal pengingat 7 hari ke depan.
+  /// Perbarui jadwal pengingat.
   Future<void> refreshReminders() async {
     final settings = await ref.read(settingsProvider.future);
     final notif = ref.read(notificationProvider);

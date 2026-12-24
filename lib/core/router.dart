@@ -10,7 +10,6 @@ import '../features/course/word_lists_page.dart';
 import '../features/home/home_page.dart';
 import '../features/practice/kilat_page.dart';
 import '../features/stages/flashcards_page.dart';
-import '../features/practice/practice_list_page.dart';
 import '../features/practice/practice_setup_page.dart';
 import '../features/session/session_page.dart';
 import '../features/settings/settings_page.dart';
@@ -59,11 +58,6 @@ final appRouter = GoRouter(
                             ? 1
                             : 0,
                       ),
-                    ),
-                    GoRoute(
-                      path: 'latihan',
-                      builder: (_, s) =>
-                          PracticeListPage(courseId: _id(s, 'id')),
                     ),
                     GoRoute(
                       path: 'impor',

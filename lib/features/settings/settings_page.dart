@@ -1,15 +1,16 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_info.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
-import '../../domain/dates.dart';
+import '../../domain/backup_reminder.dart';
 import '../study/study_service.dart';
+import 'backup_actions.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -99,7 +100,7 @@ class SettingsPage extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Bacakan kata otomatis'),
                 subtitle: const Text(
-                  'Kata asing dibacakan setelah menjawab. Bisa juga diatur '
+                  'Kata asing dibacakan saat muncul. Bisa juga diatur '
                   'dari ikon speaker saat belajar.',
                 ),
                 value: s.autoSpeak,
@@ -126,11 +127,11 @@ class SettingsPage extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.save_alt_outlined),
                 title: const Text('Cadangkan data'),
-                subtitle: const Text(
+                subtitle: Text(
                   'Semua pembelajaran, progres, riwayat, dan pengaturan ke '
-                  'satu file.',
+                  'satu file. ${const BackupReminder().describe(s.lastBackup, ref.watch(clockProvider)())}.',
                 ),
-                onTap: () => _backup(context, ref),
+                onTap: () => backupData(context, ref),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -143,7 +144,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               const SizedBox(height: Dimens.s6),
               Text(
-                'HAFALIN 1.0 · Data tersimpan di HP ini saja. '
+                'HAFALIN $appVersion · Data tersimpan di HP ini saja. '
                 'Font Plus Jakarta Sans (SIL Open Font License 1.1).',
                 style: t.bodySmall,
               ),
@@ -198,24 +199,6 @@ class SettingsPage extends ConsumerWidget {
     await notifier.set(AppSettingsData.keyReminderHour, '${picked.hour}');
     await notifier.set(AppSettingsData.keyReminderMinute, '${picked.minute}');
     await ref.read(studyServiceProvider).refreshReminders();
-  }
-
-  Future<void> _backup(BuildContext context, WidgetRef ref) async {
-    try {
-      final now = ref.read(clockProvider)();
-      final json = await ref.read(backupServiceProvider).export(now);
-      final uri = await FilePicker.saveFile(
-        fileName: 'hafalin_cadangan_${dayKey(now)}.json',
-        bytes: Uint8List.fromList(utf8.encode(json)),
-        mimeType: 'application/json',
-        dialogTitle: 'Simpan cadangan',
-      );
-      if (uri != null && context.mounted) {
-        showMessage(context, 'Cadangan tersimpan.');
-      }
-    } catch (e) {
-      if (context.mounted) showMessage(context, 'Gagal mencadangkan: $e');
-    }
   }
 
   Future<void> _restore(BuildContext context, WidgetRef ref) async {

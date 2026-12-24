@@ -63,8 +63,7 @@ final practiceAvailabilityProvider = FutureProvider.autoDispose
         dengar = 'Suara bahasa ${lang.name} belum ada di HP ini.';
       }
       final bandel = stubborn.isEmpty
-          ? 'Belum ada. Kata masuk ke sini kalau salah 3 kali dari 10 '
-                'jawaban percobaan pertama terakhir.'
+          ? 'Belum ada kata yang sering salah'
           : null;
       final bebas = words.isEmpty ? 'Belum ada kata.' : null;
 

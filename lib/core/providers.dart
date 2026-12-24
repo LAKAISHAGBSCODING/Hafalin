@@ -66,6 +66,7 @@ class AppSettingsData {
   static const keyRequireArticle = 'wajib_artikel';
   static const keyReminderOffered = 'pengingat_ditawarkan';
   static const keySoundEffects = 'suara_efek';
+  static const keyAutoSpeak = 'baca_otomatis';
 
   String get(String key, String fallback) => values[key] ?? fallback;
   int getInt(String key, int fallback) =>
@@ -89,6 +90,9 @@ class AppSettingsData {
   bool get requireArticle => getBool(keyRequireArticle, true);
   bool get reminderOffered => getBool(keyReminderOffered, false);
   bool get soundEffects => getBool(keySoundEffects, true);
+
+  /// Kata asing dibacakan otomatis setelah menjawab (benar atau salah).
+  bool get autoSpeak => getBool(keyAutoSpeak, true);
 }
 
 final settingsProvider =

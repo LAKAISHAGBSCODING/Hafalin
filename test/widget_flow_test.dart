@@ -99,7 +99,8 @@ void main() {
     // Menu Pembelajaran.
     await tester.tap(find.text('Jerman A1'));
     await settle(tester);
-    expect(find.text('Hafalin'), findsWidgets);
+    expect(find.text('Latihan'), findsWidgets);
+    expect(find.text('Jerman · 4 kata'), findsOneWidget);
     // Setup Hafalin -> Mulai.
     GoRouter.of(tester.element(find.byType(Scaffold).first))
         .push('/hafalin/$courseId');

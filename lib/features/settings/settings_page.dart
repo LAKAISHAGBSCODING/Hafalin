@@ -103,6 +103,18 @@ class SettingsPage extends ConsumerWidget {
                   if (v) ref.read(soundProvider).play(correct: true);
                 },
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Bacakan kata otomatis'),
+                subtitle: const Text(
+                  'Kata asing dibacakan setelah menjawab. Bisa juga diatur '
+                  'dari ikon speaker saat belajar.',
+                ),
+                value: s.autoSpeak,
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .set(AppSettingsData.keyAutoSpeak, '$v'),
+              ),
               const SizedBox(height: Dimens.s5),
               const SectionLabel('Penilaian'),
               SwitchListTile(

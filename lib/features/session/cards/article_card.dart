@@ -178,7 +178,11 @@ class _ArticleButton extends StatelessWidget {
         side: BorderSide(color: color, width: state == null ? 1 : 2),
         backgroundColor: state == null ? c.surface : c.tint(color),
         foregroundColor: c.text,
-        textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(
+          fontFamily: AppTheme.fontFamily,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

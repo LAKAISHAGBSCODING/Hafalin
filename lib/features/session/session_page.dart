@@ -25,6 +25,7 @@ import 'end_view.dart';
 import 'reminder_offer.dart';
 import 'session_data.dart';
 import 'study_view.dart';
+import 'word_info.dart';
 
 /// Layar sesi: Layar Hafalan, kartu, lalu Layar Akhir Sesi. Navigasi bawah
 /// disembunyikan.
@@ -111,6 +112,15 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     final item = state.current;
     if (item == null || _saving) return null;
     _saving = true;
+    // Bacakan kata asing setelah menjawab. Di 4 Pilihan arah ke bahasa asing,
+    // pilihan yang diketuk sudah dibacakan oleh kartunya.
+    final spoken = d.words[item.wordId];
+    final m = mode ?? d.mode;
+    final dir = direction ?? d.direction;
+    if (spoken != null &&
+        !(m == CardMode.pilihan && dir == Direction.idToForeign)) {
+      autoSpeak(ref, spoken.foreign, d.language);
+    }
     try {
       final row = d.rows[item.wordId];
       final service = ref.read(studyServiceProvider);
@@ -363,6 +373,7 @@ class _Header extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+              const AutoSpeakButton(),
             ],
           ),
           if (progress != null)

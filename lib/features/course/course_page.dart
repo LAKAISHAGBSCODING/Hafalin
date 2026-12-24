@@ -43,7 +43,6 @@ class _CoursePageState extends ConsumerState<CoursePage> {
     final words = ref.watch(courseWordsProvider(widget.courseId));
     return Scaffold(
       appBar: AppBar(
-        title: Text(course.value?.name ?? ''),
         actions: [
           if (course.value != null)
             PopupMenuButton<String>(
@@ -108,283 +107,230 @@ class _Body extends ConsumerWidget {
     final due = ref.watch(courseDueProvider(course.id));
     final active = ref.watch(activeSessionProvider(course.id)).value;
     final lang = Language.of(course.language);
-
     final progress = words.isEmpty ? 0.0 : memorized / words.length;
+    final id = course.id;
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
         Dimens.s5,
-        0,
+        Dimens.s2,
         Dimens.s5,
-        MediaQuery.paddingOf(context).bottom + Dimens.s6,
+        MediaQuery.paddingOf(context).bottom + Dimens.s8,
       ),
       children: [
-        // Ringkasan progres: angka bisa diketuk untuk membuka daftar kata.
-        SurfaceBox(
-          radius: Dimens.cardRadius,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        // Judul dan progres.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '${lang.name} · ${words.length} kata',
-                      style: t.bodySmall,
-                    ),
-                  ),
                   Text(
-                    '${(progress * 100).round()}% hafal',
-                    style: t.labelMedium?.copyWith(color: c.primary),
+                    course.name,
+                    style: t.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: Dimens.s1),
+                  Text(
+                    '${lang.name} · ${words.length} kata',
+                    style: t.bodyMedium?.copyWith(color: c.textSecondary),
                   ),
                 ],
               ),
-              const SizedBox(height: Dimens.s2),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 8,
-                  color: c.success,
-                  backgroundColor: c.border,
-                ),
-              ),
-              const SizedBox(height: Dimens.s3),
-              Row(
-                children: [
-                  Expanded(
-                    child: _CountBox(
-                      label: 'Belum Hafal',
-                      value: unlearned,
-                      onTap: () =>
-                          context.go('/beranda/kursus/${course.id}/daftar'),
-                    ),
-                  ),
-                  const SizedBox(width: Dimens.s2),
-                  Expanded(
-                    child: _CountBox(
-                      label: 'Sudah Hafal',
-                      value: memorized,
-                      valueColor: c.success,
-                      onTap: () => context.go(
-                        '/beranda/kursus/${course.id}/daftar?tab=hafal',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: Dimens.s4),
+            _ProgressRing(value: progress),
+          ],
         ),
-        const SizedBox(height: Dimens.s4),
+        const SizedBox(height: Dimens.s3),
+        Wrap(
+          spacing: Dimens.s2,
+          runSpacing: Dimens.s2,
+          children: [
+            _StatPill(
+              label: '$unlearned belum hafal',
+              onTap: () => context.go('/beranda/kursus/$id/daftar'),
+            ),
+            _StatPill(
+              label: '$memorized sudah hafal',
+              color: c.success,
+              onTap: () => context.go('/beranda/kursus/$id/daftar?tab=hafal'),
+            ),
+          ],
+        ),
         if (active != null) ...[
+          const SizedBox(height: Dimens.s5),
           _ResumeTile(session: active),
-          const SizedBox(height: Dimens.s3),
         ],
-        // Dua aksi utama berdampingan. Hafalin satu-satunya yang biru penuh.
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        if (words.isEmpty) ...[
+          const SizedBox(height: Dimens.s6),
+          EmptyView(
+            icon: Icons.post_add_outlined,
+            title: 'Belum ada kata',
+            message: 'Tambahkan kata lewat Kelola Kata atau dari file.',
+          ),
+        ] else ...[
+          const SizedBox(height: Dimens.s6),
+          const _GroupTitle(
+            'Latihan',
+            note: 'Pemanasan sebelum uji. Boleh diulang sesering mungkin.',
+          ),
+          PracticeGroup(courseId: id),
+          const SizedBox(height: Dimens.s6),
+          const _GroupTitle(
+            'Uji Hafalan',
+            note: 'Kata naik ke Sudah Hafal kalau diketik benar di sini.',
+          ),
+          ListGroup(
             children: [
-              Expanded(
-                child: _ActionCard(
-                  icon: Icons.school_outlined,
-                  title: 'Hafalin',
-                  subtitle: words.isEmpty
-                      ? 'Belum ada kata'
-                      : unlearned == 0
-                      ? 'Semua sudah hafal'
-                      : '$unlearned kata baru',
-                  primary: true,
-                  onTap: unlearned == 0
-                      ? null
-                      : () => context.push('/hafalin/${course.id}'),
-                ),
+              ListGroupRow(
+                icon: Icons.school_outlined,
+                title: 'Hafalin',
+                subtitle: unlearned == 0
+                    ? 'Semua kata sudah hafal'
+                    : 'Pelajari kata baru, lalu ketik jawabannya',
+                trailing: unlearned == 0 ? null : '$unlearned kata',
+                onTap: unlearned == 0
+                    ? null
+                    : () => context.push('/hafalin/$id'),
               ),
-              const SizedBox(width: Dimens.s2),
-              Expanded(
-                child: _ActionCard(
-                  icon: Icons.replay_outlined,
-                  title: 'Ulas Ulang',
-                  subtitle: due > 0
-                      ? '$due waktunya diulas'
-                      : (memorized == 0
-                            ? 'Belum ada hafalan'
-                            : 'Belum waktunya'),
-                  badge: due > 0 ? '$due' : null,
-                  onTap: memorized == 0
-                      ? null
-                      : () => context.push('/ulas/${course.id}'),
-                ),
+              ListGroupRow(
+                icon: Icons.replay_outlined,
+                title: 'Ulas Ulang',
+                subtitle: memorized == 0
+                    ? 'Belum ada kata hafal'
+                    : due > 0
+                    ? 'Jaga hafalan supaya tidak lupa'
+                    : 'Belum ada yang waktunya diulas',
+                trailing: due > 0 ? '$due kata' : null,
+                highlight: due > 0,
+                onTap: memorized == 0 ? null : () => context.push('/ulas/$id'),
               ),
             ],
           ),
-        ),
-        if (words.isNotEmpty) ...[
-          const SizedBox(height: Dimens.s5),
-          const SectionLabel('Latihan'),
-          const SizedBox(height: Dimens.s2),
-          PracticeGrid(courseId: course.id),
         ],
-        const SizedBox(height: Dimens.s5),
-        OutlinedButton.icon(
-          onPressed: () => context.go('/beranda/kursus/${course.id}/kata'),
-          icon: const Icon(Icons.edit_note_outlined),
-          label: const Text('Kelola Kata'),
+        const SizedBox(height: Dimens.s6),
+        ListGroup(
+          children: [
+            ListGroupRow(
+              icon: Icons.edit_note_outlined,
+              title: 'Kelola Kata',
+              subtitle: 'Cari, tambah, ubah, hapus',
+              onTap: () => context.go('/beranda/kursus/$id/kata'),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.primary = false,
-    this.badge,
-  });
-
-  final IconData icon;
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.title, {this.note});
   final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-  final bool primary;
-  final String? badge;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final enabled = onTap != null;
-    final brand = primary && enabled;
-    final fg = brand ? HafalinColors.onBrand : c.text;
-    final radius = BorderRadius.circular(Dimens.cardRadius);
-    return Opacity(
-      opacity: enabled ? 1 : 0.6,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: brand ? HafalinColors.brandGradient : null,
-          color: brand ? null : c.surface,
-          borderRadius: radius,
-          border: brand ? null : Border.all(color: c.border),
-          boxShadow: brand
-              ? [
-                  BoxShadow(
-                    color: HafalinColors.brandBottom.withValues(alpha: 0.2),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(Dimens.s4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: brand
-                              ? Colors.white.withValues(alpha: 0.18)
-                              : c.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(icon, color: brand ? fg : c.primary),
-                      ),
-                      const Spacer(),
-                      if (badge != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Dimens.s2,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.primary,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            badge!,
-                            style: t.labelSmall?.copyWith(color: c.onPrimary),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: Dimens.s4),
-                  Text(
-                    title,
-                    style: t.titleMedium?.copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: t.bodySmall?.copyWith(
-                      color: brand
-                          ? fg.withValues(alpha: 0.85)
-                          : c.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.only(left: Dimens.s1, bottom: Dimens.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
-        ),
+          if (note != null) Text(note!, style: t.bodySmall),
+        ],
       ),
     );
   }
 }
 
-class _CountBox extends StatelessWidget {
-  const _CountBox({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.valueColor,
-  });
-
-  final String label;
-  final int value;
-  final VoidCallback onTap;
-  final Color? valueColor;
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({required this.value});
+  final double value;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return SurfaceBox(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimens.s3,
-        vertical: Dimens.s2,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final c = context.colors;
+    return SizedBox(
+      width: 64,
+      height: 64,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Text('$value', style: t.headlineMedium?.copyWith(color: valueColor)),
-          Row(
-            children: [
-              Expanded(child: Text(label, style: t.bodySmall)),
-              Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: context.colors.textSecondary,
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: value),
+            duration: Motion.of(context, const Duration(milliseconds: 500)),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => CircularProgressIndicator(
+              value: v,
+              strokeWidth: 6,
+              strokeCap: StrokeCap.round,
+              color: c.success,
+              backgroundColor: c.border,
+            ),
+          ),
+          Center(
+            child: Text(
+              '${(value * 100).round()}%',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: c.text,
               ),
-            ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({required this.label, required this.onTap, this.color});
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fg = color ?? c.textSecondary;
+    return Material(
+      color: fg.withValues(alpha: 0.10),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Dimens.s3,
+            Dimens.s2,
+            Dimens.s2,
+            Dimens.s2,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: color ?? c.text,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: fg),
+            ],
+          ),
+        ),
       ),
     );
   }

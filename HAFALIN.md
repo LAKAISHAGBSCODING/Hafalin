@@ -367,3 +367,9 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Font Plus Jakarta Sans dipakai di semua teks, termasuk tombol dan judul.
 - Logo dan nama di Beranda, gradasi biru untuk Belajar Hari Ini dan Hafalin, ikon aplikasi baru (kartu hafalan bertumpuk).
 - Animasi: perpindahan halaman memudar dan bergeser sedikit (240 ms), kartu berganti tanpa bertumpuk, pesan hasil muncul halus. Semua mengikuti pengaturan kurangi animasi di HP.
+
+## 18. Perubahan setelah tes ketiga (versi 1.0.3)
+
+- Menu Pembelajaran disusun ulang atas permintaan pengguna: judul besar dengan lingkaran progres, lalu **Latihan** (pemanasan, paling atas) dan **Uji Hafalan** (Hafalin dan Ulas Ulang) sebagai daftar berkelompok. Tidak ada lagi tombol biru besar. Fitur dan aturan tidak berubah.
+- Bacakan otomatis: ikon speaker di kanan atas setiap sesi dan Kilat. Kalau nyala, kata asing dibacakan setelah menjawab, benar atau salah; di 4 Pilihan dan Kilat yang dibacakan adalah pilihan yang diketuk. Juga bisa diatur di Pengaturan > Suara (bawaan: nyala).
+- Suara benar dan salah dibuat ulang, lebih jelas dan lebih keras.

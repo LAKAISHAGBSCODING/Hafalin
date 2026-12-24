@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../domain/language.dart';
+import '../../domain/text_utils.dart';
 import '../../domain/word_view.dart';
 
 /// Tombol speaker. Memberi tahu kalau suara bahasa itu tidak ada di HP.
@@ -196,6 +197,48 @@ class _MnemonicSheetState extends State<_MnemonicSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Bacakan kata asing kalau "bacakan otomatis" nyala. Jawaban dengan
+/// beberapa pilihan hanya dibacakan yang pertama.
+void autoSpeak(WidgetRef ref, String foreignField, Language language) {
+  final on = ref.read(settingsProvider).value?.autoSpeak ?? true;
+  if (!on || language.ttsLocale == null) return;
+  final alts = splitAlternatives(foreignField);
+  final text = alts.isEmpty ? foreignField : alts.first;
+  if (text.trim().isEmpty) return;
+  ref.read(ttsProvider).speak(text, language);
+}
+
+/// Tombol di kanan atas sesi: nyalakan atau matikan "bacakan otomatis".
+class AutoSpeakButton extends ConsumerWidget {
+  const AutoSpeakButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(settingsProvider).value?.autoSpeak ?? true;
+    return IconButton(
+      tooltip: on ? 'Matikan bacakan otomatis' : 'Nyalakan bacakan otomatis',
+      isSelected: on,
+      icon: const Icon(Icons.volume_off_outlined),
+      selectedIcon: Icon(
+        Icons.volume_up_rounded,
+        color: context.colors.primary,
+      ),
+      onPressed: () {
+        ref
+            .read(settingsProvider.notifier)
+            .set(AppSettingsData.keyAutoSpeak, '${!on}');
+        if (on) ref.read(ttsProvider).stop();
+        showMessage(
+          context,
+          on
+              ? 'Bacakan otomatis dimatikan'
+              : 'Kata akan dibacakan setelah menjawab',
+        );
+      },
     );
   }
 }

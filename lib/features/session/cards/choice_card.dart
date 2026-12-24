@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/choice_builder.dart';
@@ -38,7 +37,7 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
     // Pilihan berbahasa asing langsung diucapkan saat diketuk.
     final env = widget.env;
     if (env.data.direction == Direction.idToForeign) {
-      unawaited(ref.read(ttsProvider).speak(_q.options[i], env.data.language));
+      autoSpeak(ref, _q.options[i], env.data.language);
     }
     final ok = i == _q.correctIndex;
     answerFeedback(context, correct: ok);

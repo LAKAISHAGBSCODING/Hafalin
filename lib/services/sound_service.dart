@@ -36,7 +36,7 @@ class SoundService {
   Future<void> play({required bool correct}) async {
     try {
       final (ok, miss) = await _load();
-      await (correct ? ok : miss).start(volume: 0.8);
+      await (correct ? ok : miss).start(volume: 1.0);
     } catch (_) {
       // Suara efek bersifat tambahan; kegagalan tidak boleh mengganggu sesi.
       _pools = null;

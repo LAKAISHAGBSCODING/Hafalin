@@ -18,6 +18,7 @@ import '../../domain/word_view.dart';
 import '../../services/activity_tracker.dart';
 import '../session/cards/card_env.dart';
 import '../session/session_page.dart' show answerFeedback, warmUpSounds;
+import '../session/word_info.dart' show AutoSpeakButton, autoSpeak;
 import '../study/study_service.dart';
 import 'practice_providers.dart';
 
@@ -138,7 +139,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
   Future<void> _pick(int i) async {
     if (_picked != null || _phase != _Phase.playing) return;
     // Pilihan selalu bahasa asing di Kilat: ucapkan kata yang diketuk.
-    unawaited(ref.read(ttsProvider).speak(_q!.options[i], _a!.language));
+    autoSpeak(ref, _q!.options[i], _a!.language);
     final ok = i == _q!.correctIndex;
     setState(() {
       _picked = i;
@@ -224,6 +225,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
         appBar: AppBar(
           title: const Text('Kilat 60 Detik'),
           actions: [
+            const AutoSpeakButton(),
             if (_phase == _Phase.playing)
               Padding(
                 padding: const EdgeInsets.only(right: Dimens.s4),

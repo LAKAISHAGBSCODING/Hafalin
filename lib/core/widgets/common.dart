@@ -433,3 +433,112 @@ class Appear extends StatelessWidget {
     );
   }
 }
+
+/// Kelompok baris dalam satu wadah membulat, dipisah garis tipis.
+class ListGroup extends StatelessWidget {
+  const ListGroup({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Dimens.cardRadius - 4),
+        side: BorderSide(color: c.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1, thickness: 1, indent: 60, color: c.border),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu baris di [ListGroup]: ikon, judul, satu kalimat, dan keterangan
+/// kecil di kanan. Kalau [onTap] kosong, baris tampil redup.
+class ListGroupRow extends StatelessWidget {
+  const ListGroupRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailing,
+    this.highlight = false,
+    this.onDisabledTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final String? trailing;
+
+  /// Keterangan kanan diberi warna utama (misalnya ada ulasan menunggu).
+  final bool highlight;
+  final VoidCallback? onDisabledTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final enabled = onTap != null;
+    return InkWell(
+      onTap: onTap ?? onDisabledTap,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Dimens.s4,
+            Dimens.s3,
+            Dimens.s3,
+            Dimens.s3,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 24, color: c.primary),
+              const SizedBox(width: Dimens.s4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: t.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: t.bodySmall),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: Dimens.s2),
+                Text(
+                  trailing!,
+                  style: t.labelMedium?.copyWith(
+                    color: highlight ? c.primary : c.textSecondary,
+                    fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+              Icon(
+                Icons.chevron_right_rounded,
+                color: c.textSecondary.withValues(alpha: 0.7),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

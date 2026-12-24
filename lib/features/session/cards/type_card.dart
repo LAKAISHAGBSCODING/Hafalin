@@ -520,7 +520,11 @@ class _InputBar extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(48, 48),
                           padding: EdgeInsets.zero,
-                          textStyle: const TextStyle(fontSize: 20),
+                          textStyle: const TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         onPressed: () => onInsert(ch),
                         child: Text(ch),

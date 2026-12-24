@@ -414,3 +414,11 @@ Atas permintaan pengguna, Menu Pembelajaran disusun supaya latihan membantu taha
 - **Latihan** jadi deretan kartu kecil yang bisa digeser. Pilihan "Tahap N | Semua" menentukan sumber kata. Bawaannya Tahap N, supaya kata tahap itu makin familiar. Kilat dengan kata tahap tidak dihitung sebagai rekor. der/die/das, Dengar, dan Kata Bandel tetap menyaring sesuai jenisnya dari kata terpilih.
 - Di halaman Tahap Belajar, ketuk sebuah tahap untuk membuka tiga langkahnya. Di tahap yang sudah selesai, Uji berupa latihan Ketik semua kata tahap itu. Di bawah daftar tahap ada "Hafalin pilih sendiri" dan "Ulas Ulang".
 - Kelola Kata pindah ke ikon di kanan atas. Kartu Hafalin dan baris Ulas Ulang terpisah dihapus dari Menu Pembelajaran.
+
+## 23. Menu Pembelajaran dibuat lega (versi 1.0.9)
+
+Pengguna merasa susunan 1.0.8 aneh dan sempit, lalu memilih susunan "Lega & sederhana":
+- Kartu biru tahap hanya berisi judul, garis progres, jumlah hafal, dan satu tombol besar "Lanjut Tahap N". Tombol itu membuka lembar tiga langkah (Kenali, Latih, Uji). "Semua tahap" tetap ada di pojok kartu.
+- Ulas Ulang jadi baris sendiri di bawah kartu biru. Tombolnya biru penuh kalau ada kata yang waktunya diulas.
+- Latihan kembali jadi daftar ke bawah, satu latihan per baris. Pilihan "Tahap N | Semua" tetap ada, bawaannya Tahap N.
+- Aturan lain di bagian 22 tetap berlaku.

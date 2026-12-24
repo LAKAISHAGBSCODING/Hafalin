@@ -188,6 +188,10 @@ void main() {
     await shot('1-beranda');
     appRouter.go('/beranda/kursus/$courseId');
     await shot('2-pelajaran');
+    await tester.tap(find.text('Lanjut Tahap 1'));
+    await shot('2a-langkah-tahap');
+    await tester.tapAt(const Offset(200, 60));
+    await settle(tester);
     await tester.runAsync(
       () => c.read(settingsRepoProvider).set('kata_per_tahap', '3'),
     );

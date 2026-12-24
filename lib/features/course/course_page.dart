@@ -194,69 +194,67 @@ class _Body extends ConsumerWidget {
           ),
         ] else ...[
           const SizedBox(height: Dimens.s5),
-          _StageCard(courseId: id, due: due, hasMemorized: memorized > 0),
+          _StageCard(courseId: id),
+          if (memorized > 0) ...[
+            const SizedBox(height: Dimens.s3),
+            ListGroup(
+              children: [
+                ListGroupRow(
+                  icon: Icons.replay_rounded,
+                  title: 'Ulas Ulang',
+                  subtitle: due > 0
+                      ? '$due kata waktunya diulas'
+                      : 'Belum ada yang waktunya diulas',
+                  action: 'Ulas',
+                  highlight: due > 0,
+                  onTap: () => context.push('/ulas/$id'),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: Dimens.s6),
-          _PracticeStrip(courseId: id),
+          _PracticeList(courseId: id),
         ],
       ],
     );
   }
 }
 
-/// Kartu utama: tahap yang sedang berjalan dengan tiga langkahnya, dan
-/// ajakan Ulas kalau ada kata yang waktunya diulas.
+/// Kartu utama: tahap yang sedang berjalan. Satu tombol besar membuka
+/// langkah Kenali, Latih, dan Uji untuk tahap itu.
 class _StageCard extends ConsumerWidget {
-  const _StageCard({
-    required this.courseId,
-    required this.due,
-    required this.hasMemorized,
-  });
+  const _StageCard({required this.courseId});
   final int courseId;
-  final int due;
-  final bool hasMemorized;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = ref.watch(stagePlanProvider(courseId)).value;
     final t = Theme.of(context).textTheme;
     const fg = HafalinColors.onBrand;
-    if (plan == null) return const SizedBox(height: 180);
+    if (plan == null) return const SizedBox(height: 170);
     final cur = plan.current;
-    final done = plan.allDone;
+    final done = plan.allDone || cur == null;
     return Container(
       decoration: BoxDecoration(
         gradient: HafalinColors.brandGradient,
         borderRadius: BorderRadius.circular(Dimens.cardRadius),
       ),
-      padding: const EdgeInsets.all(Dimens.s4),
+      padding: const EdgeInsets.all(Dimens.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      done || cur == null
-                          ? 'Semua tahap selesai'
-                          : 'Tahap ${cur.number} dari ${plan.stages.length}',
-                      style: t.titleLarge?.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      done || cur == null
-                          ? 'Semua kata sudah hafal. Jaga dengan Ulas.'
-                          : '${cur.memorized}/${cur.total} kata hafal di '
-                                'tahap ini',
-                      style: t.bodySmall?.copyWith(
-                        color: fg.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  done
+                      ? 'Semua tahap selesai'
+                      : 'Tahap ${cur.number} dari ${plan.stages.length}',
+                  style: t.titleLarge?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: Dimens.s2),
@@ -266,67 +264,46 @@ class _StageCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (cur != null && !done) ...[
-            const SizedBox(height: Dimens.s3),
+          const SizedBox(height: Dimens.s3),
+          if (!done) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: cur.progress,
-                minHeight: 6,
+                minHeight: 8,
                 color: fg,
                 backgroundColor: fg.withValues(alpha: 0.22),
               ),
             ),
-            const SizedBox(height: Dimens.s4),
-            Row(
-              children: [
-                for (final step in StageStep.values) ...[
-                  if (step.index > 0) const SizedBox(width: Dimens.s2),
-                  Expanded(
-                    child: _StepButton(
-                      step: step,
-                      main: step == StageStep.uji,
-                      onTap: () => startStageStep(
-                        context,
-                        ref,
-                        courseId,
-                        plan,
-                        cur,
-                        step,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            const SizedBox(height: Dimens.s2),
           ],
-          if (due > 0 || (done && hasMemorized)) ...[
-            const SizedBox(height: Dimens.s3),
-            Divider(height: 1, color: fg.withValues(alpha: 0.2)),
-            const SizedBox(height: Dimens.s3),
-            Row(
-              children: [
-                const Icon(Icons.replay_rounded, color: fg, size: 20),
-                const SizedBox(width: Dimens.s2),
-                Expanded(
-                  child: Text(
-                    due > 0
-                        ? '$due kata waktunya diulas'
-                        : 'Belum ada yang waktunya diulas',
-                    style: t.bodyMedium?.copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+          Text(
+            done
+                ? 'Semua kata sudah hafal. Jaga dengan Ulas Ulang.'
+                : '${cur.memorized}/${cur.total} kata hafal di tahap ini',
+            style: t.bodyMedium?.copyWith(color: fg.withValues(alpha: 0.88)),
+          ),
+          const SizedBox(height: Dimens.s5),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: fg,
+                foregroundColor: HafalinColors.brandBottom,
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
                 ),
-                _GlassPill(
-                  label: 'Ulas',
-                  solid: due > 0,
-                  onTap: () => context.push('/ulas/$courseId'),
-                ),
-              ],
+              ),
+              onPressed: done
+                  ? () => context.push('/tahap/$courseId')
+                  : () => showStageSheet(context, ref, courseId, plan, cur),
+              child: Text(
+                done ? 'Lihat semua tahap' : 'Lanjut Tahap ${cur.number}',
+              ),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -334,20 +311,15 @@ class _StageCard extends ConsumerWidget {
 }
 
 class _GlassPill extends StatelessWidget {
-  const _GlassPill({
-    required this.label,
-    required this.onTap,
-    this.solid = false,
-  });
+  const _GlassPill({required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
-  final bool solid;
 
   @override
   Widget build(BuildContext context) {
     const fg = HafalinColors.onBrand;
     return Material(
-      color: solid ? fg : fg.withValues(alpha: 0.18),
+      color: fg.withValues(alpha: 0.18),
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -359,9 +331,9 @@ class _GlassPill extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
-              color: solid ? HafalinColors.brandBottom : fg,
+              color: fg,
               fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
@@ -372,62 +344,17 @@ class _GlassPill extends StatelessWidget {
   }
 }
 
-/// Satu langkah tahap di kartu biru. Uji dibuat putih penuh karena
-/// langkah inilah yang menentukan hafal.
-class _StepButton extends StatelessWidget {
-  const _StepButton({
-    required this.step,
-    required this.main,
-    required this.onTap,
-  });
-  final StageStep step;
-  final bool main;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const fg = HafalinColors.onBrand;
-    final color = main ? HafalinColors.brandBottom : fg;
-    return Material(
-      color: main ? fg : fg.withValues(alpha: 0.16),
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Dimens.s3),
-          child: Column(
-            children: [
-              Icon(step.icon, color: color, size: 22),
-              const SizedBox(height: 4),
-              Text(
-                '${step.index + 1}. ${step.label}',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  color: color,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Latihan sebagai deretan kartu kecil. Secara bawaan soalnya dari tahap
-/// yang sedang berjalan supaya kata tahap itu makin familiar.
-class _PracticeStrip extends ConsumerStatefulWidget {
-  const _PracticeStrip({required this.courseId});
+/// Latihan sebagai daftar ke bawah. Secara bawaan soalnya dari tahap yang
+/// sedang berjalan supaya kata tahap itu makin familiar.
+class _PracticeList extends ConsumerStatefulWidget {
+  const _PracticeList({required this.courseId});
   final int courseId;
 
   @override
-  ConsumerState<_PracticeStrip> createState() => _PracticeStripState();
+  ConsumerState<_PracticeList> createState() => _PracticeListState();
 }
 
-class _PracticeStripState extends ConsumerState<_PracticeStrip> {
+class _PracticeListState extends ConsumerState<_PracticeList> {
   bool _stageOnly = true;
 
   static const _order = [
@@ -447,11 +374,11 @@ class _PracticeStripState extends ConsumerState<_PracticeStrip> {
   };
 
   static const _lines = {
-    PracticeType.bebas: 'Atur sendiri',
-    PracticeType.kilat: 'Adu cepat',
-    PracticeType.artikel: 'Tebak artikel',
-    PracticeType.dengar: 'Dengar lalu ketik',
-    PracticeType.bandel: 'Yang sering salah',
+    PracticeType.bebas: '4 Pilihan, Bolak-Balik, atau Ketik',
+    PracticeType.kilat: 'Jawab secepatnya dalam 60 detik',
+    PracticeType.artikel: 'Tebak der, die, atau das',
+    PracticeType.dengar: 'Dengarkan, lalu ketik katanya',
+    PracticeType.bandel: 'Ulang kata yang sering salah',
   };
 
   @override
@@ -459,12 +386,13 @@ class _PracticeStripState extends ConsumerState<_PracticeStrip> {
     final id = widget.courseId;
     final t = Theme.of(context).textTheme;
     final plan = ref.watch(stagePlanProvider(id)).value;
-    final a = ref.watch(practiceAvailabilityProvider(id)).value;
-    final cur = plan?.allDone ?? true ? null : plan?.current;
+    final avail = ref.watch(practiceAvailabilityProvider(id));
+    final a = avail.value;
+    final cur = plan == null || plan.allDone ? null : plan.current;
     final scoped = _stageOnly && cur != null;
     final ids = scoped ? cur.wordIds : null;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.only(left: Dimens.s1),
@@ -486,48 +414,44 @@ class _PracticeStripState extends ConsumerState<_PracticeStrip> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(left: Dimens.s1, top: 2),
+          padding: const EdgeInsets.fromLTRB(
+            Dimens.s1,
+            Dimens.s1,
+            Dimens.s1,
+            Dimens.s3,
+          ),
           child: Text(
             scoped
-                ? 'Soal dari ${cur.total} kata Tahap ${cur.number}, supaya '
-                      'makin familiar sebelum Uji.'
+                ? 'Soal dari ${cur.total} kata Tahap ${cur.number}.'
                 : 'Soal dari semua kata.',
             style: t.bodySmall,
           ),
         ),
-        const SizedBox(height: Dimens.s3),
-        SizedBox(
-          height: 118,
-          child: a == null
-              ? const LoadingView()
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: _order.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: Dimens.s2),
-                  itemBuilder: (_, i) {
-                    final type = _order[i];
-                    final reason = a.reasons[type];
-                    return _PracticeTile(
-                      icon: _icons[type]!,
-                      title: type.label,
-                      line: type == PracticeType.bandel && a.stubborn.isNotEmpty
-                          ? '${a.stubborn.length} kata'
-                          : _lines[type]!,
-                      enabled: reason == null,
-                      onTap: () {
-                        if (reason != null) {
-                          showMessage(context, reason);
-                        } else if (type == PracticeType.kilat) {
-                          context.push('/kilat/$id', extra: ids);
-                        } else {
-                          context.push('/latihan/$id/${type.id}', extra: ids);
-                        }
-                      },
-                    );
-                  },
+        if (a == null)
+          const SizedBox(height: 120, child: LoadingView())
+        else
+          ListGroup(
+            children: [
+              for (final type in _order)
+                ListGroupRow(
+                  icon: _icons[type]!,
+                  title: type.label,
+                  subtitle:
+                      a.reasons[type] ??
+                      (type == PracticeType.bandel && a.stubborn.isNotEmpty
+                          ? '${a.stubborn.length} kata sering salah'
+                          : _lines[type]!),
+                  onTap: a.reasons[type] != null
+                      ? null
+                      : () => type == PracticeType.kilat
+                            ? context.push('/kilat/$id', extra: ids)
+                            : context.push(
+                                '/latihan/$id/${type.id}',
+                                extra: ids,
+                              ),
                 ),
-        ),
+            ],
+          ),
       ],
     );
   }
@@ -583,74 +507,6 @@ class _ScopeToggle extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [seg(stageLabel, true), seg('Semua', false)],
-      ),
-    );
-  }
-}
-
-class _PracticeTile extends StatelessWidget {
-  const _PracticeTile({
-    required this.icon,
-    required this.title,
-    required this.line,
-    required this.enabled,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final String line;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    return Opacity(
-      opacity: enabled ? 1 : 0.45,
-      child: Material(
-        color: c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Dimens.cardRadius - 4),
-          side: BorderSide(color: c.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 128,
-            child: Padding(
-              padding: const EdgeInsets.all(Dimens.s3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: c.primary.withValues(alpha: 0.14),
-                    ),
-                    child: Icon(icon, color: c.primary, size: 20),
-                  ),
-                  const Spacer(),
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    line,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

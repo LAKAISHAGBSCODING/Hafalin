@@ -224,23 +224,13 @@ class _Brand extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: HafalinColors.brandGradient,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Text(
-            'H',
-            style: TextStyle(
-              color: HafalinColors.onBrand,
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
-          ),
+        // Sama dengan ikon aplikasi.
+        Image.asset(
+          'assets/brand/logo.png',
+          width: 36,
+          height: 36,
+          filterQuality: FilterQuality.medium,
+          semanticLabel: 'Logo Hafalin',
         ),
         const SizedBox(width: Dimens.s3),
         Text(

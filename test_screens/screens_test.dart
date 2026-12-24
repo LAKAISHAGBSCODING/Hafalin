@@ -181,6 +181,10 @@ void main() {
       );
     }
 
+    await tester.runAsync(() async {
+      final ctx = tester.element(find.byType(Scaffold).first);
+      await precacheImage(const AssetImage('assets/brand/logo.png'), ctx);
+    });
     await shot('1-beranda');
     appRouter.go('/beranda/kursus/$courseId');
     await shot('2-pelajaran');

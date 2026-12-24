@@ -13,21 +13,25 @@ import '../../domain/word_view.dart';
 import '../course/course_providers.dart';
 import '../session/cards/card_env.dart';
 import '../session/word_info.dart';
+import 'stage_page.dart';
 
 /// Kartu hafalan bebas (langkah Kenali). Ketuk kartu untuk membalik sebanyak
-/// apa pun, geser atau pakai Sebelumnya dan Lanjut untuk pindah kartu.
+/// apa pun, geser untuk pindah kartu. Setelah kartu terakhir ada halaman
+/// penutup, jadi geseran tertahan di situ dan tidak langsung keluar.
 /// Tidak ada penilaian, jadi status kata tidak berubah.
 class FlashcardsPage extends ConsumerStatefulWidget {
   const FlashcardsPage({
     super.key,
     required this.courseId,
     required this.wordIds,
-    this.title = 'Kenali',
+    this.stageNumber,
   });
 
   final int courseId;
   final List<int> wordIds;
-  final String title;
+
+  /// Diisi kalau dibuka dari langkah tahap: halaman penutup menawarkan Latih.
+  final int? stageNumber;
 
   @override
   ConsumerState<FlashcardsPage> createState() => _FlashcardsPageState();
@@ -37,6 +41,7 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
   final _pages = PageController();
   final _flipped = <int>{};
   int _index = 0;
+  bool _busy = false;
   List<WordData>? _cards;
   Language? _lang;
 
@@ -52,13 +57,26 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
     autoSpeak(context, cards[i].foreign, _lang!);
   }
 
-  void _go(int i) {
+  void _restart() {
+    setState(_flipped.clear);
     final d = Motion.of(context, Motion.page);
     if (d == Duration.zero) {
-      _pages.jumpToPage(i);
+      _pages.jumpToPage(0);
     } else {
-      _pages.animateToPage(i, duration: d, curve: Curves.easeOutCubic);
+      _pages.animateToPage(0, duration: d * 2, curve: Curves.easeOutCubic);
     }
+  }
+
+  Future<void> _toPractice() async {
+    setState(() => _busy = true);
+    await continueStage(
+      context,
+      ref,
+      widget.courseId,
+      widget.stageNumber!,
+      StageStep.latih,
+    );
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -67,9 +85,10 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
     final words = ref.watch(courseWordsProvider(widget.courseId));
     final t = Theme.of(context).textTheme;
     final c = context.colors;
+    final stage = widget.stageNumber;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: Text(stage == null ? 'Kenali' : 'Kenali · Tahap $stage'),
         actions: const [AutoSpeakButton()],
       ),
       body: course == null
@@ -96,107 +115,102 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                     title: 'Tidak ada kartu',
                   );
                 }
-                final last = _index == cards.length - 1;
-                return Column(
-                  children: [
-                    const SizedBox(height: Dimens.s2),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Dimens.s5,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: (_index + 1) / cards.length,
-                          minHeight: 6,
-                          color: c.primary,
-                          backgroundColor: c.border,
+                final atEnd = _index >= cards.length;
+                final shown = min(_index + 1, cards.length);
+                return SafeArea(
+                  top: false,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Dimens.s5,
+                          Dimens.s2,
+                          Dimens.s5,
+                          0,
                         ),
-                      ),
-                    ),
-                    Expanded(
-                      child: PageView.builder(
-                        controller: _pages,
-                        itemCount: cards.length,
-                        onPageChanged: (i) {
-                          setState(() => _index = i);
-                          if (!_flipped.contains(cards[i].id)) _speakFront(i);
-                        },
-                        itemBuilder: (_, i) {
-                          final w = cards[i];
-                          final back = _flipped.contains(w.id);
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              Dimens.s5,
-                              Dimens.s4,
-                              Dimens.s5,
-                              Dimens.s2,
-                            ),
-                            child: _FlipTile(
-                              word: w,
-                              language: lang,
-                              showBack: back,
-                              onTap: () => setState(() {
-                                if (!_flipped.remove(w.id)) _flipped.add(w.id);
-                              }),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    Text(
-                      'Ketuk kartu untuk membalik · geser untuk pindah',
-                      style: t.bodySmall,
-                    ),
-                    Container(
-                      margin: const EdgeInsets.only(top: Dimens.s3),
-                      padding: const EdgeInsets.all(Dimens.s4),
-                      decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: c.border)),
-                      ),
-                      child: SafeArea(
-                        top: false,
                         child: Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: _index == 0
-                                    ? null
-                                    : () => _go(_index - 1),
-                                icon: const Icon(Icons.chevron_left_rounded),
-                                label: const Text('Sebelumnya'),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Dimens.s3,
-                              ),
-                              child: Text(
-                                '${_index + 1}/${cards.length}',
-                                style: t.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  value: shown / cards.length,
+                                  minHeight: 6,
+                                  color: c.primary,
+                                  backgroundColor: c.border,
                                 ),
                               ),
                             ),
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: last
-                                    ? () => context.pop()
-                                    : () => _go(_index + 1),
-                                icon: Icon(
-                                  last
-                                      ? Icons.check_rounded
-                                      : Icons.chevron_right_rounded,
-                                ),
-                                iconAlignment: IconAlignment.end,
-                                label: Text(last ? 'Selesai' : 'Lanjut'),
+                            const SizedBox(width: Dimens.s3),
+                            Text(
+                              '$shown/${cards.length}',
+                              style: t.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        child: PageView.builder(
+                          controller: _pages,
+                          itemCount: cards.length + 1,
+                          onPageChanged: (i) {
+                            setState(() => _index = i);
+                            if (i < cards.length &&
+                                !_flipped.contains(cards[i].id)) {
+                              _speakFront(i);
+                            }
+                          },
+                          itemBuilder: (_, i) {
+                            const pad = EdgeInsets.fromLTRB(
+                              Dimens.s5,
+                              Dimens.s4,
+                              Dimens.s5,
+                              Dimens.s3,
+                            );
+                            if (i == cards.length) {
+                              return Padding(
+                                padding: pad,
+                                child: _EndCard(
+                                  count: cards.length,
+                                  stageNumber: stage,
+                                  busy: _busy,
+                                  onPractice: _toPractice,
+                                  onRestart: _restart,
+                                  onExit: () => context.pop(),
+                                ),
+                              );
+                            }
+                            final w = cards[i];
+                            return Padding(
+                              padding: pad,
+                              child: _FlipTile(
+                                word: w,
+                                language: lang,
+                                showBack: _flipped.contains(w.id),
+                                onTap: () => setState(() {
+                                  if (!_flipped.remove(w.id)) {
+                                    _flipped.add(w.id);
+                                  }
+                                }),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Dimens.s4),
+                        child: Text(
+                          atEnd
+                              ? 'Geser ke kanan untuk melihat kartu lagi'
+                              : 'Ketuk kartu untuk membalik · geser untuk '
+                                    'pindah',
+                          style: t.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
@@ -204,7 +218,9 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
   }
 }
 
-/// Satu kartu yang bisa dibalik bolak-balik tanpa batas.
+/// Satu kartu yang bisa dibalik bolak-balik tanpa batas. Kata utama di depan
+/// dan di belakang ada di posisi yang sama, jadi mata tidak perlu pindah.
+/// Info tambahan kecil di bawahnya.
 class _FlipTile extends StatelessWidget {
   const _FlipTile({
     required this.word,
@@ -218,74 +234,187 @@ class _FlipTile extends StatelessWidget {
   final bool showBack;
   final VoidCallback onTap;
 
+  /// Susunan dua sisi: label dan kata utama tepat di atas tengah kartu,
+  /// detail di bawah tengah.
+  Widget _face(
+    BuildContext context, {
+    required String label,
+    required String text,
+    required bool rtl,
+    required Widget details,
+  }) {
+    final t = Theme.of(context).textTheme;
+    return QuestionCard(
+      child: Column(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label, style: t.bodySmall),
+                  const SizedBox(height: Dimens.s2),
+                  CardWord(text, rtl: rtl),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: Dimens.s3),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: details,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final t = Theme.of(context).textTheme;
-      // Kartu mengisi ruang yang ada. Isi belakang yang panjang bisa digulir.
-      final inner = max(260.0, box.maxHeight - Dimens.s5 * 2 - 2);
-      final front = QuestionCard(
-        child: SizedBox(
-          height: inner,
-          child: Column(
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final dir = language.rtl ? TextDirection.rtl : TextDirection.ltr;
+
+    Widget info(String label, String value, {bool foreign = false}) => Padding(
+      padding: const EdgeInsets.only(bottom: Dimens.s3),
+      child: Column(
+        children: [
+          Text(label, style: t.labelSmall?.copyWith(color: c.textSecondary)),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            textDirection: foreign ? dir : TextDirection.ltr,
+            style: t.bodyMedium,
+          ),
+        ],
+      ),
+    );
+
+    final front = _face(
+      context,
+      label: language.name,
+      text: word.foreign,
+      rtl: language.rtl,
+      details: Center(
+        child: SpeakButton(text: word.foreign, language: language),
+      ),
+    );
+    final back = _face(
+      context,
+      label: 'Indonesia',
+      text: word.indonesian,
+      rtl: false,
+      details: Column(
+        children: [
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(language.name, style: t.bodySmall),
-              const SizedBox(height: Dimens.s3),
-              CardWord(word.foreign, rtl: language.rtl),
-              const SizedBox(height: Dimens.s2),
-              SpeakButton(text: word.foreign, language: language),
+              Flexible(
+                child: Text(
+                  word.foreign,
+                  textDirection: dir,
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: c.textSecondary),
+                ),
+              ),
+              SpeakButton(text: word.foreign, language: language, size: 18),
             ],
           ),
-        ),
-      );
-      final back = QuestionCard(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: inner),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Indonesia',
-                textAlign: TextAlign.center,
-                style: t.bodySmall,
-              ),
-              const SizedBox(height: Dimens.s2),
-              CardWord(word.indonesian),
-              const SizedBox(height: Dimens.s4),
-              WordInfoPanel(
-                word: word,
-                language: language,
-                showIndonesian: false,
-              ),
-            ],
+          const SizedBox(height: Dimens.s2),
+          if (word.reading.isNotEmpty) info('Cara Baca', word.reading),
+          if (word.example.isNotEmpty)
+            info('Contoh Kalimat', word.example, foreign: true),
+          if (word.mnemonic.isNotEmpty) info('Mirip', word.mnemonic),
+        ],
+      ),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: showBack ? 1 : 0),
+        duration: Motion.of(context, Motion.flip),
+        curve: Curves.easeInOut,
+        builder: (_, v, _) {
+          final backSide = v >= 0.5;
+          final angle = backSide ? (1 - v) * pi : v * pi;
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.001)
+              ..rotateY(backSide ? -angle : angle),
+            child: backSide ? back : front,
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Halaman penutup setelah kartu terakhir.
+class _EndCard extends StatelessWidget {
+  const _EndCard({
+    required this.count,
+    required this.stageNumber,
+    required this.busy,
+    required this.onPractice,
+    required this.onRestart,
+    required this.onExit,
+  });
+
+  final int count;
+  final int? stageNumber;
+  final bool busy;
+  final VoidCallback onPractice;
+  final VoidCallback onRestart;
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    return QuestionCard(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(Icons.check_circle_rounded, size: 56, color: c.success),
+          const SizedBox(height: Dimens.s3),
+          Text(
+            'Semua $count kartu sudah dilihat',
+            textAlign: TextAlign.center,
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
-        ),
-      );
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SingleChildScrollView(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: showBack ? 1 : 0),
-            duration: Motion.of(context, Motion.flip),
-            curve: Curves.easeInOut,
-            builder: (_, v, _) {
-              final backSide = v >= 0.5;
-              final angle = backSide ? (1 - v) * pi : v * pi;
-              return Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.001)
-                  ..rotateY(backSide ? -angle : angle),
-                child: backSide ? back : front,
-              );
-            },
+          const SizedBox(height: Dimens.s1),
+          Text(
+            stageNumber != null
+                ? 'Lanjut latih supaya makin ingat, atau lihat kartunya lagi.'
+                : 'Lihat kartunya lagi atau keluar.',
+            textAlign: TextAlign.center,
+            style: t.bodyMedium?.copyWith(color: c.textSecondary),
           ),
-        ),
-      );
-    },
-  );
+          const SizedBox(height: Dimens.s6),
+          if (stageNumber != null) ...[
+            FilledButton.icon(
+              onPressed: busy ? null : onPractice,
+              icon: const Icon(Icons.grid_view_rounded),
+              label: const Text('Lanjut ke 2. Latih'),
+            ),
+            const SizedBox(height: Dimens.s2),
+          ],
+          OutlinedButton.icon(
+            onPressed: busy ? null : onRestart,
+            icon: const Icon(Icons.replay_rounded),
+            label: const Text('Lihat kartu dari awal'),
+          ),
+          const SizedBox(height: Dimens.s1),
+          TextButton(onPressed: onExit, child: const Text('Keluar')),
+        ],
+      ),
+    );
+  }
 }

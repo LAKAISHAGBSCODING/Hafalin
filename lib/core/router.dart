@@ -119,10 +119,18 @@ final appRouter = GoRouter(
     GoRoute(
       parentNavigatorKey: _rootKey,
       path: '/kartu/:id',
-      builder: (_, s) => FlashcardsPage(
-        courseId: _id(s, 'id'),
-        wordIds: s.extra is List<int> ? s.extra! as List<int> : const [],
-      ),
+      builder: (_, s) {
+        final x = s.extra;
+        return FlashcardsPage(
+          courseId: _id(s, 'id'),
+          wordIds: x is ({List<int> ids, int stage})
+              ? x.ids
+              : x is List<int>
+              ? x
+              : const [],
+          stageNumber: x is ({List<int> ids, int stage}) ? x.stage : null,
+        );
+      },
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,

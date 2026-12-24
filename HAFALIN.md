@@ -429,3 +429,11 @@ Atas permintaan pengguna:
 - Langkah **Kenali** di tahap membuka halaman kartu bebas. Kartu diketuk untuk dibalik bolak-balik tanpa batas. Depan berisi kata bahasa asing dengan tombol suara, belakang berisi arti Indonesia, cara baca, contoh kalimat, dan kata mirip. Pindah kartu dengan menggeser atau tombol **Sebelumnya / Lanjut**. Kartu terakhir punya tombol Selesai. Tidak ada penilaian, jadi status kata tidak berubah dan waktunya tidak masuk Statistik.
 - Kartu dipakai sesuai urutan file, berisi semua kata tahap itu.
 - Mode Bolak-Balik di Latihan juga bisa diketuk untuk dibalik bolak-balik. Tombol Lupa / Lanjut tetap ada karena latihan itu menyimpan nilai.
+
+## 25. Kenali dan Latih tidak langsung keluar (versi 1.0.11)
+
+Atas permintaan pengguna:
+- Kenali tidak punya tombol Sebelumnya / Lanjut. Pindah kartu cukup dengan geser, dan nomor kartu tampil di sebelah garis progres.
+- Kata utama di depan (bahasa asing) dan di belakang (arti Indonesia) ada di posisi yang sama, supaya mata tidak perlu pindah saat kartu dibalik. Di bawahnya, dengan ukuran kecil: kata asing dengan tombol suara, Cara Baca, Contoh Kalimat, dan kata mirip.
+- Setelah kartu terakhir, geseran tertahan di halaman penutup. Isinya "Lanjut ke 2. Latih" (kalau dibuka dari tahap), "Lihat kartu dari awal", dan "Keluar".
+- Akhir sesi Latih dari tahap menawarkan "Lanjut ke 3. Uji (Tahap N)" atau "Keluar". Nomor tahap disimpan di opsi sesi. Sesi lama tanpa nomor tahap tetap terbaca, jadi tidak perlu migrasi database.

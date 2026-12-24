@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../domain/models.dart';
 import '../../domain/session_engine.dart';
+import '../stages/stage_page.dart';
 import '../study/study_service.dart';
 import 'session_data.dart';
 
@@ -52,6 +53,7 @@ class _EndViewState extends ConsumerState<EndView> {
           wordIds: missed,
           showReading: d.options.showReading,
           showExample: d.options.showExample,
+          stage: d.options.stage,
         ),
         'Tidak ada kata untuk diulang.',
       );
@@ -140,6 +142,7 @@ class _EndViewState extends ConsumerState<EndView> {
     }
     final missed = s.missedWordIds;
     final isToday = d.kind == SessionKind.today;
+    final stage = d.kind == SessionKind.latihan ? d.options.stage : null;
 
     String name(int id) {
       final w = d.words[id];
@@ -215,7 +218,20 @@ class _EndViewState extends ConsumerState<EndView> {
                     child: Text('Ulangi yang Salah (${missed.length})'),
                   ),
                 ),
-              if (isToday)
+              if (stage != null)
+                FilledButton(
+                  onPressed: _busy
+                      ? null
+                      : () => continueStage(
+                          context,
+                          ref,
+                          d.course.id,
+                          stage,
+                          StageStep.uji,
+                        ),
+                  child: Text('Lanjut ke 3. Uji (Tahap $stage)'),
+                )
+              else if (isToday)
                 FilledButton(
                   onPressed: () =>
                       context.pushReplacement('/tahap/${d.course.id}'),
@@ -228,7 +244,7 @@ class _EndViewState extends ConsumerState<EndView> {
                 ),
               TextButton(
                 onPressed: () => context.pop(),
-                child: const Text('Selesai'),
+                child: Text(stage != null ? 'Keluar' : 'Selesai'),
               ),
             ],
           ),

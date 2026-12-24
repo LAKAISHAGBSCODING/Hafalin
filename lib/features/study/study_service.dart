@@ -145,6 +145,7 @@ class StudyService {
     required List<int> wordIds,
     bool showReading = false,
     bool showExample = false,
+    int? stage,
   }) async {
     if (wordIds.isEmpty) return null;
     final context = switch (type) {
@@ -164,6 +165,7 @@ class StudyService {
         practice: type,
         showReading: showReading,
         showExample: showExample,
+        stage: stage,
       ),
       wordIds: wordIds,
       withStudy: false,

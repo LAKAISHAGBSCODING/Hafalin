@@ -58,8 +58,12 @@ Future<void> startStageStep(
   int courseId,
   StagePlan plan,
   Stage stage,
-  StageStep step,
-) async {
+  StageStep step, {
+  bool replace = false,
+}) async {
+  void open(String path, {Object? extra}) => replace
+      ? context.pushReplacement(path, extra: extra)
+      : context.push(path, extra: extra);
   final state = plan.stateOf(stage);
   if (state == StageState.locked) {
     showMessage(
@@ -76,7 +80,10 @@ Future<void> startStageStep(
   switch (step) {
     case StageStep.kenali:
       // Kartu bebas: urut sesuai file supaya mudah diingat posisinya.
-      context.push('/kartu/$courseId', extra: stage.wordIds);
+      open(
+        '/kartu/$courseId',
+        extra: (ids: stage.wordIds, stage: stage.number),
+      );
       return;
     case StageStep.latih:
       final words = await ref.read(courseWordsProvider(courseId).future);
@@ -99,6 +106,7 @@ Future<void> startStageStep(
         direction: Direction.idToForeign,
         wordIds: focus,
         showReading: true,
+        stage: stage.number,
       );
     case StageStep.uji:
       id = state == StageState.current
@@ -118,7 +126,35 @@ Future<void> startStageStep(
               showExample: true,
             );
   }
-  if (id != null && context.mounted) context.push('/sesi/$id');
+  if (id != null && context.mounted) open('/sesi/$id');
+}
+
+/// Langkah berikutnya untuk tahap bernomor [number], dipanggil dari akhir
+/// Kenali atau Latih. Halaman sekarang diganti dengan langkah itu.
+Future<void> continueStage(
+  BuildContext context,
+  WidgetRef ref,
+  int courseId,
+  int number,
+  StageStep step,
+) async {
+  await ref.read(courseWordsProvider(courseId).future);
+  final plan = ref.read(stagePlanProvider(courseId)).value;
+  if (!context.mounted) return;
+  final stage = plan?.stages.where((s) => s.number == number).firstOrNull;
+  if (plan == null || stage == null) {
+    context.pop();
+    return;
+  }
+  await startStageStep(
+    context,
+    ref,
+    courseId,
+    plan,
+    stage,
+    step,
+    replace: true,
+  );
 }
 
 /// Lembar langkah satu tahap.

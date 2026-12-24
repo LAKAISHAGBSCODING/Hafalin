@@ -198,10 +198,15 @@ void main() {
         for (final w in await c.read(wordRepoProvider).byCourse(courseId)) w.id,
       ],
     );
-    appRouter.push('/kartu/$courseId', extra: cardIds);
+    appRouter.push('/kartu/$courseId', extra: (ids: cardIds!, stage: 1));
     await shot('2c-kartu-depan');
     await tester.tap(find.byType(CardWord).first);
     await shot('2d-kartu-belakang');
+    for (var i = 0; i < 10; i++) {
+      await tester.drag(find.byType(PageView), const Offset(-400, 0));
+      await settle(tester);
+    }
+    await shot('2e-kartu-selesai');
     appRouter.pop();
     await settle(tester);
     await tester.runAsync(

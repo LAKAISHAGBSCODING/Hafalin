@@ -259,68 +259,87 @@ class _ActionCard extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final enabled = onTap != null;
-    final fg = primary && enabled ? c.onPrimary : c.text;
-    final bg = !enabled
-        ? c.surface
-        : primary
-        ? c.primary
-        : c.primary.withValues(alpha: 0.12);
+    final brand = primary && enabled;
+    final fg = brand ? HafalinColors.onBrand : c.text;
+    final radius = BorderRadius.circular(Dimens.cardRadius);
     return Opacity(
       opacity: enabled ? 1 : 0.6,
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Dimens.cardRadius),
-          side: primary && enabled
-              ? BorderSide.none
-              : BorderSide(color: c.border),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: brand ? HafalinColors.brandGradient : null,
+          color: brand ? null : c.surface,
+          borderRadius: radius,
+          border: brand ? null : Border.all(color: c.border),
+          boxShadow: brand
+              ? [
+                  BoxShadow(
+                    color: HafalinColors.brandBottom.withValues(alpha: 0.2),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(Dimens.s4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, color: primary && enabled ? fg : c.primary),
-                    const Spacer(),
-                    if (badge != null)
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(Dimens.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Dimens.s2,
-                          vertical: 2,
-                        ),
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
-                          color: c.primary,
-                          borderRadius: BorderRadius.circular(99),
+                          color: brand
+                              ? Colors.white.withValues(alpha: 0.18)
+                              : c.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(
-                          badge!,
-                          style: t.labelSmall?.copyWith(color: c.onPrimary),
-                        ),
+                        child: Icon(icon, color: brand ? fg : c.primary),
                       ),
-                  ],
-                ),
-                const SizedBox(height: Dimens.s4),
-                Text(
-                  title,
-                  style: t.titleMedium?.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w800,
+                      const Spacer(),
+                      if (badge != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Dimens.s2,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.primary,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            badge!,
+                            style: t.labelSmall?.copyWith(color: c.onPrimary),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-                Text(
-                  subtitle,
-                  style: t.bodySmall?.copyWith(
-                    color: primary && enabled
-                        ? fg.withValues(alpha: 0.85)
-                        : c.textSecondary,
+                  const SizedBox(height: Dimens.s4),
+                  Text(
+                    title,
+                    style: t.titleMedium?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-              ],
+                  Text(
+                    subtitle,
+                    style: t.bodySmall?.copyWith(
+                      color: brand
+                          ? fg.withValues(alpha: 0.85)
+                          : c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

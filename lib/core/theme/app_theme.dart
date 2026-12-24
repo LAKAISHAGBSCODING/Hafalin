@@ -61,6 +61,8 @@ class AppTheme {
       surfaceTint: c.surface,
     );
 
+    // Font diterapkan ke setiap gaya, termasuk yang dipakai tombol dan judul,
+    // supaya tidak ada teks yang jatuh ke font bawaan HP.
     final text = TextTheme(
       headlineMedium: TextStyle(
         fontSize: Dimens.pageTitle,
@@ -96,7 +98,12 @@ class AppTheme {
         fontWeight: FontWeight.w500,
         color: c.textSecondary,
       ),
-    );
+      labelSmall: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: c.textSecondary,
+      ),
+    ).apply(fontFamily: fontFamily);
 
     final controlShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Dimens.controlRadius),
@@ -214,9 +221,13 @@ class AppTheme {
         contentTextStyle: text.bodyLarge,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: c.glass,
-        surfaceTintColor: c.surface,
-        modalBackgroundColor: c.glass,
+        // Lembar bawah selalu padat: isi di belakangnya tidak boleh tembus.
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: c.surface,
+        modalBarrierColor: Colors.black.withValues(alpha: 0.45),
+        elevation: 0,
+        modalElevation: 0,
         showDragHandle: true,
         dragHandleColor: c.border,
         shape: const RoundedRectangleBorder(
@@ -282,9 +293,53 @@ class AppTheme {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: SoftPageTransitions(),
+          TargetPlatform.iOS: SoftPageTransitions(),
         },
+      ),
+    );
+  }
+}
+
+/// Perpindahan halaman yang ringan: memudar sambil bergeser sedikit ke atas.
+/// Halaman lama hanya meredup tipis, tanpa zoom.
+class SoftPageTransitions extends PageTransitionsBuilder {
+  const SoftPageTransitions();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 240);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final behind = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeOut,
+    );
+    return FadeTransition(
+      opacity: Tween<double>(begin: 1, end: 0.6).animate(behind),
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
       ),
     );
   }

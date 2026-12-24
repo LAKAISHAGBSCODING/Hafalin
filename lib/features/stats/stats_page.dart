@@ -150,13 +150,16 @@ class _Tiles extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (var i = 0; i < children.length; i++) ...[
-        if (i > 0) const SizedBox(width: Dimens.s2),
-        Expanded(child: children[i]),
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(width: Dimens.s2),
+          Expanded(child: children[i]),
+        ],
       ],
-    ],
+    ),
   );
 }
 
@@ -179,7 +182,7 @@ class _Body extends StatelessWidget {
           title: 'Hari ini',
           child: _Tiles([
             _Figure(value: '${s.today.cards}', label: 'kartu'),
-            _Figure(value: '${s.today.newMemorized}', label: 'kata baru hafal'),
+            _Figure(value: '${s.today.newMemorized}', label: 'baru hafal'),
             _Figure(value: '$minutes mnt', label: 'belajar'),
           ]),
         ),
@@ -342,7 +345,12 @@ class _Figure extends StatelessWidget {
               ),
             ),
           ),
-          Text(label, style: t.bodySmall, maxLines: 2),
+          Text(
+            label,
+            style: t.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
@@ -422,8 +430,9 @@ class _MonthCalendar extends StatelessWidget {
           crossAxisCount: 7,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: Dimens.s1,
-          crossAxisSpacing: Dimens.s1,
+          mainAxisSpacing: 6,
+          crossAxisSpacing: 6,
+          childAspectRatio: 1.25,
           children: [
             for (final n in names) Center(child: Text(n, style: t.bodySmall)),
             for (var i = 0; i < offset; i++) const SizedBox(),
@@ -441,8 +450,10 @@ class _MonthCalendar extends StatelessWidget {
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: on ? c.primary : null,
+                        borderRadius: BorderRadius.circular(10),
+                        color: on
+                            ? c.primary
+                            : c.primary.withValues(alpha: 0.05),
                         border: isToday
                             ? Border.all(color: c.primary, width: 1.5)
                             : null,

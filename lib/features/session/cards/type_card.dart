@@ -224,8 +224,12 @@ class _TypeCardState extends ConsumerState<TypeCard> {
     final promptRtl = foreignRtl && !_answerForeign;
     final inputRtl = foreignRtl && _answerForeign;
     final chars = _answerForeign ? env.data.specialChars : const <String>[];
-    final showReading = env.data.options.showReading && word.reading.isNotEmpty;
-    final showExample = env.data.options.showExample && word.example.isNotEmpty;
+    // Cara Baca dan Contoh Kalimat baru muncul setelah menjawab benar, supaya
+    // tidak membocorkan jawaban. Kalau salah, semuanya ada di panel info.
+    final showReading =
+        ok && env.data.options.showReading && word.reading.isNotEmpty;
+    final showExample =
+        ok && env.data.options.showExample && word.example.isNotEmpty;
     final accent = !done
         ? null
         : (ok
@@ -530,25 +534,39 @@ class _InputBar extends StatelessWidget {
           Row(
             children: [
               if (!done) ...[
-                OutlinedButton.icon(
-                  onPressed: canHint ? onHint : null,
-                  style: OutlinedButton.styleFrom(foregroundColor: c.warning),
-                  icon: const Icon(Icons.lightbulb_outline, size: 20),
-                  label: const Text('Bantuan'),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: canHint ? onHint : null,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: c.warning,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Dimens.s2,
+                      ),
+                    ),
+                    icon: const Icon(Icons.lightbulb_outline, size: 20),
+                    label: const Text('Bantuan'),
+                  ),
                 ),
                 const SizedBox(width: Dimens.s2),
-                OutlinedButton(
-                  onPressed: busy ? null : onGiveUp,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: c.textSecondary,
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: busy ? null : onGiveUp,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: c.textSecondary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Dimens.s2,
+                      ),
+                    ),
+                    child: const Text('Nyerah'),
                   ),
-                  child: const Text('Nyerah'),
                 ),
+                const SizedBox(width: Dimens.s2),
               ],
-              const Spacer(),
-              FilledButton(
-                onPressed: busy ? null : onSubmit,
-                child: Text(done ? 'Lanjut' : 'Periksa'),
+              Expanded(
+                child: FilledButton(
+                  onPressed: busy ? null : onSubmit,
+                  child: Text(done ? 'Lanjut' : 'Periksa'),
+                ),
               ),
             ],
           ),

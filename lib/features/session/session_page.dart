@@ -73,6 +73,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     super.initState();
     tracker.touch();
     _tts;
+    warmUpSounds(ref);
     _lifecycle = AppLifecycleListener(
       onPause: tracker.pause,
       onHide: tracker.pause,
@@ -124,7 +125,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           direction: direction ?? d.direction,
           firstAttempt: !item.repeat,
           result: result,
-          usedHint: usedHint || d.leakCountsAsHint,
+          usedHint: usedHint,
           activeMs: ms,
         );
         final fresh = await ref.read(wordRepoProvider).get(row.id);
@@ -259,8 +260,30 @@ class _SessionViewState extends ConsumerState<_SessionView> {
                   onClose: _exit,
                 ),
                 Expanded(
+                  // Kartu baru masuk dari kanan sambil memudar; kartu lama
+                  // hilang cepat supaya keduanya tidak terlihat bertumpuk.
                   child: AnimatedSwitcher(
-                    duration: Motion.of(context, Motion.appear),
+                    duration: Motion.of(context, Motion.page),
+                    reverseDuration: Motion.of(
+                      context,
+                      const Duration(milliseconds: 90),
+                    ),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeIn,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.04, 0),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
                     child: KeyedSubtree(
                       key: ValueKey(
                         state.phase == SessionPhase.study
@@ -354,6 +377,13 @@ class _Header extends StatelessWidget {
 }
 
 /// Getar halus singkat untuk jawaban salah.
+/// Siapkan suara benar/salah saat layar sesi dibuka, kalau dinyalakan.
+void warmUpSounds(WidgetRef ref) {
+  if (ref.read(settingsProvider).value?.soundEffects ?? true) {
+    ref.read(soundProvider).warmUp();
+  }
+}
+
 /// Umpan balik setelah menjawab: getar ringan saat salah, dan suara benar
 /// atau salah kalau dinyalakan di Pengaturan.
 void answerFeedback(BuildContext context, {required bool correct}) {

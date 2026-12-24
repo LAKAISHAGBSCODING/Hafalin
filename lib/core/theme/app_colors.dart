@@ -70,6 +70,17 @@ class HafalinColors extends ThemeExtension<HafalinColors> {
     glassOpacity: 0.80,
   );
 
+  /// Gradasi biru merek untuk aksi utama (Belajar Hari Ini, Hafalin).
+  /// Sama di tema terang dan gelap; teks di atasnya selalu putih.
+  static const brandTop = Color(0xFF3D7BF2);
+  static const brandBottom = Color(0xFF1F5FD6);
+  static const onBrand = Color(0xFFFFFFFF);
+  static const brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [brandTop, brandBottom],
+  );
+
   /// Lapisan tipis warna arti (latar pesan benar/salah/hampir).
   Color tint(Color c) => c.withValues(alpha: 0.12);
 

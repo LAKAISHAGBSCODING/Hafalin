@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common.dart';
 import '../../../domain/models.dart';
 import '../../../domain/status_rules.dart';
 import '../../../domain/word_view.dart';
@@ -106,31 +107,33 @@ class Verdict extends StatelessWidget {
       VerdictKind.almost => (c.warning, Icons.edit_outlined),
       VerdictKind.info => (c.textSecondary, Icons.info_outline),
     };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimens.s3,
-        vertical: Dimens.s2,
-      ),
-      decoration: BoxDecoration(
-        color: c.tint(color),
-        borderRadius: BorderRadius.circular(Dimens.controlRadius),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: Dimens.s2),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+    return Appear(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Dimens.s3,
+          vertical: Dimens.s2,
+        ),
+        decoration: BoxDecoration(
+          color: c.tint(color),
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: Dimens.s2),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

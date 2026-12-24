@@ -136,7 +136,7 @@ class PracticeGrid extends ConsumerWidget {
   final int courseId;
 
   static const _short = {
-    PracticeType.kilat: '4 Pilihan, 60 detik',
+    PracticeType.kilat: 'Adu cepat',
     PracticeType.artikel: 'Tebak artikel',
     PracticeType.dengar: 'Dengar lalu ketik',
     PracticeType.bandel: 'Kata sering salah',
@@ -170,7 +170,9 @@ class PracticeGrid extends ConsumerWidget {
                 width: type == PracticeType.bebas ? box.maxWidth : w,
                 child: _GridTile(
                   icon: PracticeListPage._info[type]!.$1,
-                  title: type.label,
+                  title: type == PracticeType.dengar
+                      ? 'Dengar & Ketik'
+                      : type.label,
                   subtitle: type == PracticeType.kilat && a.kilatBest != null
                       ? 'Rekor ${a.kilatBest}'
                       : type == PracticeType.bandel && a.stubborn.isNotEmpty

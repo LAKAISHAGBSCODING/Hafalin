@@ -39,13 +39,6 @@ class SessionData {
   AnswerContext get context => options.context;
   bool get isKilat => options.practice == PracticeType.kilat;
   List<String> get specialChars => language.charsFor(course.customChars);
-
-  /// Untuk arah Indonesia ke Bahasa Asing di mode Ketik, Cara Baca dan
-  /// Contoh Kalimat yang ditampilkan dianggap Bantuan.
-  bool get leakCountsAsHint =>
-      mode == CardMode.ketik &&
-      direction == Direction.idToForeign &&
-      (options.showReading || options.showExample);
 }
 
 final sessionDataProvider = FutureProvider.autoDispose.family<SessionData, int>(

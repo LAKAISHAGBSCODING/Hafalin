@@ -149,4 +149,7 @@ void main() {
 class _SilentSound extends SoundService {
   @override
   Future<void> play({required bool correct}) async {}
+
+  @override
+  void warmUp() {}
 }

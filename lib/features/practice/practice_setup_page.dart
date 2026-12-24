@@ -385,13 +385,13 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                                 setState(() => _cfg = cfg.copyWith(random: v)),
                           ),
                         ],
-                        if (cfg.mode == CardMode.ketik ||
-                            cfg.mode == CardMode.pilihan ||
-                            cfg.mode == CardMode.bolak) ...[
+                        // Hanya mode Ketik yang memakai pilihan ini.
+                        if (cfg.mode == CardMode.ketik) ...[
                           const SizedBox(height: Dimens.s4),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Tampilkan Cara Baca'),
+                            subtitle: const Text('Muncul setelah menjawab.'),
                             value: cfg.showReading,
                             onChanged: (v) => setState(
                               () => _cfg = cfg.copyWith(showReading: v),
@@ -400,19 +400,12 @@ class _PracticeSetupPageState extends ConsumerState<PracticeSetupPage> {
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Tampilkan Contoh Kalimat'),
+                            subtitle: const Text('Muncul setelah menjawab.'),
                             value: cfg.showExample,
                             onChanged: (v) => setState(
                               () => _cfg = cfg.copyWith(showExample: v),
                             ),
                           ),
-                          if (cfg.mode == CardMode.ketik &&
-                              cfg.direction == Direction.idToForeign &&
-                              (cfg.showReading || cfg.showExample))
-                            Text(
-                              'Bisa membocorkan jawaban, jadi dihitung sebagai '
-                              'Bantuan.',
-                              style: t.bodySmall,
-                            ),
                         ],
                       ],
                     ],

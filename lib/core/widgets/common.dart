@@ -294,9 +294,9 @@ class ChoiceChips<T> extends StatelessWidget {
   );
 }
 
-/// Kolom pilihan. Saat diketuk membuka daftar dari bawah layar (lebih rapi di
-/// HP daripada dropdown bawaan yang menutupi layar).
-class PickerField<T> extends StatelessWidget {
+/// Kolom pilihan berbentuk dropdown. Daftarnya muncul tepat di bawah kolom,
+/// selebar kolom, dengan sudut membulat dan tinggi terbatas.
+class PickerField<T> extends StatefulWidget {
   const PickerField({
     super.key,
     required this.label,
@@ -312,86 +312,124 @@ class PickerField<T> extends StatelessWidget {
   final String Function(T) optionLabel;
   final ValueChanged<T> onChanged;
 
-  Future<void> _open(BuildContext context) async {
+  @override
+  State<PickerField<T>> createState() => _PickerFieldState<T>();
+}
+
+class _PickerFieldState<T> extends State<PickerField<T>> {
+  final _controller = MenuController();
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
-    final picked = await showModalBottomSheet<_Picked<T>>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Dimens.s5,
-                0,
-                Dimens.s5,
-                Dimens.s2,
-              ),
-              child: Text(label, style: Theme.of(ctx).textTheme.titleMedium),
+    final t = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, box) => MenuAnchor(
+        controller: _controller,
+        alignmentOffset: const Offset(0, 6),
+        onOpen: () => setState(() => _open = true),
+        onClose: () => setState(() => _open = false),
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(c.surface),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          elevation: const WidgetStatePropertyAll(8),
+          shadowColor: WidgetStatePropertyAll(
+            Colors.black.withValues(alpha: 0.25),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: Dimens.s1),
+          ),
+          minimumSize: WidgetStatePropertyAll(Size(box.maxWidth, 0)),
+          maximumSize: WidgetStatePropertyAll(Size(box.maxWidth, 320)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Dimens.controlRadius + 2),
+              side: BorderSide(color: c.border),
             ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: Dimens.s4),
-                children: [
-                  for (final o in options)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: Dimens.s5,
-                      ),
-                      title: Text(
-                        optionLabel(o),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: o == value
-                            ? TextStyle(
-                                color: c.primary,
-                                fontWeight: FontWeight.w700,
-                              )
-                            : null,
-                      ),
-                      trailing: o == value
-                          ? Icon(Icons.check_rounded, color: c.primary)
-                          : null,
-                      onTap: () => Navigator.pop(ctx, _Picked(o)),
-                    ),
-                ],
+          ),
+        ),
+        menuChildren: [
+          for (final o in widget.options)
+            MenuItemButton(
+              style: MenuItemButton.styleFrom(
+                minimumSize: Size(box.maxWidth, 48),
+                maximumSize: Size(box.maxWidth, 48),
+                padding: const EdgeInsets.symmetric(horizontal: Dimens.s4),
+                backgroundColor: o == widget.value
+                    ? c.primary.withValues(alpha: 0.10)
+                    : null,
+              ),
+              trailingIcon: o == widget.value
+                  ? Icon(Icons.check_rounded, size: 20, color: c.primary)
+                  : null,
+              onPressed: () {
+                if (o != widget.value) widget.onChanged(o);
+              },
+              child: SizedBox(
+                width: box.maxWidth - Dimens.s4 * 2 - 28,
+                child: Text(
+                  widget.optionLabel(o),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodyLarge?.copyWith(
+                    color: o == widget.value ? c.primary : c.text,
+                    fontWeight: o == widget.value
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                ),
               ),
             ),
-          ],
+        ],
+        builder: (context, controller, _) => InkWell(
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+          onTap: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+          child: InputDecorator(
+            isFocused: _open,
+            decoration: InputDecoration(
+              labelText: widget.label,
+              suffixIcon: AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: Motion.of(context, Motion.appear),
+                child: const Icon(Icons.expand_more_rounded),
+              ),
+            ),
+            child: Text(
+              widget.optionLabel(widget.value),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ),
     );
-    if (picked != null && picked.value != value) onChanged(picked.value);
   }
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(Dimens.controlRadius),
-    onTap: () => _open(context),
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        suffixIcon: const Icon(Icons.expand_more_rounded),
-      ),
-      child: Text(
-        optionLabel(value),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    ),
-  );
 }
 
-/// Pembungkus supaya pilihan bernilai null (mis. "Semua") bisa dibedakan
-/// dari menutup lembar tanpa memilih.
-class _Picked<T> {
-  const _Picked(this.value);
-  final T value;
+/// Muncul halus: memudar masuk sambil naik sedikit. Dipakai untuk pesan
+/// hasil jawaban dan elemen yang baru tampil.
+class Appear extends StatelessWidget {
+  const Appear({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = Motion.of(context, Motion.appear);
+    if (d == Duration.zero) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: d,
+      curve: Curves.easeOutCubic,
+      builder: (_, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(
+          offset: Offset(0, (1 - v) * 8),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
 }

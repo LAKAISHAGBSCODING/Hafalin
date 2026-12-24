@@ -1,0 +1,208 @@
+// Membuat screenshot layar utama untuk dicek tampilannya.
+// Jalankan: flutter test test_screens --update-goldens
+import 'dart:io';
+
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hafalin/app.dart';
+import 'package:hafalin/core/providers.dart';
+import 'package:hafalin/core/router.dart';
+import 'package:hafalin/data/database.dart';
+import 'package:hafalin/domain/import_parser.dart';
+import 'package:hafalin/domain/models.dart';
+import 'package:hafalin/services/sound_service.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> _loadFont(String family, List<String> paths) async {
+  final loader = FontLoader(family);
+  for (final p in paths) {
+    final bytes = File(p).readAsBytesSync();
+    loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+  }
+  await loader.load();
+}
+
+class _SilentSound extends SoundService {
+  @override
+  Future<void> play({required bool correct}) async {}
+
+  @override
+  void warmUp() {}
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final theme = Platform.environment['SHOT_THEME'] ?? 'gelap';
+
+  setUpAll(() async {
+    await initializeDateFormatting('id');
+    await _loadFont('PlusJakartaSans', [
+      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'])
+        'assets/fonts/PlusJakartaSans-$w.ttf',
+    ]);
+    final sdk = Platform.environment['FLUTTER_ROOT'] ?? 'C:/dev/flutter';
+    await _loadFont('MaterialIcons', [
+      '$sdk/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+    ]);
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 15; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('screens', (tester) async {
+    tester.view.physicalSize = const Size(412 * 2, 915 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final c = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        soundProvider.overrideWithValue(_SilentSound()),
+      ],
+    );
+    late int courseId;
+    await tester.runAsync(() async {
+      await c.read(settingsRepoProvider).set('tema', theme);
+      await c.read(settingsRepoProvider).set('pengingat_ditawarkan', 'true');
+      final now = DateTime.now();
+      courseId = await c
+          .read(courseRepoProvider)
+          .create(name: 'Jerman A1', language: 'de', now: now);
+      await c
+          .read(courseRepoProvider)
+          .create(name: 'Inggris Harian', language: 'en', now: now);
+      await c.read(wordRepoProvider).addAll(courseId, const [
+        WordDraft(
+          indonesian: 'mobil',
+          foreign: 'das Auto',
+          reading: 'das AU-to',
+          example: 'Das Auto ist rot.',
+        ),
+        WordDraft(
+          indonesian: 'rumah',
+          foreign: 'das Haus',
+          reading: 'das HAUS',
+        ),
+        WordDraft(
+          indonesian: 'anjing',
+          foreign: 'der Hund',
+          reading: 'dér HUNT',
+        ),
+        WordDraft(
+          indonesian: 'kucing',
+          foreign: 'die Katze',
+          reading: 'di KAT-se',
+        ),
+        WordDraft(
+          indonesian: 'lemari',
+          foreign: 'der Schrank',
+          reading: 'dér SYRANK',
+          example: 'Der Schrank ist voll.',
+        ),
+        WordDraft(
+          indonesian: 'berangkat',
+          foreign: 'abfahren',
+          reading: 'AP-fa-ren',
+          example: 'Der Bus fährt gleich ab.',
+        ),
+        WordDraft(indonesian: 'meja', foreign: 'der Tisch'),
+        WordDraft(indonesian: 'buku', foreign: 'das Buch'),
+        WordDraft(indonesian: 'jendela', foreign: 'das Fenster'),
+        WordDraft(indonesian: 'pintu', foreign: 'die Tür'),
+      ]);
+      final words = await c.read(wordRepoProvider).byCourse(courseId);
+      final logs = c.read(logRepoProvider);
+      for (var i = 0; i < words.length; i++) {
+        final w = words[i];
+        if (i < 4) {
+          await c
+              .read(wordRepoProvider)
+              .saveProgress(
+                w.id,
+                WordProgress(
+                  memorized: true,
+                  level: i + 1,
+                  memorizedAt: now.subtract(Duration(days: 6 - i)),
+                  lastReviewedAt: now.subtract(const Duration(days: 1)),
+                  nextReviewAt: now.add(Duration(days: i - 1)),
+                ),
+              );
+          await logs.addStatus(
+            wordId: w.id,
+            courseId: courseId,
+            at: now.subtract(Duration(days: 6 - i)),
+            up: true,
+          );
+        }
+        for (var d = 0; d < 4; d++) {
+          await logs.addAnswer(
+            wordId: w.id,
+            courseId: courseId,
+            sessionId: null,
+            at: now.subtract(Duration(days: d, minutes: i)),
+            context: AnswerContext.hafalin,
+            mode: d.isEven ? CardMode.ketik : CardMode.pilihan,
+            direction: Direction.idToForeign,
+            firstAttempt: true,
+            result: (i + d) % 3 == 0 ? AnswerResult.salah : AnswerResult.benar,
+            usedHint: false,
+            activeMs: 20000,
+          );
+        }
+      }
+    });
+
+    appRouter.go('/beranda');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const HafalinApp()),
+    );
+    await settle(tester);
+    Future<void> shot(String name) async {
+      await settle(tester);
+      await expectLater(
+        find.byType(HafalinApp),
+        matchesGoldenFile('shots/$theme-$name.png'),
+      );
+    }
+
+    await shot('1-beranda');
+    appRouter.go('/beranda/kursus/$courseId');
+    await shot('2-pelajaran');
+    appRouter.go('/statistik');
+    await shot('3-statistik');
+    appRouter.go('/pengaturan');
+    await shot('4-pengaturan');
+    appRouter.go('/beranda/kursus/$courseId');
+    await settle(tester);
+    appRouter.push('/hafalin/$courseId');
+    await shot('5-hafalin-setup');
+    await tester.tap(find.text('Mulai'));
+    await settle(tester);
+    await shot('6-layar-hafalan');
+    await tester.tap(find.text('Mulai kartu'));
+    await shot('7-kartu');
+    await tester.enterText(find.byType(TextField), 'xx');
+    await tester.tap(find.text('Periksa'));
+    await shot('8-kartu-salah');
+
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.runAsync(db.close);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}

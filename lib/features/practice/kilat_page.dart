@@ -17,7 +17,7 @@ import '../../domain/session_engine.dart';
 import '../../domain/word_view.dart';
 import '../../services/activity_tracker.dart';
 import '../session/cards/card_env.dart';
-import '../session/session_page.dart' show answerFeedback;
+import '../session/session_page.dart' show answerFeedback, warmUpSounds;
 import '../study/study_service.dart';
 import 'practice_providers.dart';
 
@@ -59,6 +59,12 @@ class _KilatPageState extends ConsumerState<KilatPage> {
   final _seen = <int>{};
   final _wrong = <int>[];
   final _wordsById = <int, Word>{};
+
+  @override
+  void initState() {
+    super.initState();
+    warmUpSounds(ref);
+  }
 
   @override
   void dispose() {

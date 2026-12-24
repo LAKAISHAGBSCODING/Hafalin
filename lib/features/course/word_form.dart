@@ -10,6 +10,7 @@ Future<WordDraft?> showWordForm(
   Word? word,
   bool rtl = false,
 }) => showModalBottomSheet<WordDraft>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   useSafeArea: true,

@@ -130,6 +130,7 @@ Future<String?> showMnemonicSheet(
   BuildContext context, {
   required WordData word,
 }) => showModalBottomSheet<String>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   useSafeArea: true,

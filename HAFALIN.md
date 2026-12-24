@@ -357,3 +357,13 @@ Dicatat 2026-12-24. Bagian ini melengkapi dan, kalau bertentangan, menggantikan 
 - Tombol teks diberi latar supaya terlihat sebagai tombol.
 - Di 4 Pilihan dan Kilat, pilihan berbahasa asing langsung diucapkan saat diketuk.
 - Suara benar dan salah setelah menjawab. Bisa dimatikan di Pengaturan > Suara (bawaan: nyala). "Hampir" tidak berbunyi.
+
+## 17. Perubahan setelah tes kedua (versi 1.0.2)
+
+- Cara Baca dan Contoh Kalimat (kalau dinyalakan) baru muncul setelah menjawab, tidak lagi di soal. Karena tidak membocorkan jawaban, tidak lagi dihitung sebagai Bantuan (mengganti aturan di bagian 6 atas permintaan pengguna). Pilihan ini hanya ada di mode Ketik.
+- Suara benar/salah disiapkan saat sesi dibuka supaya berbunyi tepat saat menjawab.
+- Pilihan Pembelajaran di Statistik kembali berupa dropdown yang muncul tepat di bawah kolom.
+- Lembar bawah (ubah kata, kata mirip) berlatar padat dan menutupi bar navigasi.
+- Font Plus Jakarta Sans dipakai di semua teks, termasuk tombol dan judul.
+- Logo dan nama di Beranda, gradasi biru untuk Belajar Hari Ini dan Hafalin, ikon aplikasi baru (kartu hafalan bertumpuk).
+- Animasi: perpindahan halaman memudar dan bergeser sedikit (240 ms), kartu berganti tanpa bertumpuk, pesan hasil muncul halus. Semua mengikuti pengaturan kurangi animasi di HP.

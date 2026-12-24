@@ -31,9 +31,7 @@ class HomePage extends ConsumerWidget {
                 Dimens.s5,
                 Dimens.s4,
               ),
-              sliver: SliverToBoxAdapter(
-                child: Text('HAFALIN', style: t.headlineMedium),
-              ),
+              sliver: const SliverToBoxAdapter(child: _Brand()),
             ),
             const SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: Dimens.s5),
@@ -43,7 +41,7 @@ class HomePage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(
                 Dimens.s5,
                 Dimens.s6,
-                Dimens.s3,
+                Dimens.s4,
                 Dimens.s2,
               ),
               sliver: SliverToBoxAdapter(
@@ -52,7 +50,14 @@ class HomePage extends ConsumerWidget {
                     Expanded(child: Text('Pembelajaran', style: t.titleMedium)),
                     TextButton.icon(
                       onPressed: () => context.go('/beranda/tambah'),
-                      icon: const Icon(Icons.add),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Dimens.s3,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 20),
                       label: const Text('Tambah'),
                     ),
                   ],
@@ -124,55 +129,131 @@ class _TodayButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = ref.watch(todayPlanProvider);
-    final c = context.colors;
     final subtitle = plan.when(
       data: todaySummary,
       loading: () => 'Menghitung...',
       error: (_, _) => 'Tidak bisa menghitung jadwal',
     );
+    final plannedNothing = plan.value?.isDone ?? false;
     return Semantics(
       button: true,
       label: 'Belajar Hari Ini, $subtitle',
       excludeSemantics: true,
-      child: Material(
-        color: c.primary,
-        borderRadius: BorderRadius.circular(Dimens.controlRadius),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Dimens.controlRadius),
-          onTap: () => context.push('/hari-ini'),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Dimens.s5,
-              vertical: Dimens.s4,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: HafalinColors.brandGradient,
+          borderRadius: BorderRadius.circular(Dimens.cardRadius),
+          boxShadow: [
+            BoxShadow(
+              color: HafalinColors.brandBottom.withValues(alpha: 0.22),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Belajar Hari Ini',
-                        style: TextStyle(
-                          color: c.onPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(color: c.onPrimary, fontSize: 14),
-                      ),
-                    ],
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Dimens.cardRadius),
+            onTap: () => context.push('/hari-ini'),
+            child: Padding(
+              padding: const EdgeInsets.all(Dimens.s5),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      plannedNothing
+                          ? Icons.check_rounded
+                          : Icons.play_arrow_rounded,
+                      color: HafalinColors.onBrand,
+                      size: 28,
+                    ),
                   ),
-                ),
-                Icon(Icons.arrow_forward_rounded, color: c.onPrimary),
-              ],
+                  const SizedBox(width: Dimens.s4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Belajar Hari Ini',
+                          style: TextStyle(
+                            color: HafalinColors.onBrand,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            color: HafalinColors.onBrand.withValues(
+                              alpha: 0.85,
+                            ),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: HafalinColors.onBrand,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Logo kecil dan nama aplikasi di kiri atas Beranda.
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: HafalinColors.brandGradient,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Text(
+            'H',
+            style: TextStyle(
+              color: HafalinColors.onBrand,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              height: 1,
+            ),
+          ),
+        ),
+        const SizedBox(width: Dimens.s3),
+        Text(
+          'Hafalin',
+          style: TextStyle(
+            color: c.text,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+            height: 1,
+          ),
+        ),
+      ],
     );
   }
 }

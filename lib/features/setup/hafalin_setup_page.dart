@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../study/study_service.dart';
@@ -63,7 +62,6 @@ class _HafalinSetupPageState extends ConsumerState<HafalinSetupPage> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = context.colors;
     final available = ref.watch(_unlearnedProvider(widget.courseId));
     return Scaffold(
       appBar: AppBar(title: const Text('Hafalin')),
@@ -110,30 +108,17 @@ class _HafalinSetupPageState extends ConsumerState<HafalinSetupPage> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Tampilkan Cara Baca'),
+              subtitle: const Text('Muncul setelah menjawab.'),
               value: _showReading,
               onChanged: (v) => setState(() => _showReading = v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Tampilkan Contoh Kalimat'),
+              subtitle: const Text('Muncul setelah menjawab.'),
               value: _showExample,
               onChanged: (v) => setState(() => _showExample = v),
             ),
-            if (_showReading || _showExample)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 18, color: c.warning),
-                  const SizedBox(width: Dimens.s2),
-                  Expanded(
-                    child: Text(
-                      'Bisa membocorkan jawaban, jadi dihitung sebagai '
-                      'Bantuan. Kata tidak naik ke Sudah Hafal.',
-                      style: t.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
           ],
         ),
       ),

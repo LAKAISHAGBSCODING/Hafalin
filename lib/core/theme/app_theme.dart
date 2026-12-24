@@ -1,0 +1,284 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_colors.dart';
+
+/// Ukuran, sudut, dan gerak (bagian 13).
+class Dimens {
+  static const cardRadius = 20.0;
+  static const controlRadius = 12.0;
+  static const minTouch = 48.0;
+
+  /// Jarak memakai kelipatan 4.
+  static const s1 = 4.0, s2 = 8.0, s3 = 12.0, s4 = 16.0, s5 = 20.0;
+  static const s6 = 24.0, s8 = 32.0, s10 = 40.0;
+
+  /// Kata di kartu 32-36.
+  static const cardWord = 34.0;
+  static const pageTitle = 24.0;
+  static const body = 16.0;
+  static const caption = 13.0;
+
+  /// Blur kaca.
+  static const glassBlur = 16.0;
+}
+
+class Motion {
+  static const page = Duration(milliseconds: 220);
+  static const appear = Duration(milliseconds: 200);
+  static const flip = Duration(milliseconds: 350);
+
+  /// Hormati pengaturan kurangi animasi di HP.
+  static Duration of(BuildContext context, Duration d) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false
+      ? Duration.zero
+      : d;
+}
+
+class AppTheme {
+  static const fontFamily = 'PlusJakartaSans';
+
+  static ThemeData light() => _build(HafalinColors.light, Brightness.light);
+  static ThemeData dark() => _build(HafalinColors.dark, Brightness.dark);
+
+  static ThemeData _build(HafalinColors c, Brightness b) {
+    final scheme = ColorScheme(
+      brightness: b,
+      primary: c.primary,
+      onPrimary: c.onPrimary,
+      secondary: c.primary,
+      onSecondary: c.onPrimary,
+      error: c.error,
+      onError: c.surface,
+      surface: c.surface,
+      onSurface: c.text,
+      onSurfaceVariant: c.textSecondary,
+      outline: c.border,
+      outlineVariant: c.border,
+      surfaceContainerLowest: c.surface,
+      surfaceContainerLow: c.surface,
+      surfaceContainer: c.surface,
+      surfaceContainerHigh: c.surface,
+      surfaceContainerHighest: c.background,
+      surfaceTint: c.surface,
+    );
+
+    final text = TextTheme(
+      headlineMedium: TextStyle(
+        fontSize: Dimens.pageTitle,
+        fontWeight: FontWeight.w700,
+        color: c.text,
+        height: 1.25,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: c.text,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: c.text,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: c.text,
+      ),
+      bodyLarge: TextStyle(fontSize: Dimens.body, color: c.text, height: 1.4),
+      bodyMedium: TextStyle(fontSize: 15, color: c.text, height: 1.4),
+      bodySmall: TextStyle(
+        fontSize: Dimens.caption,
+        color: c.textSecondary,
+        height: 1.35,
+      ),
+      labelLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      labelMedium: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: c.textSecondary,
+      ),
+    );
+
+    final controlShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Dimens.controlRadius),
+    );
+    const minSize = Size(Dimens.minTouch, Dimens.minTouch);
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: b,
+      colorScheme: scheme,
+      fontFamily: fontFamily,
+      textTheme: text,
+      scaffoldBackgroundColor: c.background,
+      canvasColor: c.background,
+      dividerColor: c.border,
+      splashFactory: InkSparkle.splashFactory,
+      extensions: [c],
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.background,
+        foregroundColor: c.text,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: text.titleLarge,
+        systemOverlayStyle: b == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: c.primary,
+          foregroundColor: c.onPrimary,
+          minimumSize: minSize,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimens.s5,
+            vertical: Dimens.s3,
+          ),
+          shape: controlShape,
+          textStyle: text.labelLarge,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: c.text,
+          minimumSize: minSize,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimens.s4,
+            vertical: Dimens.s3,
+          ),
+          side: BorderSide(color: c.border),
+          shape: controlShape,
+          textStyle: text.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: c.primary,
+          minimumSize: minSize,
+          shape: controlShape,
+          textStyle: text.labelLarge,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: minSize,
+          foregroundColor: c.textSecondary,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: c.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: Dimens.s4,
+          vertical: Dimens.s4,
+        ),
+        hintStyle: TextStyle(color: c.textSecondary),
+        labelStyle: TextStyle(color: c.textSecondary),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+          borderSide: BorderSide(color: c.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+          borderSide: BorderSide(color: c.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+          borderSide: BorderSide(color: c.primary, width: 1.5),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: c.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+          side: BorderSide(color: c.border),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dimens.cardRadius),
+        ),
+        titleTextStyle: text.titleLarge,
+        contentTextStyle: text.bodyLarge,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.glass,
+        surfaceTintColor: c.surface,
+        modalBackgroundColor: c.glass,
+        showDragHandle: true,
+        dragHandleColor: c.border,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(Dimens.cardRadius),
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: c.text,
+        contentTextStyle: TextStyle(
+          color: c.background,
+          fontFamily: fontFamily,
+          fontSize: 14,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dimens.controlRadius),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: c.primary,
+        linearTrackColor: c.border,
+        circularTrackColor: c.border,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.onPrimary : c.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.primary : c.background,
+        ),
+        trackOutlineColor: WidgetStatePropertyAll(c.border),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          selectedBackgroundColor: c.tint(c.primary),
+          selectedForegroundColor: c.primary,
+          foregroundColor: c.text,
+          side: BorderSide(color: c.border),
+          minimumSize: minSize,
+          shape: controlShape,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.surface,
+        selectedColor: c.tint(c.primary),
+        side: BorderSide(color: c.border),
+        labelStyle: TextStyle(color: c.text, fontFamily: fontFamily),
+        shape: controlShape,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: c.primary,
+        unselectedLabelColor: c.textSecondary,
+        indicatorColor: c.primary,
+        dividerColor: c.border,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: c.textSecondary,
+        textColor: c.text,
+        minTileHeight: 56,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
+    );
+  }
+}

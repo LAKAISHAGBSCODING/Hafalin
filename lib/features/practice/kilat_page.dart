@@ -1,0 +1,406 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/providers.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/common.dart';
+import '../../data/database.dart';
+import '../../data/repositories.dart';
+import '../../domain/choice_builder.dart';
+import '../../domain/models.dart';
+import '../../domain/session_engine.dart';
+import '../../domain/word_view.dart';
+import '../../services/activity_tracker.dart';
+import '../session/cards/card_env.dart';
+import '../study/study_service.dart';
+import 'practice_providers.dart';
+
+/// Kilat 60 Detik: 4 Pilihan sebanyak mungkin. Tidak ada pengulangan di
+/// akhir. Jawaban benar terlihat sebentar setiap kali salah.
+class KilatPage extends ConsumerStatefulWidget {
+  const KilatPage({super.key, required this.courseId});
+  final int courseId;
+
+  @override
+  ConsumerState<KilatPage> createState() => _KilatPageState();
+}
+
+enum _Phase { ready, playing, done }
+
+class _KilatPageState extends ConsumerState<KilatPage> {
+  static const duration = Duration(seconds: 60);
+  static const revealTime = Duration(milliseconds: 1100);
+
+  final _rng = Random();
+  late final ActivityTracker _tracker = ActivityTracker(
+    clock: ref.read(clockProvider),
+  );
+
+  _Phase _phase = _Phase.ready;
+  PracticeAvailability? _a;
+  StudySession? _session;
+  Timer? _timer;
+  DateTime? _endAt;
+  int _left = 60;
+
+  WordData? _word;
+  ChoiceQuestion? _q;
+  int? _picked;
+  int _score = 0;
+  int _answered = 0;
+  bool _newRecord = false;
+  int? _best;
+  final _seen = <int>{};
+  final _wrong = <int>[];
+  final _wordsById = <int, Word>{};
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _begin(PracticeAvailability a) async {
+    final ids = a.words.map((w) => w.id).toList();
+    final id = await ref
+        .read(studyServiceProvider)
+        .startPractice(
+          courseId: widget.courseId,
+          type: PracticeType.kilat,
+          mode: CardMode.pilihan,
+          direction: Direction.idToForeign,
+          wordIds: ids,
+        );
+    if (id == null) return;
+    final session = await ref.read(sessionRepoProvider).get(id);
+    _wordsById
+      ..clear()
+      ..addAll({for (final w in a.words) w.id: w});
+    setState(() {
+      _a = a;
+      _session = session;
+      _phase = _Phase.playing;
+      _score = 0;
+      _answered = 0;
+      _seen.clear();
+      _wrong.clear();
+      _best = a.kilatBest;
+      _endAt = ref.read(clockProvider)().add(duration);
+      _left = duration.inSeconds;
+    });
+    _tracker.touch();
+    _nextQuestion();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      final left = _endAt!.difference(ref.read(clockProvider)()).inSeconds;
+      if (left <= 0) {
+        _finish();
+      } else if (left != _left) {
+        setState(() => _left = left);
+      }
+    });
+  }
+
+  void _nextQuestion() {
+    final pool = _a!.words.map((w) => w.data).toList();
+    for (var tries = 0; tries < 20; tries++) {
+      final w = pool[_rng.nextInt(pool.length)];
+      if (w.id == _word?.id && pool.length > 1) continue;
+      final q = const ChoiceBuilder().build(
+        w,
+        pool,
+        Direction.idToForeign,
+        _rng,
+      );
+      if (q != null) {
+        setState(() {
+          _word = w;
+          _q = q;
+          _picked = null;
+        });
+        return;
+      }
+    }
+    _finish();
+  }
+
+  Future<void> _pick(int i) async {
+    if (_picked != null || _phase != _Phase.playing) return;
+    final ok = i == _q!.correctIndex;
+    setState(() {
+      _picked = i;
+      _answered++;
+      if (ok) {
+        _score++;
+      } else {
+        if (!_wrong.contains(_word!.id)) _wrong.add(_word!.id);
+      }
+    });
+    if (!ok) HapticFeedback.lightImpact();
+    final row = _wordsById[_word!.id];
+    if (row != null && _session != null) {
+      final first = _seen.add(row.id);
+      await ref
+          .read(studyServiceProvider)
+          .recordAnswer(
+            session: _session!,
+            word: row,
+            options: const SessionOptions(
+              context: AnswerContext.kilat,
+              practice: PracticeType.kilat,
+            ),
+            mode: CardMode.pilihan,
+            direction: Direction.idToForeign,
+            firstAttempt: first,
+            result: ok ? AnswerResult.benar : AnswerResult.salah,
+            usedHint: false,
+            activeMs: _tracker.takeMs(),
+          );
+    }
+    if (ok) {
+      if (mounted && _phase == _Phase.playing) _nextQuestion();
+    } else {
+      await Future<void>.delayed(revealTime);
+      if (mounted && _phase == _Phase.playing) _nextQuestion();
+    }
+  }
+
+  Future<void> _finish() async {
+    if (_phase != _Phase.playing) return;
+    _timer?.cancel();
+    setState(() => _phase = _Phase.done);
+    final now = ref.read(clockProvider)();
+    final record = await ref
+        .read(courseRepoProvider)
+        .saveKilatScore(widget.courseId, _score, now);
+    final s = _session;
+    if (s != null) {
+      final state = SessionState(phase: SessionPhase.done, queue: []);
+      await ref
+          .read(sessionRepoProvider)
+          .saveState(s.id, state, addActiveMs: _tracker.takeMs(), now: now);
+    }
+    await ref.read(studyServiceProvider).afterSessionFinished();
+    if (!mounted) return;
+    setState(() {
+      _newRecord = record;
+      if (record) _best = _score;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final avail = ref.watch(practiceAvailabilityProvider(widget.courseId));
+    return PopScope(
+      canPop: _phase != _Phase.playing,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final ok = await confirm(
+          context,
+          title: 'Hentikan Kilat?',
+          message: 'Skor saat ini tidak dihitung sebagai rekor.',
+          confirmLabel: 'Hentikan',
+        );
+        if (ok && context.mounted) {
+          _timer?.cancel();
+          setState(() => _phase = _Phase.ready);
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Kilat 60 Detik'),
+          actions: [
+            if (_phase == _Phase.playing)
+              Padding(
+                padding: const EdgeInsets.only(right: Dimens.s4),
+                child: Center(
+                  child: Text(
+                    '${_left}s',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: context.colors.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: AsyncView(
+            value: avail,
+            data: (a) => switch (_phase) {
+              _Phase.ready => _ready(a),
+              _Phase.playing => _playing(),
+              _Phase.done => _done(),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ready(PracticeAvailability a) {
+    final t = Theme.of(context).textTheme;
+    final reason = a.reasons[PracticeType.kilat];
+    return Padding(
+      padding: const EdgeInsets.all(Dimens.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Jawab 4 Pilihan sebanyak mungkin dalam 60 detik. Kalau salah, '
+            'jawaban yang benar terlihat sebentar.',
+            style: t.bodyLarge,
+          ),
+          const SizedBox(height: Dimens.s4),
+          Text(
+            a.kilatBest == null
+                ? 'Belum ada rekor.'
+                : 'Rekor pribadi: ${a.kilatBest}',
+            style: t.titleMedium,
+          ),
+          if (reason != null) ...[
+            const SizedBox(height: Dimens.s4),
+            Text(reason, style: t.bodyMedium),
+          ],
+          const Spacer(),
+          FilledButton(
+            onPressed: reason == null ? () => _begin(a) : null,
+            child: const Text('Mulai'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _playing() {
+    final q = _q;
+    final w = _word;
+    if (q == null || w == null) return const LoadingView();
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final lang = _a!.language;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimens.s5),
+          child: ThinProgress(value: _left / duration.inSeconds, height: 4),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Dimens.s5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Skor $_score', style: t.titleSmall),
+                const SizedBox(height: Dimens.s3),
+                QuestionCard(child: CardWord(w.indonesian)),
+                const SizedBox(height: Dimens.s4),
+                for (var i = 0; i < q.options.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Dimens.s2),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        backgroundColor: _picked == null
+                            ? c.surface
+                            : i == q.correctIndex
+                            ? c.tint(c.success)
+                            : i == _picked
+                            ? c.tint(c.error)
+                            : c.surface,
+                        side: BorderSide(
+                          color: _picked == null
+                              ? c.border
+                              : i == q.correctIndex
+                              ? c.success
+                              : i == _picked
+                              ? c.error
+                              : c.border,
+                          width: _picked != null &&
+                                  (i == q.correctIndex || i == _picked)
+                              ? 2
+                              : 1,
+                        ),
+                      ),
+                      onPressed: () => _pick(i),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              q.options[i],
+                              textDirection: lang.rtl
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: c.text,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (_picked != null && i == q.correctIndex)
+                            Icon(Icons.check_circle_outline, color: c.success),
+                          if (_picked != null &&
+                              i == _picked &&
+                              i != q.correctIndex)
+                            Icon(Icons.cancel_outlined, color: c.error),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _done() {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    return ListView(
+      padding: const EdgeInsets.all(Dimens.s5),
+      children: [
+        Text('Waktu habis', style: t.headlineMedium),
+        const SizedBox(height: Dimens.s4),
+        Text('Skor $_score dari $_answered jawaban', style: t.titleLarge),
+        const SizedBox(height: Dimens.s2),
+        Text(
+          _newRecord ? 'Rekor baru!' : 'Rekor pribadi: ${_best ?? _score}',
+          style: t.titleMedium?.copyWith(
+            color: _newRecord ? c.success : null,
+          ),
+        ),
+        if (_wrong.isNotEmpty) ...[
+          const SizedBox(height: Dimens.s5),
+          const SectionLabel('Salah'),
+          for (final id in _wrong)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                '${_wordsById[id]?.indonesian} – ${_wordsById[id]?.foreign}',
+                style: t.bodyLarge,
+              ),
+            ),
+        ],
+        const SizedBox(height: Dimens.s6),
+        FilledButton(
+          onPressed: () {
+            ref.invalidate(practiceAvailabilityProvider(widget.courseId));
+            setState(() => _phase = _Phase.ready);
+          },
+          child: const Text('Main lagi'),
+        ),
+        TextButton(onPressed: () => context.pop(), child: const Text('Selesai')),
+      ],
+    );
+  }
+}

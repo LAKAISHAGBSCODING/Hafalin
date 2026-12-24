@@ -1,0 +1,131 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../data/database.dart';
+import '../../domain/import_parser.dart';
+
+/// Form tambah/ubah kata dalam bottom sheet. Mengembalikan draft atau null.
+Future<WordDraft?> showWordForm(
+  BuildContext context, {
+  Word? word,
+  bool rtl = false,
+}) => showModalBottomSheet<WordDraft>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => _WordForm(word: word, rtl: rtl),
+);
+
+class _WordForm extends StatefulWidget {
+  const _WordForm({this.word, required this.rtl});
+  final Word? word;
+  final bool rtl;
+
+  @override
+  State<_WordForm> createState() => _WordFormState();
+}
+
+class _WordFormState extends State<_WordForm> {
+  late final _id = TextEditingController(text: widget.word?.indonesian);
+  late final _fo = TextEditingController(text: widget.word?.foreign);
+  late final _reading = TextEditingController(text: widget.word?.reading);
+  late final _example = TextEditingController(text: widget.word?.example);
+  late final _mnemonic = TextEditingController(text: widget.word?.mnemonic);
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_id, _fo, _reading, _example, _mnemonic]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_id.text.trim().isEmpty || _fo.text.trim().isEmpty) {
+      setState(() => _error = 'Bahasa Indonesia dan Bahasa Asing wajib diisi.');
+      return;
+    }
+    Navigator.pop(
+      context,
+      WordDraft(
+        indonesian: _id.text,
+        foreign: _fo.text,
+        reading: _reading.text,
+        example: _example.text,
+        mnemonic: _mnemonic.text,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = widget.rtl ? TextDirection.rtl : TextDirection.ltr;
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          Dimens.s5,
+          0,
+          Dimens.s5,
+          Dimens.s5,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.word == null ? 'Tambah kata' : 'Ubah kata',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: Dimens.s4),
+            TextField(
+              controller: _id,
+              autofocus: widget.word == null,
+              decoration: const InputDecoration(labelText: 'Bahasa Indonesia'),
+            ),
+            const SizedBox(height: Dimens.s3),
+            TextField(
+              controller: _fo,
+              textDirection: dir,
+              decoration: const InputDecoration(
+                labelText: 'Bahasa Asing',
+                helperText: 'Beberapa jawaban benar dipisah titik koma (;)',
+              ),
+            ),
+            const SizedBox(height: Dimens.s3),
+            TextField(
+              controller: _reading,
+              decoration: const InputDecoration(labelText: 'Cara Baca'),
+            ),
+            const SizedBox(height: Dimens.s3),
+            TextField(
+              controller: _example,
+              textDirection: dir,
+              maxLines: null,
+              decoration: const InputDecoration(labelText: 'Contoh Kalimat'),
+            ),
+            const SizedBox(height: Dimens.s3),
+            TextField(
+              controller: _mnemonic,
+              decoration: const InputDecoration(
+                labelText: 'Kata Indonesia yang mirip',
+                helperText: 'Jembatan keledai, contoh: Hund → hantu',
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: Dimens.s3),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: Dimens.s5),
+            FilledButton(onPressed: _submit, child: const Text('Simpan')),
+          ],
+        ),
+      ),
+    );
+  }
+}

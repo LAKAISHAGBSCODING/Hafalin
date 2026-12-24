@@ -1,0 +1,148 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+part 'database.g.dart';
+
+/// Pembelajaran.
+class Courses extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get language => text()();
+
+  /// Huruf khusus isian pengguna untuk bahasa "Lainnya".
+  TextColumn get customChars => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get lastOpenedAt => dateTime().nullable()();
+}
+
+/// Kata. Jumlah salah tidak disimpan di sini, dihitung dari riwayat.
+@TableIndex(name: 'words_course', columns: {#courseId})
+@TableIndex(name: 'words_next_review', columns: {#memorized, #nextReviewAt})
+class Words extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get fileOrder => integer()();
+  TextColumn get indonesian => text()();
+  TextColumn get foreign => text().named('foreign_word')();
+  TextColumn get reading => text().withDefault(const Constant(''))();
+  TextColumn get example => text().withDefault(const Constant(''))();
+  TextColumn get mnemonic => text().withDefault(const Constant(''))();
+  BoolColumn get memorized => boolean().withDefault(const Constant(false))();
+  IntColumn get level => integer().withDefault(const Constant(0))();
+  DateTimeColumn get memorizedAt => dateTime().nullable()();
+  DateTimeColumn get lastReviewedAt => dateTime().nullable()();
+  DateTimeColumn get nextReviewAt => dateTime().nullable()();
+}
+
+/// Sesi belajar. Isi antrean, posisi, dan hasil per kata ada di [state].
+@TableIndex(name: 'sessions_course', columns: {#courseId, #status})
+class StudySessions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get courseId => integer().nullable().references(
+    Courses,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get kind => text()();
+  TextColumn get mode => text()();
+  TextColumn get direction => text()();
+  TextColumn get options => text().withDefault(const Constant('{}'))();
+  TextColumn get state => text()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  IntColumn get activeMs => integer().withDefault(const Constant(0))();
+
+  /// aktif, selesai, atau ditinggal.
+  TextColumn get status => text().withDefault(const Constant('aktif'))();
+}
+
+/// Riwayat jawaban.
+@TableIndex(name: 'answers_word', columns: {#wordId, #at})
+@TableIndex(name: 'answers_at', columns: {#at})
+class AnswerLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get wordId =>
+      integer().references(Words, #id, onDelete: KeyAction.cascade)();
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get sessionId => integer().nullable().references(
+    StudySessions,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get context => text()();
+  TextColumn get mode => text()();
+  TextColumn get direction => text()();
+  BoolColumn get firstAttempt => boolean()();
+  TextColumn get result => text()();
+  BoolColumn get usedHint => boolean()();
+
+  /// Ulasan yang memang sudah waktunya (untuk Daya ingat).
+  BoolColumn get wasDue => boolean().withDefault(const Constant(false))();
+
+  /// Waktu belajar aktif yang dihitung sampai jawaban ini.
+  IntColumn get activeMs => integer().withDefault(const Constant(0))();
+}
+
+/// Riwayat status: naik atau turun.
+@TableIndex(name: 'status_at', columns: {#at})
+class StatusLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get wordId =>
+      integer().references(Words, #id, onDelete: KeyAction.cascade)();
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get at => dateTime()();
+  BoolColumn get up => boolean()();
+}
+
+/// Rekor pribadi Kilat 60 Detik per pembelajaran.
+class KilatRecords extends Table {
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get bestScore => integer()();
+  DateTimeColumn get achievedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {courseId};
+}
+
+/// Pengaturan, disimpan di database supaya ikut tercadangkan.
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
+@DriftDatabase(
+  tables: [
+    Courses,
+    Words,
+    StudySessions,
+    AnswerLogs,
+    StatusLogs,
+    KilatRecords,
+    AppSettings,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  factory AppDatabase.open() =>
+      AppDatabase(driftDatabase(name: 'hafalin'));
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+}

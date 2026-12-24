@@ -1,0 +1,229 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../domain/choice_builder.dart';
+import '../../../domain/models.dart';
+import '../../../domain/word_view.dart';
+import '../session_page.dart' show wrongFeedback;
+import '../word_info.dart';
+import 'card_env.dart';
+
+/// Mode 4 Pilihan: 1 benar, 3 pengecoh dari pembelajaran yang sama.
+class ChoiceCard extends StatefulWidget {
+  const ChoiceCard({super.key, required this.env});
+  final CardEnv env;
+
+  @override
+  State<ChoiceCard> createState() => _ChoiceCardState();
+}
+
+class _ChoiceCardState extends State<ChoiceCard> {
+  late final ChoiceQuestion? _q = const ChoiceBuilder().build(
+    widget.env.word,
+    widget.env.data.words.values.toList(),
+    widget.env.data.direction,
+    Random(),
+  );
+  int? _picked;
+
+  Future<void> _pick(int i) async {
+    if (_picked != null || _q == null) return;
+    setState(() => _picked = i);
+    final ok = i == _q.correctIndex;
+    if (!ok) wrongFeedback();
+    await widget.env.onAnswered(
+      ok ? AnswerResult.benar : AnswerResult.salah,
+      usedHint: false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final env = widget.env;
+    final q = _q;
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final d = env.data.direction;
+    final lang = env.data.language;
+    final WordData word = env.word;
+
+    if (q == null) {
+      return Padding(
+        padding: const EdgeInsets.all(Dimens.s5),
+        child: Column(
+          children: [
+            const Verdict(
+              kind: VerdictKind.info,
+              text: 'Pengecoh untuk kata ini kurang. Kartu dilewati.',
+            ),
+            const SizedBox(height: Dimens.s4),
+            FilledButton(
+              onPressed: () async {
+                await env.onAnswered(AnswerResult.benar, usedHint: false);
+                await env.onNext();
+              },
+              child: const Text('Lanjut'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final done = _picked != null;
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              Dimens.s5,
+              Dimens.s3,
+              Dimens.s5,
+              Dimens.s4,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (env.repeat) const RepeatTag(),
+                QuestionCard(
+                  child: Column(
+                    children: [
+                      Text('Pilih jawabannya', style: t.bodySmall),
+                      const SizedBox(height: Dimens.s3),
+                      CardWord(
+                        word.prompt(d),
+                        rtl: lang.rtl && d == Direction.foreignToId,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Dimens.s4),
+                for (var i = 0; i < q.options.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Dimens.s2),
+                    child: _Option(
+                      text: q.options[i],
+                      rtl: lang.rtl && d == Direction.idToForeign,
+                      state: !done
+                          ? _OptState.idle
+                          : i == q.correctIndex
+                          ? _OptState.correct
+                          : i == _picked
+                          ? _OptState.wrong
+                          : _OptState.dim,
+                      onTap: () => _pick(i),
+                    ),
+                  ),
+                if (done) ...[
+                  const SizedBox(height: Dimens.s2),
+                  Verdict(
+                    kind: _picked == q.correctIndex
+                        ? VerdictKind.correct
+                        : VerdictKind.wrong,
+                    text: _picked == q.correctIndex ? 'Benar' : 'Salah',
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${word.indonesian} = ${word.foreign}',
+                          style: t.bodyLarge,
+                        ),
+                      ),
+                      SpeakButton(text: word.foreign, language: lang),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (done)
+          Container(
+            padding: const EdgeInsets.all(Dimens.s4),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: c.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: env.onNext,
+                  child: const Text('Lanjut'),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+enum _OptState { idle, correct, wrong, dim }
+
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.text,
+    required this.state,
+    required this.onTap,
+    required this.rtl,
+  });
+
+  final String text;
+  final _OptState state;
+  final VoidCallback onTap;
+  final bool rtl;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final (border, icon) = switch (state) {
+      _OptState.correct => (c.success, Icons.check_circle_outline),
+      _OptState.wrong => (c.error, Icons.cancel_outlined),
+      _ => (c.border, null),
+    };
+    return Material(
+      color: state == _OptState.correct || state == _OptState.wrong
+          ? c.tint(border)
+          : c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Dimens.controlRadius),
+        side: BorderSide(color: border, width: icon == null ? 1 : 2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Dimens.controlRadius),
+        onTap: state == _OptState.idle ? onTap : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimens.s4,
+              vertical: Dimens.s3,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    text,
+                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: state == _OptState.dim
+                          ? c.textSecondary
+                          : c.text,
+                    ),
+                  ),
+                ),
+                if (icon != null) Icon(icon, color: border),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

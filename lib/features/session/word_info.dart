@@ -1,0 +1,199 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/providers.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/common.dart';
+import '../../domain/language.dart';
+import '../../domain/word_view.dart';
+
+/// Tombol speaker. Memberi tahu kalau suara bahasa itu tidak ada di HP.
+class SpeakButton extends ConsumerWidget {
+  const SpeakButton({
+    super.key,
+    required this.text,
+    required this.language,
+    this.slow = false,
+    this.size = 24,
+  });
+
+  final String text;
+  final Language language;
+  final bool slow;
+  final double size;
+
+  static Future<void> play(
+    BuildContext context,
+    WidgetRef ref,
+    String text,
+    Language language, {
+    bool slow = false,
+  }) async {
+    final ok = await ref
+        .read(ttsProvider)
+        .speak(text, language, slow: slow);
+    if (!ok && context.mounted) {
+      showMessage(
+        context,
+        language.ttsLocale == null
+            ? 'Suara tidak tersedia untuk bahasa ${language.name}.'
+            : 'Suara bahasa ${language.name} belum ada di HP ini. Pasang lewat '
+                  'Setelan HP > Text-to-speech.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    tooltip: slow ? 'Putar pelan' : 'Putar suara',
+    iconSize: size,
+    icon: Icon(slow ? Icons.slow_motion_video : Icons.volume_up_outlined),
+    onPressed: () => play(context, ref, text, language, slow: slow),
+  );
+}
+
+/// Info lengkap satu kata. Kolom kosong tidak ditampilkan.
+class WordInfoPanel extends StatelessWidget {
+  const WordInfoPanel({
+    super.key,
+    required this.word,
+    required this.language,
+    this.showSpeaker = true,
+  });
+
+  final WordData word;
+  final Language language;
+  final bool showSpeaker;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = context.colors;
+    final dir = language.rtl ? TextDirection.rtl : TextDirection.ltr;
+
+    Widget row(String label, String value, {bool foreign = false, bool speak = false}) =>
+        Padding(
+          padding: const EdgeInsets.only(top: Dimens.s2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: t.bodySmall),
+                    Text(
+                      value,
+                      style: t.bodyLarge,
+                      textDirection: foreign ? dir : TextDirection.ltr,
+                    ),
+                  ],
+                ),
+              ),
+              if (speak && showSpeaker)
+                SpeakButton(text: value, language: language, size: 20),
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row('Bahasa Indonesia', word.indonesian),
+        row('Bahasa Asing', word.foreign, foreign: true, speak: true),
+        if (word.reading.isNotEmpty) row('Cara Baca', word.reading),
+        if (word.example.isNotEmpty)
+          row('Contoh Kalimat', word.example, foreign: true, speak: true),
+        if (word.mnemonic.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: Dimens.s2),
+            child: Row(
+              children: [
+                Icon(Icons.lightbulb_outline, size: 18, color: c.textSecondary),
+                const SizedBox(width: Dimens.s2),
+                Expanded(
+                  child: Text(
+                    'Mirip: ${word.mnemonic}',
+                    style: t.bodyMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Panel bawah untuk membuat/mengubah kata mirip tanpa keluar dari sesi.
+Future<String?> showMnemonicSheet(
+  BuildContext context, {
+  required WordData word,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => _MnemonicSheet(word: word),
+);
+
+class _MnemonicSheet extends StatefulWidget {
+  const _MnemonicSheet({required this.word});
+  final WordData word;
+
+  @override
+  State<_MnemonicSheet> createState() => _MnemonicSheetState();
+}
+
+class _MnemonicSheetState extends State<_MnemonicSheet> {
+  late final _c = TextEditingController(text: widget.word.mnemonic);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Dimens.s5,
+        0,
+        Dimens.s5,
+        MediaQuery.viewInsetsOf(context).bottom + Dimens.s5,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.word.mnemonic.isEmpty ? 'Buat kata mirip' : 'Ubah kata mirip',
+            style: t.titleLarge,
+          ),
+          const SizedBox(height: Dimens.s1),
+          Text(
+            '${widget.word.indonesian} → ${widget.word.foreign}',
+            style: t.bodyMedium,
+          ),
+          const SizedBox(height: Dimens.s3),
+          TextField(
+            controller: _c,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Kata Indonesia yang mirip',
+              hintText: 'Kata yang bunyinya mengingatkanmu',
+            ),
+            onSubmitted: (v) => Navigator.pop(context, v),
+          ),
+          const SizedBox(height: Dimens.s4),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _c.text),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,231 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hafalin/core/providers.dart';
+import 'package:hafalin/data/database.dart';
+import 'package:hafalin/domain/import_parser.dart';
+import 'package:hafalin/domain/models.dart';
+import 'package:hafalin/domain/session_engine.dart';
+import 'package:hafalin/domain/status_rules.dart';
+import 'package:hafalin/features/study/study_service.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late AppDatabase db;
+  late ProviderContainer c;
+  var now = DateTime(2026, 12, 24, 10);
+
+  setUp(() {
+    now = DateTime(2026, 12, 24, 10);
+    db = AppDatabase(NativeDatabase.memory());
+    c = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+  });
+
+  tearDown(() async {
+    c.dispose();
+    await db.close();
+  });
+
+  Future<int> seedCourse({int words = 6}) async {
+    final id = await c
+        .read(courseRepoProvider)
+        .create(name: 'Jerman', language: 'de', now: now);
+    await c.read(wordRepoProvider).addAll(id, [
+      for (var i = 0; i < words; i++)
+        WordDraft(indonesian: 'kata$i', foreign: 'das Wort$i'),
+    ]);
+    return id;
+  }
+
+  Future<StatusChange> answer(
+    int sessionId,
+    int wordId, {
+    AnswerResult result = AnswerResult.benar,
+    bool first = true,
+    bool hint = false,
+  }) async {
+    final s = (await c.read(sessionRepoProvider).get(sessionId))!;
+    final w = (await c.read(wordRepoProvider).get(wordId))!;
+    final opts = SessionOptions.fromJson(
+      (jsonDecode(s.options) as Map).cast<String, Object?>(),
+    );
+    return c
+        .read(studyServiceProvider)
+        .recordAnswer(
+          session: s,
+          word: w,
+          options: opts,
+          mode: CardMode.ketik,
+          direction: Direction.idToForeign,
+          firstAttempt: first,
+          result: result,
+          usedHint: hint,
+          activeMs: 1000,
+        );
+  }
+
+  test('alur Hafalin lalu Ulas Ulang sampai kembali ke Belum Hafal', () async {
+    final courseId = await seedCourse();
+    final service = c.read(studyServiceProvider);
+
+    final sid = (await service.startHafalin(courseId, count: 5, random: false))!;
+    final s = (await c.read(sessionRepoProvider).get(sid))!;
+    expect(s.kind, 'hafalin');
+    final words = await c.read(wordRepoProvider).byCourse(courseId);
+    final w = words.first;
+
+    final up = await answer(sid, w.id);
+    expect(up.event, StatusEvent.up);
+    var row = (await c.read(wordRepoProvider).get(w.id))!;
+    expect(row.memorized, isTrue);
+    expect(row.level, 1);
+    expect(row.nextReviewAt, DateTime(2026, 12, 25));
+
+    // Besok: waktunya diulas.
+    now = DateTime(2026, 12, 25, 9);
+    final due = await c.read(wordRepoProvider).due(now);
+    expect(due.map((d) => d.wordId), [w.id]);
+    final rid = (await service.startReview(courseId))!;
+    await answer(rid, w.id);
+    row = (await c.read(wordRepoProvider).get(w.id))!;
+    expect(row.level, 2);
+    expect(row.nextReviewAt, DateTime(2026, 12, 28));
+
+    // Salah di ulasan berikutnya: kembali ke Belum Hafal.
+    now = DateTime(2026, 12, 28, 9);
+    final rid2 = (await service.startReview(courseId))!;
+    final down = await answer(rid2, w.id, result: AnswerResult.salah);
+    expect(down.event, StatusEvent.down);
+    row = (await c.read(wordRepoProvider).get(w.id))!;
+    expect(row.memorized, isFalse);
+    expect(row.level, 0);
+
+    final statuses = await c.read(logRepoProvider).statuses();
+    expect(statuses.map((s) => s.up), [true, false]);
+    final logs = await c.read(logRepoProvider).answers();
+    expect(logs.length, 3);
+    expect(logs[1].wasDue, isTrue);
+  });
+
+  test('menghapus pembelajaran ikut menghapus kata, sesi, dan riwayat', () async {
+    final courseId = await seedCourse();
+    final service = c.read(studyServiceProvider);
+    final sid = (await service.startHafalin(courseId, count: 2, random: false))!;
+    final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
+    await answer(sid, w.id);
+
+    await c.read(courseRepoProvider).delete(courseId);
+    expect(await db.select(db.words).get(), isEmpty);
+    expect(await db.select(db.studySessions).get(), isEmpty);
+    expect(await db.select(db.answerLogs).get(), isEmpty);
+    expect(await db.select(db.statusLogs).get(), isEmpty);
+  });
+
+  test('menambah file ke pembelajaran lama tidak menghapus progres', () async {
+    final courseId = await seedCourse(words: 2);
+    final service = c.read(studyServiceProvider);
+    final sid = (await service.startHafalin(courseId, count: 1, random: false))!;
+    final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
+    await answer(sid, w.id);
+
+    await c.read(wordRepoProvider).addAll(courseId, const [
+      WordDraft(indonesian: 'baru', foreign: 'neu'),
+    ]);
+    final rows = await c.read(wordRepoProvider).byCourse(courseId);
+    expect(rows.length, 3);
+    expect(rows.first.memorized, isTrue);
+    expect(rows.last.fileOrder, 3);
+  });
+
+  test('Kata Bandel dari riwayat percobaan pertama', () async {
+    final courseId = await seedCourse(words: 2);
+    final service = c.read(studyServiceProvider);
+    final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
+    for (var i = 0; i < 3; i++) {
+      final sid = (await service.startHafalin(
+        courseId,
+        count: 1,
+        random: false,
+        wordIds: [w.id],
+      ))!;
+      await answer(sid, w.id, result: AnswerResult.salah);
+      // Pengulangan di akhir sesi tidak ikut dihitung.
+      await answer(sid, w.id, first: false);
+    }
+    expect(await service.stubbornWords(courseId), [w.id]);
+  });
+
+  test('cadangan bisa dipulihkan utuh, dan file rusak tidak mengubah data',
+      () async {
+    final courseId = await seedCourse(words: 3);
+    final service = c.read(studyServiceProvider);
+    final sid = (await service.startHafalin(courseId, count: 3, random: false))!;
+    final w = (await c.read(wordRepoProvider).byCourse(courseId)).first;
+    await answer(sid, w.id);
+    await c.read(settingsRepoProvider).set('tema', 'gelap');
+
+    final backup = c.read(backupServiceProvider);
+    final json = await backup.export(now);
+
+    // File rusak: data tetap.
+    expect(backup.check('{bukan json').ok, isFalse);
+    expect((await db.select(db.words).get()).length, 3);
+
+    // Ubah data lalu pulihkan.
+    await c.read(courseRepoProvider).delete(courseId);
+    await c.read(settingsRepoProvider).set('tema', 'terang');
+    final check = backup.check(json);
+    expect(check.ok, isTrue);
+    await backup.restore(check);
+
+    final words = await db.select(db.words).get();
+    expect(words.length, 3);
+    expect(words.firstWhere((x) => x.id == w.id).memorized, isTrue);
+    expect((await db.select(db.answerLogs).get()).length, 1);
+    expect((await c.read(settingsRepoProvider).all())['tema'], 'gelap');
+  });
+
+  test('sesi aktif lama ditinggal saat sesi baru dimulai', () async {
+    final courseId = await seedCourse();
+    final service = c.read(studyServiceProvider);
+    final a = (await service.startHafalin(courseId, count: 2, random: false))!;
+    final b = (await service.startHafalin(courseId, count: 2, random: false))!;
+    expect((await c.read(sessionRepoProvider).get(a))!.status, 'ditinggal');
+    expect((await c.read(sessionRepoProvider).get(b))!.status, 'aktif');
+  });
+
+  test('Belajar Hari Ini memakai pembelajaran yang terakhir dibuka', () async {
+    final a = await seedCourse(words: 8);
+    now = now.add(const Duration(minutes: 1));
+    final b = await c
+        .read(courseRepoProvider)
+        .create(name: 'Inggris', language: 'en', now: now);
+    await c.read(wordRepoProvider).addAll(b, const [
+      WordDraft(indonesian: 'buku', foreign: 'book'),
+    ]);
+    now = now.add(const Duration(minutes: 1));
+    await c.read(courseRepoProvider).markOpened(a, now);
+
+    final plan = await c.read(studyServiceProvider).todayPlan();
+    expect(plan.newCourseId, a);
+    expect(plan.newCount, 5);
+    expect(plan.totalDue, 0);
+  });
+
+  test('rekor Kilat per pembelajaran', () async {
+    final courseId = await seedCourse();
+    final repo = c.read(courseRepoProvider);
+    expect(await repo.saveKilatScore(courseId, 7, now), isTrue);
+    expect(await repo.saveKilatScore(courseId, 5, now), isFalse);
+    expect((await repo.kilatRecord(courseId))!.bestScore, 7);
+  });
+}

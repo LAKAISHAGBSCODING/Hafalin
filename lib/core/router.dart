@@ -1,0 +1,131 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../domain/models.dart';
+import '../features/course/add_course_page.dart';
+import '../features/course/course_page.dart';
+import '../features/course/import_page.dart';
+import '../features/course/manage_words_page.dart';
+import '../features/course/word_lists_page.dart';
+import '../features/home/home_page.dart';
+import '../features/practice/kilat_page.dart';
+import '../features/practice/practice_list_page.dart';
+import '../features/practice/practice_setup_page.dart';
+import '../features/session/session_page.dart';
+import '../features/settings/settings_page.dart';
+import '../features/setup/hafalin_setup_page.dart';
+import '../features/setup/review_setup_page.dart';
+import '../features/stats/stats_page.dart';
+import '../features/today/today_page.dart';
+import 'shell.dart';
+
+final _rootKey = GlobalKey<NavigatorState>();
+
+int _id(GoRouterState s, String name) => int.parse(s.pathParameters[name]!);
+
+/// Dibuat sekali, bukan di dalam build.
+final appRouter = GoRouter(
+  navigatorKey: _rootKey,
+  initialLocation: '/beranda',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => AppShell(shell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/beranda',
+              builder: (_, _) => const HomePage(),
+              routes: [
+                GoRoute(
+                  path: 'tambah',
+                  builder: (_, _) => const AddCoursePage(),
+                ),
+                GoRoute(
+                  path: 'kursus/:id',
+                  builder: (_, s) => CoursePage(courseId: _id(s, 'id')),
+                  routes: [
+                    GoRoute(
+                      path: 'kata',
+                      builder: (_, s) =>
+                          ManageWordsPage(courseId: _id(s, 'id')),
+                    ),
+                    GoRoute(
+                      path: 'daftar',
+                      builder: (_, s) => WordListsPage(
+                        courseId: _id(s, 'id'),
+                        initialTab: s.uri.queryParameters['tab'] == 'hafal'
+                            ? 1
+                            : 0,
+                      ),
+                    ),
+                    GoRoute(
+                      path: 'latihan',
+                      builder: (_, s) =>
+                          PracticeListPage(courseId: _id(s, 'id')),
+                    ),
+                    GoRoute(
+                      path: 'impor',
+                      builder: (_, s) => ImportPage(courseId: _id(s, 'id')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/statistik',
+              builder: (_, _) => const StatsPage(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/pengaturan',
+              builder: (_, _) => const SettingsPage(),
+            ),
+          ],
+        ),
+      ],
+    ),
+    // Halaman sesi: navigasi bawah disembunyikan.
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/hari-ini',
+      builder: (_, _) => const TodayPage(),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/hafalin/:id',
+      builder: (_, s) => HafalinSetupPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/ulas/:id',
+      builder: (_, s) => ReviewSetupPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/latihan/:id/:type',
+      builder: (_, s) => PracticeSetupPage(
+        courseId: _id(s, 'id'),
+        type: PracticeType.fromId(s.pathParameters['type'])!,
+        presetWordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/kilat/:id',
+      builder: (_, s) => KilatPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/sesi/:id',
+      builder: (_, s) => SessionPage(sessionId: _id(s, 'id')),
+    ),
+  ],
+);

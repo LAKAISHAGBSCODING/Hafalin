@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/models.dart';
 import '../features/confusion/confusion_page.dart';
 import '../features/course/add_course_page.dart';
+import '../features/course/book_page.dart';
 import '../features/course/course_page.dart';
 import '../features/course/import_page.dart';
 import '../features/course/manage_words_page.dart';
@@ -13,6 +14,7 @@ import '../features/games/match_page.dart';
 import '../features/home/home_page.dart';
 import '../features/listen/listen_page.dart';
 import '../features/practice/kilat_page.dart';
+import '../domain/stages.dart';
 import '../features/stages/flashcards_page.dart';
 import '../features/practice/practice_setup_page.dart';
 import '../features/search/search_page.dart';
@@ -94,9 +96,14 @@ final appRouter = GoRouter(
     // Halaman sesi: navigasi bawah disembunyikan.
     GoRoute(
       parentNavigatorKey: _rootKey,
-      path: '/tahap/:id',
+      path: '/kategori/:id',
       builder: (_, s) =>
           StagePage(courseId: int.parse(s.pathParameters['id']!)),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/buku/:id',
+      builder: (_, s) => BookPage(courseId: _id(s, 'id')),
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,
@@ -124,12 +131,12 @@ final appRouter = GoRouter(
         final x = s.extra;
         return FlashcardsPage(
           courseId: _id(s, 'id'),
-          wordIds: x is ({List<int> ids, int stage})
+          wordIds: x is ({List<int> ids, Stage stage})
               ? x.ids
               : x is List<int>
               ? x
               : const [],
-          stageNumber: x is ({List<int> ids, int stage}) ? x.stage : null,
+          stage: x is ({List<int> ids, Stage stage}) ? x.stage : null,
         );
       },
     ),

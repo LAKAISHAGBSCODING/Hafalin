@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/spreadsheet.dart';
 import '../../domain/ai_prompt.dart';
+import '../../domain/categories.dart';
 import '../../domain/import_parser.dart';
 import '../../domain/language.dart';
 import '../../domain/word_view.dart';
@@ -74,19 +75,28 @@ Future<void> downloadTemplate(BuildContext context, WidgetRef ref) async {
 
 /// Tombol di bawah pilihan file: contoh template dan prompt untuk AI.
 class ImportHelpButtons extends ConsumerWidget {
-  const ImportHelpButtons({super.key, required this.language});
+  const ImportHelpButtons({
+    super.key,
+    required this.language,
+    this.categories = const [],
+  });
   final Language language;
 
+  /// Kategori yang sudah ada, disebut di prompt supaya namanya sama.
+  final List<String> categories;
+
   Future<void> _copyPrompt(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: aiCsvPrompt(language)));
+    await Clipboard.setData(
+      ClipboardData(text: aiCsvPrompt(language, categories: categories)),
+    );
     if (!context.mounted) return;
     await showAlert(
       context,
       title: 'Prompt tersalin',
       message:
           '1. Tempel ke ChatGPT, Gemini, atau Claude.\n'
-          '2. Ganti bagian dalam [kurung siku], misalnya topik dan jumlah '
-          'kata.\n'
+          '2. Ganti bagian dalam [kurung siku], misalnya topik, jumlah '
+          'kata, dan kategori.\n'
           '3. Unduh file CSV-nya, lalu unggah di sini.',
       confirmLabel: 'Oke',
       align: TextAlign.start,
@@ -172,6 +182,10 @@ class ImportPreviewView extends StatelessWidget {
               ],
             ),
           ],
+          if (p.ready.isNotEmpty) ...[
+            const SizedBox(height: Dimens.s3),
+            _CategoryLine(p.ready),
+          ],
           if (picked.checkLetters) ...[
             const SizedBox(height: Dimens.s3),
             Text(
@@ -237,6 +251,46 @@ class ImportPreviewView extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Kategori yang terbaca dari file beserta jumlah katanya.
+class _CategoryLine extends StatelessWidget {
+  const _CategoryLine(this.words);
+  final List<WordDraft> words;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final groups = groupByCategory(words, (w) => w.category);
+    final named = groups.where((g) => g.name.isNotEmpty).length;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.folder_outlined, color: c.primary),
+        const SizedBox(width: Dimens.s2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                named == 0 ? 'Belum ada kategori' : '$named kategori',
+                style: t.titleSmall,
+              ),
+              Text(
+                named == 0
+                    ? 'Tambahkan kolom Kategori di file supaya katanya '
+                          'dikelompokkan. Boleh juga menyusul nanti.'
+                    : [for (final g in groups) '${g.label} ${g.items.length}']
+                          .join(' · '),
+                style: t.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

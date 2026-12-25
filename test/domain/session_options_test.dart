@@ -3,13 +3,15 @@ import 'package:hafalin/domain/models.dart';
 import 'package:hafalin/domain/session_engine.dart';
 
 void main() {
-  test('nomor tahap ikut tersimpan dan sesi lama tetap terbaca', () {
+  test('bagian dan kategori ikut tersimpan dan sesi lama tetap terbaca', () {
     const o = SessionOptions(
       context: AnswerContext.bebas,
       practice: PracticeType.bebas,
       stage: 3,
+      category: 'hewan',
     );
-    expect(SessionOptions.fromJson(o.toJson()).stage, 3);
+    final back = SessionOptions.fromJson(o.toJson());
+    expect((back.category, back.stage), ('hewan', 3));
     expect(
       SessionOptions.fromJson({'context': 'bebas', 'practice': 'bebas'}).stage,
       isNull,

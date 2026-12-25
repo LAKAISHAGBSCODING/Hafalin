@@ -534,6 +534,18 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _starredMeta = const VerificationMeta(
     'starred',
   );
@@ -620,6 +632,7 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     exampleMeaning,
     mnemonic,
     note,
+    category,
     starred,
     memorized,
     level,
@@ -705,6 +718,12 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
       context.handle(
         _noteMeta,
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
       );
     }
     if (data.containsKey('starred')) {
@@ -801,6 +820,10 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
       starred: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}starred'],
@@ -850,6 +873,9 @@ class Word extends DataClass implements Insertable<Word> {
   /// Penjelasan singkat (sejak skema 2).
   final String note;
 
+  /// Kelompok kata, misalnya "Hewan" (sejak skema 5).
+  final String category;
+
   /// Ditandai bintang oleh pengguna (sejak skema 4).
   final bool starred;
   final bool memorized;
@@ -868,6 +894,7 @@ class Word extends DataClass implements Insertable<Word> {
     required this.exampleMeaning,
     required this.mnemonic,
     required this.note,
+    required this.category,
     required this.starred,
     required this.memorized,
     required this.level,
@@ -888,6 +915,7 @@ class Word extends DataClass implements Insertable<Word> {
     map['example_meaning'] = Variable<String>(exampleMeaning);
     map['mnemonic'] = Variable<String>(mnemonic);
     map['note'] = Variable<String>(note);
+    map['category'] = Variable<String>(category);
     map['starred'] = Variable<bool>(starred);
     map['memorized'] = Variable<bool>(memorized);
     map['level'] = Variable<int>(level);
@@ -915,6 +943,7 @@ class Word extends DataClass implements Insertable<Word> {
       exampleMeaning: Value(exampleMeaning),
       mnemonic: Value(mnemonic),
       note: Value(note),
+      category: Value(category),
       starred: Value(starred),
       memorized: Value(memorized),
       level: Value(level),
@@ -946,6 +975,7 @@ class Word extends DataClass implements Insertable<Word> {
       exampleMeaning: serializer.fromJson<String>(json['exampleMeaning']),
       mnemonic: serializer.fromJson<String>(json['mnemonic']),
       note: serializer.fromJson<String>(json['note']),
+      category: serializer.fromJson<String>(json['category']),
       starred: serializer.fromJson<bool>(json['starred']),
       memorized: serializer.fromJson<bool>(json['memorized']),
       level: serializer.fromJson<int>(json['level']),
@@ -968,6 +998,7 @@ class Word extends DataClass implements Insertable<Word> {
       'exampleMeaning': serializer.toJson<String>(exampleMeaning),
       'mnemonic': serializer.toJson<String>(mnemonic),
       'note': serializer.toJson<String>(note),
+      'category': serializer.toJson<String>(category),
       'starred': serializer.toJson<bool>(starred),
       'memorized': serializer.toJson<bool>(memorized),
       'level': serializer.toJson<int>(level),
@@ -988,6 +1019,7 @@ class Word extends DataClass implements Insertable<Word> {
     String? exampleMeaning,
     String? mnemonic,
     String? note,
+    String? category,
     bool? starred,
     bool? memorized,
     int? level,
@@ -1005,6 +1037,7 @@ class Word extends DataClass implements Insertable<Word> {
     exampleMeaning: exampleMeaning ?? this.exampleMeaning,
     mnemonic: mnemonic ?? this.mnemonic,
     note: note ?? this.note,
+    category: category ?? this.category,
     starred: starred ?? this.starred,
     memorized: memorized ?? this.memorized,
     level: level ?? this.level,
@@ -1030,6 +1063,7 @@ class Word extends DataClass implements Insertable<Word> {
           : this.exampleMeaning,
       mnemonic: data.mnemonic.present ? data.mnemonic.value : this.mnemonic,
       note: data.note.present ? data.note.value : this.note,
+      category: data.category.present ? data.category.value : this.category,
       starred: data.starred.present ? data.starred.value : this.starred,
       memorized: data.memorized.present ? data.memorized.value : this.memorized,
       level: data.level.present ? data.level.value : this.level,
@@ -1058,6 +1092,7 @@ class Word extends DataClass implements Insertable<Word> {
           ..write('exampleMeaning: $exampleMeaning, ')
           ..write('mnemonic: $mnemonic, ')
           ..write('note: $note, ')
+          ..write('category: $category, ')
           ..write('starred: $starred, ')
           ..write('memorized: $memorized, ')
           ..write('level: $level, ')
@@ -1080,6 +1115,7 @@ class Word extends DataClass implements Insertable<Word> {
     exampleMeaning,
     mnemonic,
     note,
+    category,
     starred,
     memorized,
     level,
@@ -1101,6 +1137,7 @@ class Word extends DataClass implements Insertable<Word> {
           other.exampleMeaning == this.exampleMeaning &&
           other.mnemonic == this.mnemonic &&
           other.note == this.note &&
+          other.category == this.category &&
           other.starred == this.starred &&
           other.memorized == this.memorized &&
           other.level == this.level &&
@@ -1120,6 +1157,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
   final Value<String> exampleMeaning;
   final Value<String> mnemonic;
   final Value<String> note;
+  final Value<String> category;
   final Value<bool> starred;
   final Value<bool> memorized;
   final Value<int> level;
@@ -1137,6 +1175,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.exampleMeaning = const Value.absent(),
     this.mnemonic = const Value.absent(),
     this.note = const Value.absent(),
+    this.category = const Value.absent(),
     this.starred = const Value.absent(),
     this.memorized = const Value.absent(),
     this.level = const Value.absent(),
@@ -1155,6 +1194,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.exampleMeaning = const Value.absent(),
     this.mnemonic = const Value.absent(),
     this.note = const Value.absent(),
+    this.category = const Value.absent(),
     this.starred = const Value.absent(),
     this.memorized = const Value.absent(),
     this.level = const Value.absent(),
@@ -1176,6 +1216,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Expression<String>? exampleMeaning,
     Expression<String>? mnemonic,
     Expression<String>? note,
+    Expression<String>? category,
     Expression<bool>? starred,
     Expression<bool>? memorized,
     Expression<int>? level,
@@ -1194,6 +1235,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
       if (exampleMeaning != null) 'example_meaning': exampleMeaning,
       if (mnemonic != null) 'mnemonic': mnemonic,
       if (note != null) 'note': note,
+      if (category != null) 'category': category,
       if (starred != null) 'starred': starred,
       if (memorized != null) 'memorized': memorized,
       if (level != null) 'level': level,
@@ -1214,6 +1256,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Value<String>? exampleMeaning,
     Value<String>? mnemonic,
     Value<String>? note,
+    Value<String>? category,
     Value<bool>? starred,
     Value<bool>? memorized,
     Value<int>? level,
@@ -1232,6 +1275,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
       exampleMeaning: exampleMeaning ?? this.exampleMeaning,
       mnemonic: mnemonic ?? this.mnemonic,
       note: note ?? this.note,
+      category: category ?? this.category,
       starred: starred ?? this.starred,
       memorized: memorized ?? this.memorized,
       level: level ?? this.level,
@@ -1274,6 +1318,9 @@ class WordsCompanion extends UpdateCompanion<Word> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (starred.present) {
       map['starred'] = Variable<bool>(starred.value);
     }
@@ -1308,6 +1355,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
           ..write('exampleMeaning: $exampleMeaning, ')
           ..write('mnemonic: $mnemonic, ')
           ..write('note: $note, ')
+          ..write('category: $category, ')
           ..write('starred: $starred, ')
           ..write('memorized: $memorized, ')
           ..write('level: $level, ')
@@ -4392,6 +4440,7 @@ typedef $$WordsTableCreateCompanionBuilder = WordsCompanion Function({
   Value<String> exampleMeaning,
   Value<String> mnemonic,
   Value<String> note,
+  Value<String> category,
   Value<bool> starred,
   Value<bool> memorized,
   Value<int> level,
@@ -4410,6 +4459,7 @@ typedef $$WordsTableUpdateCompanionBuilder = WordsCompanion Function({
   Value<String> exampleMeaning,
   Value<String> mnemonic,
   Value<String> note,
+  Value<String> category,
   Value<bool> starred,
   Value<bool> memorized,
   Value<int> level,
@@ -4526,6 +4576,11 @@ class $$WordsTableFilterComposer extends Composer<_$AppDatabase, $WordsTable> {
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4687,6 +4742,11 @@ class $$WordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get starred => $composableBuilder(
     column: $table.starred,
     builder: (column) => ColumnOrderings(column),
@@ -4780,6 +4840,9 @@ class $$WordsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
 
   GeneratedColumn<bool> get starred =>
       $composableBuilder(column: $table.starred, builder: (column) => column);
@@ -4921,6 +4984,7 @@ class $$WordsTableTableManager
                 Value<String> exampleMeaning = const Value.absent(),
                 Value<String> mnemonic = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
                 Value<bool> memorized = const Value.absent(),
                 Value<int> level = const Value.absent(),
@@ -4938,6 +5002,7 @@ class $$WordsTableTableManager
                 exampleMeaning: exampleMeaning,
                 mnemonic: mnemonic,
                 note: note,
+                category: category,
                 starred: starred,
                 memorized: memorized,
                 level: level,
@@ -4957,6 +5022,7 @@ class $$WordsTableTableManager
                 Value<String> exampleMeaning = const Value.absent(),
                 Value<String> mnemonic = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<bool> starred = const Value.absent(),
                 Value<bool> memorized = const Value.absent(),
                 Value<int> level = const Value.absent(),
@@ -4974,6 +5040,7 @@ class $$WordsTableTableManager
                 exampleMeaning: exampleMeaning,
                 mnemonic: mnemonic,
                 note: note,
+                category: category,
                 starred: starred,
                 memorized: memorized,
                 level: level,

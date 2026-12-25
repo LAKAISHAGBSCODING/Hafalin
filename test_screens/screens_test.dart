@@ -91,41 +91,51 @@ void main() {
       await c.read(wordRepoProvider).addAll(courseId, const [
         WordDraft(
           indonesian: 'mobil',
+          category: 'Kendaraan',
           foreign: 'das Auto',
           reading: 'das AU-to',
           example: 'Das Auto ist rot.',
         ),
         WordDraft(
           indonesian: 'rumah',
+          category: 'Rumah',
           foreign: 'das Haus',
           reading: 'das HAUS',
         ),
         WordDraft(
           indonesian: 'anjing',
+          category: 'Hewan',
           foreign: 'der Hund',
           reading: 'dér HUNT',
         ),
         WordDraft(
           indonesian: 'kucing',
+          category: 'Hewan',
           foreign: 'die Katze',
           reading: 'di KAT-se',
         ),
         WordDraft(
           indonesian: 'lemari',
+          category: 'Rumah',
           foreign: 'der Schrank',
           reading: 'dér SYRANK',
           example: 'Der Schrank ist voll.',
         ),
         WordDraft(
           indonesian: 'berangkat',
+          category: '',
           foreign: 'abfahren',
           reading: 'AP-fa-ren',
           example: 'Der Bus fährt gleich ab.',
         ),
-        WordDraft(indonesian: 'meja', foreign: 'der Tisch'),
-        WordDraft(indonesian: 'buku', foreign: 'das Buch'),
-        WordDraft(indonesian: 'jendela', foreign: 'das Fenster'),
-        WordDraft(indonesian: 'pintu', foreign: 'die Tür'),
+        WordDraft(category: 'Rumah', indonesian: 'meja', foreign: 'der Tisch'),
+        WordDraft(category: 'Rumah', indonesian: 'buku', foreign: 'das Buch'),
+        WordDraft(
+          category: 'Rumah',
+          indonesian: 'jendela',
+          foreign: 'das Fenster',
+        ),
+        WordDraft(category: 'Rumah', indonesian: 'pintu', foreign: 'die Tür'),
       ]);
       final words = await c.read(wordRepoProvider).byCourse(courseId);
       final logs = c.read(logRepoProvider);
@@ -189,8 +199,8 @@ void main() {
     await shot('1-beranda');
     appRouter.go('/beranda/kursus/$courseId');
     await shot('2-pelajaran');
-    await tester.tap(find.text('Lanjut Tahap 1'));
-    await shot('2a-langkah-tahap');
+    await tester.tap(find.text('Lanjut belajar'));
+    await shot('2a-langkah');
     await tester.tapAt(const Offset(200, 60));
     await settle(tester);
     final cardIds = await tester.runAsync(
@@ -198,7 +208,7 @@ void main() {
         for (final w in await c.read(wordRepoProvider).byCourse(courseId)) w.id,
       ],
     );
-    appRouter.push('/kartu/$courseId', extra: (ids: cardIds!, stage: 1));
+    appRouter.push('/kartu/$courseId', extra: cardIds!);
     await shot('2c-kartu-depan');
     await tester.tap(find.byType(CardWord).first);
     await shot('2d-kartu-belakang');
@@ -213,8 +223,14 @@ void main() {
       () => c.read(settingsRepoProvider).set('kata_per_tahap', '3'),
     );
     await tester.runAsync(() => c.read(settingsProvider.notifier).reload());
-    appRouter.push('/tahap/$courseId');
-    await shot('2b-tahap');
+    appRouter.push('/kategori/$courseId');
+    await shot('2b-kategori');
+    appRouter.pop();
+    await settle(tester);
+    appRouter.push('/buku/$courseId');
+    await shot('2f-buku-kata');
+    await tester.tap(find.textContaining('Kalimat ('));
+    await shot('2g-buku-kalimat');
     appRouter.pop();
     await settle(tester);
     appRouter.go('/statistik');

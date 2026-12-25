@@ -11,8 +11,8 @@ import 'package:hafalin/domain/import_parser.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  for (final from in [1, 2, 3]) {
-    test('skema $from naik ke 4: kata dan progres tetap', () async {
+  for (final from in [1, 2, 3, 4]) {
+    test('skema $from naik ke 5: kata dan progres tetap', () async {
       final dir = Directory.systemTemp.createTempSync('hafalin_migrasi');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}/lama.sqlite');
@@ -31,10 +31,13 @@ void main() {
         ),
       );
       await db.customStatement('UPDATE words SET memorized = 1, level = 3');
-      await db.customStatement('ALTER TABLE words DROP COLUMN starred');
-      await db.customStatement(
-        'ALTER TABLE answer_logs DROP COLUMN confused_with',
-      );
+      await db.customStatement('ALTER TABLE words DROP COLUMN category');
+      if (from < 4) {
+        await db.customStatement('ALTER TABLE words DROP COLUMN starred');
+        await db.customStatement(
+          'ALTER TABLE answer_logs DROP COLUMN confused_with',
+        );
+      }
       if (from < 3) {
         await db.customStatement(
           'ALTER TABLE words DROP COLUMN example_meaning',
@@ -55,7 +58,7 @@ void main() {
           w.mnemonic,
           w.memorized,
           w.level,
-          w.note + w.exampleMeaning,
+          w.note + w.exampleMeaning + w.category,
         ),
         ('das Auto', 'oto', true, 3, ''),
       );
@@ -69,6 +72,7 @@ void main() {
           foreign: 'das Auto',
           note: 'netral',
           exampleMeaning: 'arti',
+          category: ' Kendaraan  umum ',
         ),
       );
       await repo.setStarred(w.id, true);
@@ -79,8 +83,8 @@ void main() {
       await backup.restore(check);
       final back = (await db.select(db.words).get()).single;
       expect(
-        (back.note, back.exampleMeaning, back.starred),
-        ('netral', 'arti', true),
+        (back.note, back.exampleMeaning, back.starred, back.category),
+        ('netral', 'arti', true, 'Kendaraan umum'),
       );
     });
   }

@@ -68,6 +68,71 @@ void main() {
     await tester.runAsync(db.close);
   }
 
+  testWidgets('Kategori bebas dipilih, diingat, dan terbaca di Buku Kata', (
+    tester,
+  ) async {
+    late int id;
+    appRouter.go('/beranda');
+    final (db, c) = await boot(
+      tester,
+      seed: (c) async {
+        id = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman', language: 'de', now: DateTime.now());
+        await c.read(wordRepoProvider).addAll(id, const [
+          WordDraft(
+            indonesian: 'anjing',
+            foreign: 'der Hund',
+            example: 'Der Hund ist klein.',
+            category: 'Hewan',
+          ),
+          WordDraft(
+            indonesian: 'roti',
+            foreign: 'das Brot',
+            category: 'Makanan',
+          ),
+        ]);
+      },
+    );
+    await settle(tester);
+    appRouter.go('/beranda/kursus/$id');
+    await settle(tester);
+    expect(find.text('Hewan'), findsOneWidget);
+
+    // Kategori kedua boleh dipelajari duluan.
+    await tester.tap(find.text('Semua kategori'));
+    await settle(tester);
+    await tester.tap(find.text('Makanan'));
+    await settle(tester);
+    await tester.tap(find.text('1. Kenali'));
+    await settle(tester);
+    expect(find.text('Kenali · Makanan'), findsOneWidget);
+    appRouter.pop();
+    await settle(tester);
+    appRouter.pop();
+    await settle(tester);
+    expect(find.text('Makanan'), findsOneWidget);
+    expect(find.text('Hewan'), findsNothing);
+
+    await tester.tap(find.text('Buku Kata'));
+    await settle(tester);
+    expect(find.text('der Hund'), findsOneWidget);
+    expect(find.text('das Brot'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Makanan'));
+    await settle(tester);
+    expect(find.text('der Hund'), findsNothing);
+    await tester.tap(find.text('Kalimat (1)'));
+    await settle(tester);
+    expect(find.text('Belum ada kalimat'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Semua'));
+    await settle(tester);
+    expect(find.text('Der Hund ist klein.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    appRouter.pop();
+    await settle(tester);
+    await shutdown(tester, db, c);
+  });
+
   testWidgets('Beranda kosong menampilkan ajakan tambah', (tester) async {
     appRouter.go('/beranda');
     final (db, c) = await boot(tester);

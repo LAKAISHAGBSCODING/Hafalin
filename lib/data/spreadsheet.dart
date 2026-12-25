@@ -100,7 +100,7 @@ class Spreadsheet {
     return v.toString();
   }
 
-  /// File .xlsx 7 kolom.
+  /// File .xlsx dengan semua kolom di [ImportColumns.all].
   Uint8List buildXlsx(List<WordDraft> words) {
     final book = Excel.createExcel();
     const name = 'Kosakata';
@@ -119,6 +119,7 @@ class Spreadsheet {
         TextCellValue(w.exampleMeaning),
         TextCellValue(w.mnemonic),
         TextCellValue(w.note),
+        TextCellValue(w.category),
       ]);
     }
     for (var i = 0; i < ImportColumns.all.length; i++) {
@@ -139,6 +140,7 @@ class Spreadsheet {
       example: 'Das Auto ist rot.',
       exampleMeaning: 'Mobil itu merah.',
       mnemonic: 'otomotif',
+      category: 'Kendaraan',
     ),
     WordDraft(
       indonesian: 'rumah',
@@ -147,6 +149,7 @@ class Spreadsheet {
       example: 'Mein Haus ist klein.',
       exampleMeaning: 'Rumahku kecil.',
       mnemonic: 'house',
+      category: 'Rumah',
     ),
     WordDraft(
       indonesian: 'apel',
@@ -155,6 +158,7 @@ class Spreadsheet {
       example: 'Ich esse einen Apfel.',
       exampleMeaning: 'Aku makan sebuah apel.',
       mnemonic: 'apel',
+      category: 'Makanan',
     ),
     WordDraft(
       indonesian: 'ini',
@@ -163,6 +167,7 @@ class Spreadsheet {
       example: 'Dieser Kaffee ist gut.',
       exampleMeaning: 'Kopi ini enak.',
       note: 'dieser untuk kata der, diese untuk die, dieses untuk das',
+      category: 'Kata tunjuk',
     ),
   ]);
 }

@@ -269,6 +269,8 @@ void main() {
     await settle();
     await tester.tap(find.text('Mulai'));
     await settle();
+    // Pilihan hanya menampilkan jawaban pertama.
+    String shown((String, String) w) => w.$2.split(';').first;
     // Satu jawaban salah, lalu satu jawaban benar.
     for (final right in [false, true]) {
       final prompt = _words.firstWhere(
@@ -277,9 +279,9 @@ void main() {
       final pick = right
           ? prompt
           : _words.firstWhere(
-              (w) => w != prompt && find.text(w.$2).evaluate().isNotEmpty,
+              (w) => w != prompt && find.text(shown(w)).evaluate().isNotEmpty,
             );
-      await tester.tap(find.text(pick.$2));
+      await tester.tap(find.text(shown(pick)));
       await settle();
     }
     await tester.tap(find.text('Selesai'));

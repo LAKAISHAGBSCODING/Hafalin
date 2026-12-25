@@ -5,8 +5,9 @@ const backupFormatId = 'hafalin-backup';
 
 /// Versi 2 menambah kolom Catatan (note) pada kata, versi 3 menambah arti
 /// contoh kalimat (exampleMeaning), versi 4 menambah bintang (starred) dan
-/// kata yang tertukar (confusedWith, boleh tidak ada).
-const backupFormatVersion = 4;
+/// kata yang tertukar (confusedWith, boleh tidak ada), versi 5 menambah
+/// kategori (category).
+const backupFormatVersion = 5;
 
 /// Kolom wajib dan tipenya per tabel. 'int', 'str', 'bool', 'date' (ISO
 /// string), dan akhiran '?' berarti boleh null.
@@ -30,6 +31,7 @@ const backupSchema = <String, Map<String, String>>{
     'exampleMeaning': 'str',
     'mnemonic': 'str',
     'note': 'str',
+    'category': 'str',
     'starred': 'bool',
     'memorized': 'bool',
     'level': 'int',
@@ -151,6 +153,7 @@ class BackupValidator {
           if (version < 2) row.putIfAbsent('note', () => '');
           if (version < 3) row.putIfAbsent('exampleMeaning', () => '');
           if (version < 4) row.putIfAbsent('starred', () => false);
+          if (version < 5) row.putIfAbsent('category', () => '');
         }
         for (final col in table.value.entries) {
           if (!_typeOk(row[col.key], col.value)) {

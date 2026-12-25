@@ -32,7 +32,7 @@ class _CoursePageState extends ConsumerState<CoursePage> {
   @override
   void initState() {
     super.initState();
-    // Dipakai Belajar Hari Ini untuk memilih sumber kata baru.
+    // Urutan pembelajaran di Beranda: yang terakhir dibuka paling atas.
     Future.microtask(() async {
       await ref
           .read(courseRepoProvider)
@@ -179,10 +179,17 @@ class _Body extends ConsumerWidget {
         ] else ...[
           const SizedBox(height: Dimens.s5),
           _StageCard(courseId: id),
-          if (memorized > 0) ...[
-            const SizedBox(height: Dimens.s3),
-            ListGroup(
-              children: [
+          const SizedBox(height: Dimens.s3),
+          ListGroup(
+            children: [
+              ListGroupRow(
+                icon: Icons.menu_book_rounded,
+                title: 'Buku Kata',
+                subtitle: 'Baca semua kata dan kalimat, tanpa latihan',
+                color: HafalinColors.tileTeal,
+                onTap: () => context.push('/buku/$id'),
+              ),
+              if (memorized > 0)
                 ListGroupRow(
                   icon: Icons.replay_rounded,
                   title: 'Ulas Ulang',
@@ -193,9 +200,8 @@ class _Body extends ConsumerWidget {
                   badge: due,
                   onTap: () => context.push('/ulas/$id'),
                 ),
-              ],
-            ),
-          ],
+            ],
+          ),
           const SizedBox(height: Dimens.s6),
           _PracticeList(courseId: id),
         ],
@@ -204,8 +210,8 @@ class _Body extends ConsumerWidget {
   }
 }
 
-/// Kartu utama: tahap yang sedang berjalan. Satu tombol besar membuka
-/// langkah Kenali, Latih, dan Uji untuk tahap itu.
+/// Kartu utama: kategori yang sedang dipelajari. Satu tombol besar membuka
+/// langkah Kenali, Latih, dan Uji untuk bagian itu.
 class _StageCard extends ConsumerWidget {
   const _StageCard({required this.courseId});
   final int courseId;
@@ -218,6 +224,8 @@ class _StageCard extends ConsumerWidget {
     if (plan == null) return const SizedBox(height: 170);
     final cur = plan.current;
     final done = plan.allDone || cur == null;
+    final cat = cur == null ? null : plan.categoryOf(cur);
+    final parts = cat?.stages.length ?? 1;
     return Container(
       decoration: BoxDecoration(
         gradient: HafalinColors.brandGradient,
@@ -232,9 +240,9 @@ class _StageCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  done
-                      ? 'Semua tahap selesai'
-                      : 'Tahap ${cur.number} dari ${plan.stages.length}',
+                  done ? 'Semua kategori selesai' : cat!.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: t.titleLarge?.copyWith(
                     color: fg,
                     fontWeight: FontWeight.w700,
@@ -243,8 +251,8 @@ class _StageCard extends ConsumerWidget {
               ),
               const SizedBox(width: Dimens.s2),
               _GlassPill(
-                label: 'Semua tahap',
-                onTap: () => context.push('/tahap/$courseId'),
+                label: plan.categorized ? 'Semua kategori' : 'Lihat semua',
+                onTap: () => context.push('/kategori/$courseId'),
               ),
             ],
           ),
@@ -264,7 +272,8 @@ class _StageCard extends ConsumerWidget {
           Text(
             done
                 ? 'Semua kata sudah hafal. Jaga dengan Ulas Ulang.'
-                : '${cur.memorized}/${cur.total} kata hafal di tahap ini',
+                : '${parts > 1 ? 'Bagian ${cur.number} dari $parts · ' : ''}'
+                      '${cur.memorized}/${cur.total} kata hafal',
             style: t.bodyMedium?.copyWith(color: fg.withValues(alpha: 0.88)),
           ),
           const SizedBox(height: Dimens.s5),
@@ -281,10 +290,14 @@ class _StageCard extends ConsumerWidget {
                 ),
               ),
               onPressed: done
-                  ? () => context.push('/tahap/$courseId')
+                  ? () => context.push('/kategori/$courseId')
                   : () => showStageSheet(context, ref, courseId, plan, cur),
               child: Text(
-                done ? 'Lihat semua tahap' : 'Lanjut Tahap ${cur.number}',
+                done
+                    ? 'Lihat semua kategori'
+                    : cur.memorized == 0
+                    ? 'Mulai belajar'
+                    : 'Lanjut belajar',
               ),
             ),
           ),
@@ -328,8 +341,8 @@ class _GlassPill extends StatelessWidget {
   }
 }
 
-/// Latihan dalam kisi berwarna. Secara bawaan soalnya dari tahap yang sedang
-/// berjalan supaya kata tahap itu makin familiar.
+/// Latihan dalam kisi berwarna. Secara bawaan soalnya dari kategori yang
+/// sedang dipelajari supaya katanya makin familiar.
 class _PracticeList extends ConsumerStatefulWidget {
   const _PracticeList({required this.courseId});
   final int courseId;
@@ -347,7 +360,8 @@ class _PracticeListState extends ConsumerState<_PracticeList> {
     final t = Theme.of(context).textTheme;
     final plan = ref.watch(stagePlanProvider(id)).value;
     final a = ref.watch(practiceAvailabilityProvider(id)).value;
-    final cur = plan == null || plan.allDone ? null : plan.current;
+    // Kalau bagian itu sudah mencakup semua kata, tidak ada yang dipilih.
+    final cur = plan == null || plan.stages.length < 2 ? null : plan.current;
     final scoped = _stageOnly && cur != null;
     final ids = scoped ? cur.wordIds : null;
     final starred = [
@@ -396,8 +410,11 @@ class _PracticeListState extends ConsumerState<_PracticeList> {
           Segments<bool>(
             values: const [true, false],
             selected: _stageOnly,
-            label: (v) =>
-                v ? 'Tahap ${cur.number} (${cur.total} kata)' : 'Semua kata',
+            label: (v) => !v
+                ? 'Semua kata'
+                : plan!.categoryOf(cur).stages.length > 1
+                ? 'Bagian ini (${cur.total} kata)'
+                : 'Kategori ini (${cur.total} kata)',
             onSelected: (v) => setState(() => _stageOnly = v),
           ),
         ],

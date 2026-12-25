@@ -28,7 +28,7 @@ class ArrangePage extends ConsumerStatefulWidget {
   const ArrangePage({super.key, required this.courseId, this.wordIds});
   final int courseId;
 
-  /// Kalau diisi, hanya dari kata ini (misalnya satu tahap).
+  /// Kalau diisi, hanya dari kata ini (misalnya satu kategori).
   final List<int>? wordIds;
 
   @override
@@ -62,7 +62,7 @@ class _ArrangePageState extends ConsumerState<ArrangePage> {
     ];
     final only = widget.wordIds?.toSet();
     var items = build(_all.where((w) => only == null || only.contains(w.id)));
-    // Tahap tanpa kalimat yang cocok memakai semua kata.
+    // Kategori tanpa kalimat yang cocok memakai semua kata.
     if (items.isEmpty) items = build(_all);
     items.shuffle(_rng);
     _items = items.take(_maxSentences).toList();

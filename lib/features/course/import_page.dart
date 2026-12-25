@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../data/database.dart';
+import '../../domain/categories.dart';
 import '../../domain/import_parser.dart';
 import '../../domain/language.dart';
 import 'course_providers.dart';
@@ -75,8 +77,8 @@ class _ImportPageState extends ConsumerState<ImportPage> {
     context,
     title: 'Perbarui $n kata lama?',
     message:
-        'Cara Baca, Contoh Kalimat dan artinya, kata mirip, dan Catatan '
-        'diganti dengan isi dari file. Kolom yang kosong di file tidak '
+        'Cara Baca, Contoh Kalimat dan artinya, kata mirip, Catatan, '
+        'dan Kategori diganti dengan isi dari file. Kolom yang kosong di file tidak '
         'menghapus isi lama, dan progres hafalan tidak berubah.',
     confirmLabel: 'Perbarui',
     cancelLabel: 'Lewati',
@@ -110,6 +112,14 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                 label: Text(picked == null ? 'Pilih file' : 'Ganti file'),
               ),
               ImportHelpButtons(
+                categories: [
+                  for (final g in groupByCategory(
+                    ref.watch(courseWordsProvider(widget.courseId)).value ??
+                        const <Word>[],
+                    (w) => w.category,
+                  ))
+                    if (g.name.isNotEmpty) g.name,
+                ],
                 language: Language.of(
                   ref.watch(courseProvider(widget.courseId)).value?.language ??
                       Language.other,

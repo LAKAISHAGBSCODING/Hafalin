@@ -209,6 +209,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         exampleMeaning: w.exampleMeaning,
         mnemonic: text.trim(),
         note: w.note,
+        category: w.category,
       );
     }
     if (mounted) setState(() {});

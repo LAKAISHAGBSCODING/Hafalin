@@ -137,6 +137,7 @@ void main() {
     expect(old.data!['words']!.single['note'], '');
     expect(old.data!['words']!.single['exampleMeaning'], '');
     expect(old.data!['words']!.single['starred'], isFalse);
+    expect(old.data!['words']!.single['category'], '');
     expect(const BackupValidator().validate(backup(2)).ok, isFalse);
   });
 }

@@ -24,7 +24,7 @@ class MatchPage extends ConsumerStatefulWidget {
   const MatchPage({super.key, required this.courseId, this.wordIds});
   final int courseId;
 
-  /// Kalau diisi, hanya dari kata ini (misalnya satu tahap).
+  /// Kalau diisi, hanya dari kata ini (misalnya satu kategori).
   final List<int>? wordIds;
 
   @override
@@ -68,7 +68,7 @@ class _MatchPageState extends ConsumerState<MatchPage> {
         if (only == null || only.contains(w.id)) w,
     ];
     var rounds = buildMatchRounds(scoped, _rng);
-    // Tahap yang katanya terlalu sedikit memakai semua kata.
+    // Kategori yang katanya terlalu sedikit memakai semua kata.
     if (rounds.isEmpty) rounds = buildMatchRounds(_all, _rng);
     _rounds = rounds;
     _round = 0;

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,24 +8,29 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/repositories.dart' show WordX;
+import '../../domain/ai_prompt.dart';
+import '../../domain/categories.dart';
 import '../../domain/choice_builder.dart';
 import '../../domain/models.dart';
 import '../../domain/stages.dart';
 import '../course/course_providers.dart';
 import '../study/study_service.dart';
 
-/// Tahap belajar satu pembelajaran, dihitung dari daftar kata dan ukuran
-/// tahap di Pengaturan.
+/// Kategori dan bagiannya di satu pembelajaran, dihitung dari daftar kata dan
+/// jumlah kata per bagian di Pengaturan.
 final stagePlanProvider = Provider.family<AsyncValue<StagePlan>, int>((
   ref,
   courseId,
 ) {
   final words = ref.watch(courseWordsProvider(courseId));
-  final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
+  final settings = ref.watch(settingsProvider).value;
+  final size = settings?.stageSize ?? 20;
   return words.whenData(
     (list) => StagePlan.build(
       [for (final w in list) (w.id, w.fileOrder, w.memorized)],
       size,
+      categories: {for (final w in list) w.id: w.category},
+      focus: settings?.focusOf(courseId),
       // Kata yang belum pernah hafal tidak punya tanggal terakhir diulas.
       lapsed: {
         for (final w in list)
@@ -34,7 +40,7 @@ final stagePlanProvider = Provider.family<AsyncValue<StagePlan>, int>((
   );
 });
 
-/// Tiga langkah dalam satu tahap: kenali dulu, latih, lalu uji.
+/// Tiga langkah dalam satu bagian: kenali dulu, latih, lalu uji.
 enum StageStep {
   kenali('Kenali', Icons.style_rounded, HafalinColors.tilePurple),
   latih('Latih', Icons.grid_view_rounded, HafalinColors.tileBlue),
@@ -51,14 +57,14 @@ enum StageStep {
     StageStep.latih => 'Pilih jawaban yang benar dari 4 pilihan',
     StageStep.uji =>
       state == StageState.done
-          ? 'Ketik ulang semua kata tahap ini'
+          ? 'Ketik ulang semua kata di sini'
           : 'Ketik jawabannya. Yang benar masuk Sudah Hafal',
   };
 }
 
-/// Jalankan satu langkah tahap. Kenali dan Latih memakai kata yang belum
-/// hafal (atau semua kata tahap kalau sudah hafal semua). Uji di tahap yang
-/// sedang berjalan memakai Hafalin, di tahap selesai memakai latihan Ketik.
+/// Jalankan satu langkah belajar. Kenali dan Latih memakai kata yang belum
+/// hafal (atau semua kata bagian itu kalau sudah hafal semua). Uji di bagian yang
+/// belum selesai memakai Hafalin, di bagian selesai memakai latihan Ketik.
 Future<void> startStageStep(
   BuildContext context,
   WidgetRef ref,
@@ -75,9 +81,17 @@ Future<void> startStageStep(
   if (state == StageState.locked) {
     showMessage(
       context,
-      'Selesaikan Tahap ${plan.current?.number ?? stage.number - 1} dulu.',
+      'Selesaikan Bagian '
+      '${plan.categoryOf(stage).current?.number ?? stage.number - 1} dulu.',
     );
     return;
+  }
+  // Diingat supaya Menu Pembelajaran melanjutkan kategori ini.
+  if (plan.focus != stage.category) {
+    await ref
+        .read(settingsProvider.notifier)
+        .set(AppSettingsData.keyFocus(courseId), stage.category);
+    if (!context.mounted) return;
   }
   final focus = [
     ...(stage.unlearnedIds.isNotEmpty ? stage.unlearnedIds : stage.wordIds),
@@ -87,10 +101,7 @@ Future<void> startStageStep(
   switch (step) {
     case StageStep.kenali:
       // Kartu bebas: urut sesuai file supaya mudah diingat posisinya.
-      open(
-        '/kartu/$courseId',
-        extra: (ids: stage.wordIds, stage: stage.number),
-      );
+      open('/kartu/$courseId', extra: (ids: stage.wordIds, stage: stage));
       return;
     case StageStep.latih:
       final words = await ref.read(courseWordsProvider(courseId).future);
@@ -114,6 +125,7 @@ Future<void> startStageStep(
         wordIds: focus,
         showReading: true,
         stage: stage.number,
+        category: stage.category,
       );
     case StageStep.uji:
       id = state == StageState.current
@@ -136,19 +148,20 @@ Future<void> startStageStep(
   if (id != null && context.mounted) open('/sesi/$id');
 }
 
-/// Langkah berikutnya untuk tahap bernomor [number], dipanggil dari akhir
+/// Langkah berikutnya untuk bagian [number] di [category], dipanggil dari akhir
 /// Kenali atau Latih. Halaman sekarang diganti dengan langkah itu.
 Future<void> continueStage(
   BuildContext context,
   WidgetRef ref,
   int courseId,
+  String category,
   int number,
   StageStep step,
 ) async {
   await ref.read(courseWordsProvider(courseId).future);
   final plan = ref.read(stagePlanProvider(courseId)).value;
   if (!context.mounted) return;
-  final stage = plan?.stages.where((s) => s.number == number).firstOrNull;
+  final stage = plan?.find(category, number);
   if (plan == null || stage == null) {
     context.pop();
     return;
@@ -164,7 +177,7 @@ Future<void> continueStage(
   );
 }
 
-/// Lembar langkah satu tahap.
+/// Lembar langkah satu bagian.
 Future<void> showStageSheet(
   BuildContext context,
   WidgetRef ref,
@@ -197,7 +210,7 @@ Future<void> showStageSheet(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Tahap ${stage.number}',
+                stage.title,
                 style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
@@ -231,6 +244,50 @@ Future<void> showStageSheet(
   }
 }
 
+/// Salin prompt AI untuk mengelompokkan kata yang belum punya kategori, lalu
+/// arahkan ke halaman impor.
+Future<void> askAiForCategories(
+  BuildContext context,
+  WidgetRef ref,
+  int courseId,
+) async {
+  final words = await ref.read(courseWordsProvider(courseId).future);
+  final groups = groupByCategory(words, (w) => w.category);
+  await Clipboard.setData(
+    ClipboardData(
+      text: aiCategoryPrompt(
+        [
+          for (final w in words)
+            if (categoryKey(w.category).isEmpty)
+              (indonesian: w.indonesian, foreign: w.foreign),
+        ],
+        categories: [
+          for (final g in groups)
+            if (g.name.isNotEmpty) g.name,
+        ],
+      ),
+    ),
+  );
+  if (!context.mounted) return;
+  final go = await showAlert(
+    context,
+    title: 'Prompt tersalin',
+    message:
+        '1. Tempel ke ChatGPT, Gemini, atau Claude. Daftar katamu sudah ikut '
+        'di dalamnya.\n'
+        '2. Unduh file CSV-nya.\n'
+        '3. Unggah lewat Tambah dari file, lalu pilih Perbarui.\n\n'
+        'Progres hafalan tidak berubah.',
+    confirmLabel: 'Tambah dari file',
+    cancelLabel: 'Nanti',
+    align: TextAlign.start,
+  );
+  if (go == true && context.mounted) {
+    context.go('/beranda/kursus/$courseId/impor');
+  }
+}
+
+/// Daftar kategori. Semuanya boleh dipelajari dalam urutan apa pun.
 class StagePage extends ConsumerWidget {
   const StagePage({super.key, required this.courseId});
   final int courseId;
@@ -242,95 +299,272 @@ class StagePage extends ConsumerWidget {
     final size = ref.watch(settingsProvider).value?.stageSize ?? 20;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap Belajar')),
+      appBar: AppBar(title: const Text('Kategori')),
       body: AsyncView(
         value: plan,
-        data: (p) => p.stages.isEmpty
-            ? const EmptyView(
-                icon: Icons.post_add_outlined,
-                title: 'Belum ada kata',
-                message: 'Tambahkan kata dulu lewat Kelola Kata.',
-              )
-            : ListView(
-                padding: EdgeInsets.fromLTRB(
-                  Dimens.s5,
-                  Dimens.s2,
-                  Dimens.s5,
-                  MediaQuery.paddingOf(context).bottom + Dimens.s8,
+        data: (p) {
+          if (p.categories.isEmpty) {
+            return const EmptyView(
+              icon: Icons.post_add_outlined,
+              title: 'Belum ada kata',
+              message: 'Tambahkan kata dulu lewat Kelola Kata.',
+            );
+          }
+          final current = p.current;
+          final loose = p.categories
+              .where((c) => c.key.isEmpty)
+              .fold(0, (n, c) => n + c.total);
+          Widget tile(Stage s) => _StageTile(
+            title: p.categorized ? 'Bagian ${s.number}' : s.title,
+            stage: s,
+            state: p.stateOf(s),
+            highlight: identical(s, current),
+            onTap: () => showStageSheet(context, ref, courseId, p, s),
+          );
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              Dimens.s5,
+              Dimens.s2,
+              Dimens.s5,
+              MediaQuery.paddingOf(context).bottom + Dimens.s8,
+            ),
+            children: [
+              Text(
+                p.allDone
+                    ? 'Semua kata sudah hafal. Kategori mana pun bisa diulang.'
+                    : p.categorized
+                    ? 'Pilih kategori mana saja, bebas urutannya.'
+                    : 'Kelompokkan kata ke dalam kategori supaya belajarnya '
+                          'per tema.',
+                style: t.bodyMedium?.copyWith(
+                  color: context.colors.textSecondary,
                 ),
-                children: [
-                  Text(
-                    p.allDone
-                        ? 'Semua tahap selesai. Tahap mana pun bisa diulang.'
-                        : 'Selesaikan satu tahap untuk membuka tahap '
-                              'berikutnya. Tidak ada batas harian.',
-                    style: t.bodyMedium?.copyWith(
-                      color: context.colors.textSecondary,
-                    ),
-                  ),
-                  if (due > 0) ...[
-                    const SizedBox(height: Dimens.s4),
-                    ListGroup(
-                      children: [
-                        ListGroupRow(
-                          icon: Icons.replay_rounded,
-                          title: '$due kata waktunya diulas',
-                          subtitle: 'Ulas dulu supaya hafalan lama tidak lupa',
-                          color: HafalinColors.tileOrange,
-                          onTap: () => context.push('/ulas/$courseId'),
-                        ),
-                      ],
+              ),
+              if (loose > 0) ...[
+                const SizedBox(height: Dimens.s4),
+                ListGroup(
+                  children: [
+                    ListGroupRow(
+                      icon: Icons.auto_awesome_rounded,
+                      color: HafalinColors.tilePurple,
+                      title: '$loose kata belum punya kategori',
+                      subtitle: 'Salin prompt AI untuk mengelompokkannya',
+                      onTap: () => askAiForCategories(context, ref, courseId),
                     ),
                   ],
-                  const SizedBox(height: Dimens.s4),
-                  for (final s in p.stages) ...[
-                    _StageTile(
-                      stage: s,
-                      state: p.stateOf(s),
-                      onTap: () => showStageSheet(context, ref, courseId, p, s),
-                    ),
+                ),
+              ],
+              const SizedBox(height: Dimens.s4),
+              for (final cat in p.categories)
+                if (!p.categorized)
+                  for (final s in cat.stages) ...[
+                    tile(s),
                     const SizedBox(height: Dimens.s2),
-                  ],
-                  const SizedBox(height: Dimens.s4),
-                  ListGroup(
-                    children: [
-                      ListGroupRow(
-                        icon: Icons.tune_rounded,
-                        color: HafalinColors.tileGray,
-                        title: 'Kata per tahap',
-                        value: '$size',
-                        onTap: () => showStageSizeSheet(context),
+                  ]
+                else ...[
+                  if (cat.stages.length == 1)
+                    _StageTile(
+                      title: cat.name,
+                      stage: cat.stages.single,
+                      state: p.stateOf(cat.stages.single),
+                      highlight: identical(cat.stages.single, current),
+                      onTap: () => showStageSheet(
+                        context,
+                        ref,
+                        courseId,
+                        p,
+                        cat.stages.single,
                       ),
-                      ListGroupRow(
-                        icon: Icons.school_rounded,
-                        color: HafalinColors.tileIndigo,
-                        title: 'Hafalin pilih sendiri',
-                        subtitle: 'Tentukan sendiri jumlah dan urutan kata',
-                        onTap: p.allDone
-                            ? null
-                            : () => context.push('/hafalin/$courseId'),
-                      ),
-                      ListGroupRow(
-                        icon: Icons.replay_rounded,
-                        title: 'Ulas Ulang',
-                        subtitle: due > 0
-                            ? '$due kata waktunya diulas'
-                            : 'Ulang kata yang sudah hafal',
-                        color: HafalinColors.tileOrange,
-                        onTap: p.stages.any((s) => s.memorized > 0)
-                            ? () => context.push('/ulas/$courseId')
-                            : null,
-                      ),
-                    ],
+                    )
+                  else
+                    _CategoryBox(
+                      key: ValueKey(cat.key),
+                      category: cat,
+                      open: current?.category == cat.key,
+                      children: [for (final s in cat.stages) tile(s)],
+                    ),
+                  const SizedBox(height: Dimens.s2),
+                ],
+              const SizedBox(height: Dimens.s4),
+              ListGroup(
+                children: [
+                  ListGroupRow(
+                    icon: Icons.tune_rounded,
+                    color: HafalinColors.tileGray,
+                    title: 'Kata per bagian',
+                    subtitle: 'Kategori yang lebih besar dibagi-bagi',
+                    value: '$size',
+                    onTap: () => showStageSizeSheet(context),
+                  ),
+                  ListGroupRow(
+                    icon: Icons.school_rounded,
+                    color: HafalinColors.tileIndigo,
+                    title: 'Hafalin pilih sendiri',
+                    subtitle: 'Tentukan sendiri jumlah dan urutan kata',
+                    onTap: p.allDone
+                        ? null
+                        : () => context.push('/hafalin/$courseId'),
+                  ),
+                  ListGroupRow(
+                    icon: Icons.replay_rounded,
+                    title: 'Ulas Ulang',
+                    subtitle: due > 0
+                        ? '$due kata waktunya diulas'
+                        : 'Ulang kata yang sudah hafal',
+                    color: HafalinColors.tileOrange,
+                    badge: due,
+                    onTap: p.stages.any((s) => s.memorized > 0)
+                        ? () => context.push('/ulas/$courseId')
+                        : null,
                   ),
                 ],
               ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// Pilih jumlah kata per tahap. Sama dengan Pengaturan → Tahap Belajar.
+/// Kategori besar: ketuk untuk membuka atau menutup daftar bagiannya.
+class _CategoryBox extends StatefulWidget {
+  const _CategoryBox({
+    super.key,
+    required this.category,
+    required this.open,
+    required this.children,
+  });
+  final StageCategory category;
+  final bool open;
+  final List<Widget> children;
+
+  @override
+  State<_CategoryBox> createState() => _CategoryBoxState();
+}
+
+class _CategoryBoxState extends State<_CategoryBox> {
+  late bool _open = widget.open;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final cat = widget.category;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(Dimens.groupRadius),
+          clipBehavior: Clip.antiAlias,
+          child: Semantics(
+            button: true,
+            expanded: _open,
+            child: InkWell(
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.all(Dimens.s3),
+                child: Row(
+                  children: [
+                    _Badge(
+                      color: cat.done
+                          ? c.success
+                          : c.primary.withValues(alpha: 0.12),
+                      child: Icon(
+                        cat.done ? Icons.check_rounded : Icons.folder_rounded,
+                        color: cat.done ? c.surface : c.primary,
+                      ),
+                    ),
+                    const SizedBox(width: Dimens.s3),
+                    Expanded(
+                      child: _Progress(
+                        title: cat.name,
+                        value: cat.progress,
+                        done: cat.done,
+                        line:
+                            '${cat.memorized}/${cat.total} hafal · '
+                            '${cat.stages.length} bagian',
+                      ),
+                    ),
+                    const SizedBox(width: Dimens.s2),
+                    Icon(
+                      _open
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      color: t.bodySmall?.color,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_open)
+          for (final w in widget.children)
+            Padding(
+              padding: const EdgeInsets.only(left: Dimens.s5, top: Dimens.s2),
+              child: w,
+            ),
+      ],
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.color, required this.child});
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+    child: child,
+  );
+}
+
+/// Nama, garis progres, dan keterangan singkat.
+class _Progress extends StatelessWidget {
+  const _Progress({
+    required this.title,
+    required this.value,
+    required this.done,
+    required this.line,
+  });
+  final String title;
+  final double value;
+  final bool done;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: value,
+            minHeight: 6,
+            color: done ? c.success : c.primary,
+            backgroundColor: c.border,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(line, style: t.bodySmall),
+      ],
+    );
+  }
+}
+
+/// Pilih jumlah kata per bagian. Sama dengan Pengaturan → Belajar.
 Future<void> showStageSizeSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
@@ -358,13 +592,13 @@ class _StageSizeSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Kata per tahap',
+              'Kata per bagian',
               style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: Dimens.s1),
             Text(
-              'Kata yang sudah hafal tetap hafal. Hanya pembagian tahapnya '
-              'yang berubah.',
+              'Kategori yang katanya lebih banyak dari ini dibagi menjadi '
+              'beberapa bagian. Kata yang sudah hafal tetap hafal.',
               style: t.bodySmall,
             ),
             const SizedBox(height: Dimens.s4),
@@ -392,18 +626,23 @@ class _StageSizeSheet extends ConsumerWidget {
 
 class _StageTile extends StatelessWidget {
   const _StageTile({
+    required this.title,
     required this.stage,
     required this.state,
+    required this.highlight,
     required this.onTap,
   });
+  final String title;
   final Stage stage;
   final StageState state;
+
+  /// Bagian yang sedang dipelajari.
+  final bool highlight;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final t = Theme.of(context).textTheme;
     final current = state == StageState.current;
     final locked = state == StageState.locked;
     final done = state == StageState.done;
@@ -413,7 +652,7 @@ class _StageTile extends StatelessWidget {
         color: c.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Dimens.groupRadius),
-          side: current
+          side: highlight
               ? BorderSide(color: c.primary, width: 2)
               : BorderSide.none,
         ),
@@ -424,18 +663,12 @@ class _StageTile extends StatelessWidget {
             padding: const EdgeInsets.all(Dimens.s3),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done
-                        ? c.success
-                        : current
-                        ? c.primary
-                        : c.textSecondary.withValues(alpha: 0.15),
-                  ),
+                _Badge(
+                  color: done
+                      ? c.success
+                      : locked
+                      ? c.textSecondary.withValues(alpha: 0.15)
+                      : c.primary.withValues(alpha: highlight ? 1 : 0.12),
                   child: done
                       ? Icon(Icons.check_rounded, color: c.surface)
                       : locked
@@ -444,42 +677,18 @@ class _StageTile extends StatelessWidget {
                           size: 20,
                           color: c.textSecondary,
                         )
-                      : Text(
-                          '${stage.number}',
-                          style: TextStyle(
-                            color: c.onPrimary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
+                      : Icon(
+                          Icons.folder_rounded,
+                          color: highlight ? c.onPrimary : c.primary,
                         ),
                 ),
                 const SizedBox(width: Dimens.s3),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tahap ${stage.number}',
-                        style: t.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: stage.progress,
-                          minHeight: 6,
-                          color: done ? c.success : c.primary,
-                          backgroundColor: c.border,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${stage.memorized}/${stage.total} hafal',
-                        style: t.bodySmall,
-                      ),
-                    ],
+                  child: _Progress(
+                    title: title,
+                    value: stage.progress,
+                    done: done,
+                    line: '${stage.memorized}/${stage.total} hafal',
                   ),
                 ),
                 if (!locked) ...[
@@ -490,7 +699,7 @@ class _StageTile extends StatelessWidget {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: current
+                      color: highlight
                           ? c.primary
                           : c.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(99),
@@ -500,7 +709,7 @@ class _StageTile extends StatelessWidget {
                           ? (stage.memorized == 0 ? 'Mulai' : 'Lanjut')
                           : 'Ulang',
                       style: TextStyle(
-                        color: current ? c.onPrimary : c.primary,
+                        color: highlight ? c.onPrimary : c.primary,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),

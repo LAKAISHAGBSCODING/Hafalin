@@ -1,3 +1,4 @@
+import 'categories.dart';
 import 'text_utils.dart';
 import 'word_view.dart';
 
@@ -11,6 +12,7 @@ class WordDraft {
     this.exampleMeaning = '',
     this.mnemonic = '',
     this.note = '',
+    this.category = '',
   });
 
   final String indonesian;
@@ -22,6 +24,9 @@ class WordDraft {
 
   /// Penjelasan singkat, tampil setelah menjawab dan tidak ikut dinilai.
   final String note;
+
+  /// Kelompok kata, misalnya "Hewan". Boleh kosong.
+  final String category;
 }
 
 /// Isi baru untuk kata yang sudah ada. Progres kata tidak ikut berubah.
@@ -69,6 +74,7 @@ class ImportColumns {
   static const mnemonic = 'Bahasa Indonesia yang Mirip';
 
   static const note = 'Catatan';
+  static const category = 'Kategori';
 
   static const all = [
     indonesian,
@@ -78,6 +84,7 @@ class ImportColumns {
     exampleMeaning,
     mnemonic,
     note,
+    category,
   ];
 }
 
@@ -111,6 +118,7 @@ class ImportParser {
       'yangmirip',
     ],
     ImportColumns.note: ['catatan', 'penjelasan', 'keterangan'],
+    ImportColumns.category: ['kategori', 'tema', 'topik', 'kelompok'],
   };
 
   /// [rows] berisi isi file mentah, baris pertama adalah judul kolom.
@@ -220,12 +228,14 @@ class ImportParser {
               : merged(ImportColumns.exampleMeaning, old.exampleMeaning),
           mnemonic: merged(ImportColumns.mnemonic, old.mnemonic),
           note: merged(ImportColumns.note, old.note),
+          category: cleanCategory(merged(ImportColumns.category, old.category)),
         );
         if (draft.reading == old.reading &&
             draft.example == old.example &&
             draft.exampleMeaning == old.exampleMeaning &&
             draft.mnemonic == old.mnemonic &&
-            draft.note == old.note) {
+            draft.note == old.note &&
+            categoryKey(draft.category) == categoryKey(old.category)) {
           issues.add(ImportIssue(rowNo, 'Sudah ada di pembelajaran ini'));
         } else {
           updates.add(WordUpdate(old.id, draft));
@@ -241,6 +251,7 @@ class ImportParser {
           exampleMeaning: cell(row, ImportColumns.exampleMeaning),
           mnemonic: cell(row, ImportColumns.mnemonic),
           note: cell(row, ImportColumns.note),
+          category: cleanCategory(cell(row, ImportColumns.category)),
         ),
       );
     }

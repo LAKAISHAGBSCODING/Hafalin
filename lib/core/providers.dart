@@ -90,7 +90,11 @@ class AppSettingsData {
     _ => ThemeMode.system,
   };
 
-  /// Jumlah kata dalam satu tahap belajar.
+  /// Kategori yang terakhir dipelajari di sebuah pembelajaran.
+  static String keyFocus(int courseId) => 'kategori_aktif_$courseId';
+  String? focusOf(int courseId) => values[keyFocus(courseId)];
+
+  /// Jumlah kata dalam satu bagian kategori.
   int get stageSize => getInt(keyStageSize, 20);
   bool get reminderOn => getBool(keyReminderOn, false);
   DateTime? get lastBackup => DateTime.tryParse(values[keyLastBackup] ?? '');

@@ -35,6 +35,9 @@ class Words extends Table {
   /// Penjelasan singkat (sejak skema 2).
   TextColumn get note => text().withDefault(const Constant(''))();
 
+  /// Kelompok kata, misalnya "Hewan" (sejak skema 5).
+  TextColumn get category => text().withDefault(const Constant(''))();
+
   /// Ditandai bintang oleh pengguna (sejak skema 4).
   BoolColumn get starred => boolean().withDefault(const Constant(false))();
   BoolColumn get memorized => boolean().withDefault(const Constant(false))();
@@ -148,7 +151,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'hafalin'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -160,6 +163,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(words, words.starred);
         await m.addColumn(answerLogs, answerLogs.confusedWith);
       }
+      if (from < 5) await m.addColumn(words, words.category);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

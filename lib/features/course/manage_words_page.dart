@@ -29,8 +29,17 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
     return c != null && Language.of(c.language).rtl;
   }
 
+  Future<List<String>> _categories() =>
+      ref.read(wordRepoProvider).categories(widget.courseId);
+
   Future<void> _add() async {
-    final draft = await showWordForm(context, rtl: _rtl);
+    final categories = await _categories();
+    if (!mounted) return;
+    final draft = await showWordForm(
+      context,
+      rtl: _rtl,
+      categories: categories,
+    );
     if (draft == null) return;
     final existing = await ref
         .read(wordRepoProvider)
@@ -44,7 +53,14 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
   }
 
   Future<void> _edit(Word w) async {
-    final draft = await showWordForm(context, word: w, rtl: _rtl);
+    final categories = await _categories();
+    if (!mounted) return;
+    final draft = await showWordForm(
+      context,
+      word: w,
+      rtl: _rtl,
+      categories: categories,
+    );
     if (draft == null) return;
     await ref.read(wordRepoProvider).updateContent(w.id, draft);
   }
@@ -108,7 +124,7 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
             ),
             child: TextField(
               decoration: const InputDecoration(
-                hintText: 'Cari kata',
+                hintText: 'Cari kata atau kategori',
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => _query = normalizeAnswer(v)),
@@ -123,7 +139,7 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
                     : list.where((w) {
                         final hay = normalizeAnswer(
                           '${w.indonesian} ${w.foreign} ${w.mnemonic} '
-                          '${w.reading} ${w.note}',
+                          '${w.reading} ${w.note} ${w.category}',
                         );
                         return hay.contains(_query);
                       }).toList();
@@ -159,7 +175,9 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
                       child: ListTile(
                         title: Text(w.indonesian),
                         subtitle: Text(
-                          w.foreign,
+                          w.category.isEmpty
+                              ? w.foreign
+                              : '${w.foreign} · ${w.category}',
                           textDirection: rtl
                               ? TextDirection.rtl
                               : TextDirection.ltr,

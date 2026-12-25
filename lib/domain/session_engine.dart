@@ -66,6 +66,7 @@ class SessionOptions {
     this.showExample = false,
     this.practice,
     this.stage,
+    this.category = '',
   });
 
   final AnswerContext context;
@@ -73,8 +74,11 @@ class SessionOptions {
   final bool showExample;
   final PracticeType? practice;
 
-  /// Nomor tahap kalau sesi ini salah satu langkah tahap.
+  /// Nomor bagian di [category] kalau sesi ini langkah belajar kategori.
   final int? stage;
+
+  /// Kunci kategori untuk [stage]. Kosong untuk kata tanpa kategori.
+  final String category;
 
   Map<String, Object?> toJson() => {
     'context': context.id,
@@ -82,6 +86,7 @@ class SessionOptions {
     'showExample': showExample,
     'practice': practice?.id,
     if (stage != null) 'stage': stage,
+    if (category.isNotEmpty) 'category': category,
   };
 
   factory SessionOptions.fromJson(Map<String, Object?> j) => SessionOptions(
@@ -90,6 +95,7 @@ class SessionOptions {
     showExample: j['showExample'] as bool? ?? false,
     practice: PracticeType.fromId(j['practice'] as String?),
     stage: (j['stage'] as num?)?.toInt(),
+    category: j['category'] as String? ?? '',
   );
 }
 

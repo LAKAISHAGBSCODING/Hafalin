@@ -170,6 +170,7 @@ class StudyService {
     bool showReading = false,
     bool showExample = true,
     int? stage,
+    String category = '',
   }) async {
     if (wordIds.isEmpty) return null;
     final context = switch (type) {
@@ -191,6 +192,7 @@ class StudyService {
         showReading: showReading,
         showExample: showExample,
         stage: stage,
+        category: category,
       ),
       wordIds: wordIds,
       withStudy: false,

@@ -119,6 +119,7 @@ Future<void> shareCourse(
           exampleMeaning: w.exampleMeaning,
           mnemonic: w.mnemonic,
           note: w.note,
+          category: w.category,
         ),
     ]);
     final dir = await getTemporaryDirectory();

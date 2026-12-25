@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../domain/models.dart';
 import '../../domain/session_engine.dart';
+import '../course/course_providers.dart';
 import '../stages/stage_page.dart';
 import '../study/study_service.dart';
 import 'result_widgets.dart';
@@ -55,12 +56,13 @@ class _EndViewState extends ConsumerState<EndView> {
           showReading: d.options.showReading,
           showExample: d.options.showExample,
           stage: d.options.stage,
+          category: d.options.category,
         ),
         'Tidak ada kata untuk diulang.',
       );
       return;
     }
-    // Hafalin, Ulas Ulang, dan Belajar Hari Ini: kata yang salah dipelajari
+    // Hafalin dan Ulas Ulang: kata yang salah dipelajari
     // lagi lewat Hafalin (Layar Hafalan lalu Ketik).
     final rows = await ref.read(wordRepoProvider).byIds(missed);
     final unlearned = [
@@ -88,10 +90,15 @@ class _EndViewState extends ConsumerState<EndView> {
         'Tidak ada lagi yang waktunya diulas.',
       );
     } else {
+      // Kelompok berikutnya tetap dari kategori yang sedang dipelajari.
+      await ref.read(courseWordsProvider(courseId).future);
+      final next = ref.read(stagePlanProvider(courseId)).value?.current;
+      if (!mounted) return;
       await _go(
         () => service.startHafalin(
           courseId,
           count: s.firstCount,
+          wordIds: next?.unlearnedIds.take(s.firstCount).toList(),
           random: false,
           showReading: d.options.showReading,
           showExample: d.options.showExample,
@@ -236,19 +243,20 @@ class _EndViewState extends ConsumerState<EndView> {
                               context,
                               ref,
                               d.course.id,
+                              d.options.category,
                               stage,
                               StageStep.uji,
                             ),
-                      child: Text(
-                        'Lanjut ke 3. Uji (Tahap $stage)',
+                      child: const Text(
+                        'Lanjut ke 3. Uji',
                         textAlign: TextAlign.center,
                       ),
                     )
                   else if (isToday)
                     FilledButton(
                       onPressed: () =>
-                          context.pushReplacement('/tahap/${d.course.id}'),
-                      child: const Text('Lihat Tahap Belajar'),
+                          context.pushReplacement('/kategori/${d.course.id}'),
+                      child: const Text('Lihat Kategori'),
                     )
                   else if (d.kind != SessionKind.latihan)
                     FilledButton(

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../domain/categories.dart';
 import '../domain/confusion.dart';
 import '../domain/import_parser.dart';
 import '../domain/models.dart';
@@ -42,6 +43,7 @@ extension WordX on Word {
     exampleMeaning: exampleMeaning,
     mnemonic: mnemonic,
     note: note,
+    category: category,
   );
 
   WordProgress get progress => WordProgress(
@@ -206,6 +208,15 @@ class WordRepository {
     return {for (final w in rows) pairKey(w.indonesian, w.foreign): w.data};
   }
 
+  /// Nama kategori yang sudah dipakai, sesuai urutan kemunculannya.
+  Future<List<String>> categories(int courseId) async => [
+    for (final g in groupByCategory(
+      await byCourse(courseId),
+      (w) => w.category,
+    ))
+      if (g.name.isNotEmpty) g.name,
+  ];
+
   Future<int> add(int courseId, WordDraft d) async {
     final order = await _nextOrder(courseId);
     return db
@@ -221,6 +232,7 @@ class WordRepository {
             exampleMeaning: Value(d.exampleMeaning.trim()),
             mnemonic: Value(d.mnemonic.trim()),
             note: Value(d.note.trim()),
+            category: Value(cleanCategory(d.category)),
           ),
         );
   }
@@ -243,6 +255,7 @@ class WordRepository {
               exampleMeaning: Value(d.exampleMeaning.trim()),
               mnemonic: Value(d.mnemonic.trim()),
               note: Value(d.note.trim()),
+              category: Value(cleanCategory(d.category)),
             ),
           );
         }
@@ -272,6 +285,7 @@ class WordRepository {
           exampleMeaning: Value(d.exampleMeaning.trim()),
           mnemonic: Value(d.mnemonic.trim()),
           note: Value(d.note.trim()),
+          category: Value(cleanCategory(d.category)),
         ),
       );
 

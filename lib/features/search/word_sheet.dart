@@ -78,6 +78,7 @@ class _WordSheet extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     '${word.memorized ? 'Sudah Hafal · Level ${word.level}' : 'Belum Hafal'}'
+                    '${word.category.isEmpty ? '' : ' · ${word.category}'}'
                     ' · ${course.name}',
                     style: t.bodyMedium?.copyWith(color: status),
                   ),
@@ -89,10 +90,15 @@ class _WordSheet extends ConsumerWidget {
             const SizedBox(height: Dimens.s3),
             OutlinedButton.icon(
               onPressed: () async {
+                final categories = await ref
+                    .read(wordRepoProvider)
+                    .categories(word.courseId);
+                if (!context.mounted) return;
                 final draft = await showWordForm(
                   context,
                   word: word,
                   rtl: lang.rtl,
+                  categories: categories,
                 );
                 if (draft == null) return;
                 await ref.read(wordRepoProvider).updateContent(word.id, draft);

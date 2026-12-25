@@ -29,7 +29,7 @@ class KilatPage extends ConsumerStatefulWidget {
   const KilatPage({super.key, required this.courseId, this.wordIds});
   final int courseId;
 
-  /// Kalau diisi, soal hanya dari kata ini (misalnya satu tahap). Pilihan
+  /// Kalau diisi, soal hanya dari kata ini (misalnya satu kategori). Pilihan
   /// pengecoh tetap dari semua kata. Skornya tidak dihitung sebagai rekor.
   final List<int>? wordIds;
 
@@ -122,7 +122,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     });
   }
 
-  /// Kata yang ditanyakan: semua kata, atau hanya kata tahap.
+  /// Kata yang ditanyakan: semua kata, atau hanya kata kategori.
   List<Word> _targets(PracticeAvailability a) {
     final only = widget.wordIds?.toSet();
     if (only == null) return a.words;
@@ -307,7 +307,8 @@ class _KilatPageState extends ConsumerState<KilatPage> {
             _relaxed
                 ? 'Soal dari ${_targets(a).length} kata.'
                 : widget.wordIds != null
-                ? 'Soal hanya dari ${_targets(a).length} kata tahap ini. '
+                ? 'Soal hanya dari ${_targets(a).length} kata yang sedang '
+                      'dipelajari. '
                       'Skornya tidak dihitung sebagai rekor.'
                 : a.kilatBest == null
                 ? 'Belum ada rekor.'
@@ -447,7 +448,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
                 const SizedBox(height: Dimens.s2),
                 Text(
                   widget.wordIds != null
-                      ? 'Latihan tahap, tidak dihitung sebagai rekor.'
+                      ? 'Latihan kategori, tidak dihitung sebagai rekor.'
                       : _newRecord
                       ? 'Rekor baru!'
                       : 'Rekor pribadi: ${_best ?? _score}',

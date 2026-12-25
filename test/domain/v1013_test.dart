@@ -114,6 +114,7 @@ void main() {
       expect(p.issues, isEmpty);
       expect(p.ready.length, 2);
       expect(p.ready.every((w) => w.note.isNotEmpty), isTrue);
+      expect(p.ready.first.category, 'Kata tunjuk');
       expect(p.ready.first.exampleMeaning, 'Kopi ini enak.');
       expect(p.ready.last.mnemonic, 'otomotif');
       // Contoh kalimatnya bisa dipakai untuk Lengkapi Kalimat.
@@ -134,7 +135,7 @@ void main() {
     );
   });
 
-  test('kata yang turun tidak mengunci tahap yang pernah terbuka', () {
+  test('kata yang turun tidak mengunci bagian yang pernah terbuka', () {
     final words = [(1, 1, false), (2, 2, true), (3, 3, false), (4, 4, false)];
     final fresh = StagePlan.build(words, 2);
     expect(fresh.stateOf(fresh.stages[1]), StageState.locked);

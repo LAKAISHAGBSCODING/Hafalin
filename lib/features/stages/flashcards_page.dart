@@ -14,6 +14,7 @@ import '../../domain/word_view.dart';
 import '../course/course_providers.dart';
 import '../session/cards/card_env.dart';
 import '../session/word_info.dart';
+import '../../domain/stages.dart';
 import 'stage_page.dart';
 
 /// Kartu hafalan bebas (langkah Kenali). Ketuk kartu untuk membalik sebanyak
@@ -25,14 +26,14 @@ class FlashcardsPage extends ConsumerStatefulWidget {
     super.key,
     required this.courseId,
     required this.wordIds,
-    this.stageNumber,
+    this.stage,
   });
 
   final int courseId;
   final List<int> wordIds;
 
-  /// Diisi kalau dibuka dari langkah tahap: halaman penutup menawarkan Latih.
-  final int? stageNumber;
+  /// Diisi kalau dibuka dari langkah belajar kategori: halaman penutup menawarkan Latih.
+  final Stage? stage;
 
   @override
   ConsumerState<FlashcardsPage> createState() => _FlashcardsPageState();
@@ -74,7 +75,8 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
       context,
       ref,
       widget.courseId,
-      widget.stageNumber!,
+      widget.stage!.category,
+      widget.stage!.number,
       StageStep.latih,
     );
     if (mounted) setState(() => _busy = false);
@@ -86,10 +88,10 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
     final words = ref.watch(courseWordsProvider(widget.courseId));
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    final stage = widget.stageNumber;
+    final stage = widget.stage;
     return Scaffold(
       appBar: AppBar(
-        title: Text(stage == null ? 'Kenali' : 'Kenali · Tahap $stage'),
+        title: Text(stage == null ? 'Kenali' : 'Kenali · ${stage.title}'),
         actions: [
           if (_cards != null && _index < _cards!.length)
             StarButton(wordId: _cards![_index].id),
@@ -179,7 +181,7 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                                 padding: pad,
                                 child: _EndCard(
                                   count: cards.length,
-                                  stageNumber: stage,
+                                  hasNext: stage != null,
                                   busy: _busy,
                                   onPractice: _toPractice,
                                   onRestart: _restart,
@@ -385,7 +387,7 @@ class _FlipTile extends StatelessWidget {
 class _EndCard extends StatelessWidget {
   const _EndCard({
     required this.count,
-    required this.stageNumber,
+    required this.hasNext,
     required this.busy,
     required this.onPractice,
     required this.onRestart,
@@ -393,7 +395,7 @@ class _EndCard extends StatelessWidget {
   });
 
   final int count;
-  final int? stageNumber;
+  final bool hasNext;
   final bool busy;
   final VoidCallback onPractice;
   final VoidCallback onRestart;
@@ -419,14 +421,14 @@ class _EndCard extends StatelessWidget {
               ),
               const SizedBox(height: Dimens.s1),
               Text(
-                stageNumber != null
+                hasNext
                     ? 'Lanjut latih supaya makin ingat, atau lihat kartunya lagi.'
                     : 'Lihat kartunya lagi atau keluar.',
                 textAlign: TextAlign.center,
                 style: t.bodyMedium?.copyWith(color: c.textSecondary),
               ),
               const SizedBox(height: Dimens.s6),
-              if (stageNumber != null) ...[
+              if (hasNext) ...[
                 FilledButton.icon(
                   onPressed: busy ? null : onPractice,
                   icon: const Icon(Icons.grid_view_rounded),

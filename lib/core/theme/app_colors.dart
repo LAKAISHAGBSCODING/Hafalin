@@ -68,7 +68,7 @@ class HafalinColors extends ThemeExtension<HafalinColors> {
     border: Color(0xFF34343A),
   );
 
-  /// Kartu tahap di Menu Pembelajaran. Sama di kedua tema.
+  /// Kartu kategori di Menu Pembelajaran. Sama di kedua tema.
   static const brandTop = Color(0xFF2F86F6);
   static const brandBottom = Color(0xFF0A5FD8);
   static const onBrand = Color(0xFFFFFFFF);

@@ -74,7 +74,7 @@ class SettingsPage extends ConsumerWidget {
                 indent: Dimens.s4,
                 children: [
                   _Stepper(
-                    label: 'Kata per tahap',
+                    label: 'Kata per bagian',
                     value: s.stageSize,
                     min: 5,
                     max: 50,

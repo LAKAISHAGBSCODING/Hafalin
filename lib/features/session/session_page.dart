@@ -281,6 +281,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       child: Scaffold(
         resizeToAvoidBottomInset: true,
         body: SafeArea(
+          // Bar tombol di layar akhir mengisi sampai tepi bawah.
+          bottom: body is! EndView,
           child: Listener(
             onPointerDown: (_) => tracker.touch(),
             child: Column(

@@ -14,6 +14,7 @@ import '../../domain/match_round.dart';
 import '../../domain/word_view.dart';
 import '../course/course_providers.dart';
 import '../session/session_page.dart' show answerFeedback, warmUpSounds;
+import '../session/result_widgets.dart';
 import '../session/word_info.dart' show autoSpeak;
 import 'game_frame.dart';
 
@@ -170,10 +171,8 @@ class _MatchPageState extends ConsumerState<MatchPage> {
         child: GameEnd(
           title: 'Semua cocok',
           message: '$total pasang kata sudah dipasangkan.',
-          missed: [
-            for (final id in _missed)
-              '${byId[id]!.indonesian} – ${byId[id]!.foreign}',
-          ],
+          missed: resultItems([for (final id in _missed) byId[id]]),
+          language: _lang!,
         ),
       );
     }

@@ -171,7 +171,8 @@ class _ArrangePageState extends ConsumerState<ArrangePage> {
         child: GameEnd(
           title: 'Semua tersusun',
           message: '${items.length} kalimat selesai.',
-          missed: [for (final w in _missed) w.example],
+          missed: [for (final w in _missed) (w.example, w.exampleMeaning)],
+          language: _lang!,
         ),
       );
     }

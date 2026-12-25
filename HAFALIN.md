@@ -495,3 +495,9 @@ Atas permintaan pengguna:
 - **Pengaturan** baru: ukuran kata di kartu dan getar halus.
 - **Statistik** diringkas menjadi tiga bagian. Hari ini, ketepatan per mode, jadwal 7 hari, dan sebaran level dihapus. Riwayatnya tetap tersimpan.
 - **Tahan tombol suara** di samping kata atau kalimat untuk memutar pelan. Ketuk biasa tetap memutar normal.
+
+## 31. Layar akhir lebih rapi (versi 1.1.1)
+
+- Akhir sesi, akhir Kilat, dan akhir permainan memakai komponen yang sama (`result_widgets.dart`): ringkasan angka di satu kotak, lalu kata dikelompokkan dalam kotak per hasil dengan jumlahnya.
+- Setiap baris berisi kata asing, artinya di bawahnya, dan tombol suara (tahan untuk putar pelan).
+- Tombol di akhir Kilat menetap di bawah layar. Contoh isi di pratinjau impor memakai susunan yang sama: kata asing, lalu artinya.

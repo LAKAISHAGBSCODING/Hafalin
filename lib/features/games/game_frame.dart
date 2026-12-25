@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../domain/language.dart';
+import '../session/result_widgets.dart';
 
 /// Kerangka permainan: tutup, judul, progres, isi, dan tombol di bawah.
 class GameFrame extends StatelessWidget {
@@ -79,13 +81,15 @@ class GameEnd extends StatelessWidget {
     required this.title,
     required this.message,
     required this.missed,
+    required this.language,
   });
 
   final String title;
   final String message;
 
-  /// Baris "arti – kata" yang sempat salah.
-  final List<String> missed;
+  /// Kata atau kalimat yang sempat salah, dengan artinya.
+  final List<(String foreign, String meaning)> missed;
+  final Language language;
 
   @override
   Widget build(BuildContext context) {
@@ -105,21 +109,11 @@ class GameEnd extends StatelessWidget {
             style: t.bodyLarge?.copyWith(color: c.textSecondary),
             textAlign: TextAlign.center,
           ),
-          if (missed.isNotEmpty) ...[
-            const SizedBox(height: Dimens.s6),
-            const SectionLabel('Sempat salah'),
-            ListGroup(
-              indent: Dimens.s4,
-              children: [
-                for (final line in missed)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(Dimens.s4),
-                    child: Text(line, style: t.bodyLarge),
-                  ),
-              ],
-            ),
-          ],
+          ...resultSection(
+            title: 'Sempat salah',
+            items: missed,
+            language: language,
+          ),
         ],
       ),
     );

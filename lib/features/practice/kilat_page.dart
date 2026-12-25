@@ -17,6 +17,7 @@ import '../../domain/session_engine.dart';
 import '../../domain/word_view.dart';
 import '../../services/activity_tracker.dart';
 import '../session/cards/card_env.dart';
+import '../session/result_widgets.dart';
 import '../session/session_page.dart' show answerFeedback, warmUpSounds;
 import '../session/word_info.dart' show AutoSpeakButton, autoSpeak;
 import '../study/study_service.dart';
@@ -263,12 +264,14 @@ class _KilatPageState extends ConsumerState<KilatPage> {
           ],
         ),
         body: SafeArea(
+          // Bar tombol di layar akhir mengisi sampai tepi bawah.
+          bottom: _phase != _Phase.done,
           child: AsyncView(
             value: avail,
             data: (a) => switch (_phase) {
               _Phase.ready => _ready(a),
               _Phase.playing => _playing(),
-              _Phase.done => _done(),
+              _Phase.done => _done(a),
             },
           ),
         ),
@@ -427,56 +430,83 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     );
   }
 
-  Widget _done() {
+  Widget _done(PracticeAvailability a) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
-    return ListView(
-      padding: const EdgeInsets.all(Dimens.s5),
+    return Column(
       children: [
-        Text(_relaxed ? 'Selesai' : 'Waktu habis', style: t.headlineMedium),
-        const SizedBox(height: Dimens.s4),
-        Text(
-          _relaxed
-              ? '$_score benar dari $_answered jawaban'
-              : 'Skor $_score dari $_answered jawaban',
-          style: t.titleLarge,
-        ),
-        const SizedBox(height: Dimens.s2),
-        if (!_relaxed)
-          Text(
-            widget.wordIds != null
-                ? 'Latihan tahap, tidak dihitung sebagai rekor.'
-                : _newRecord
-                ? 'Rekor baru!'
-                : 'Rekor pribadi: ${_best ?? _score}',
-            style: t.titleMedium?.copyWith(
-              color: _newRecord ? c.success : null,
-            ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(Dimens.s5),
+            children: [
+              Text(
+                _relaxed ? 'Selesai' : 'Waktu habis',
+                style: t.headlineMedium,
+              ),
+              if (!_relaxed) ...[
+                const SizedBox(height: Dimens.s2),
+                Text(
+                  widget.wordIds != null
+                      ? 'Latihan tahap, tidak dihitung sebagai rekor.'
+                      : _newRecord
+                      ? 'Rekor baru!'
+                      : 'Rekor pribadi: ${_best ?? _score}',
+                  style: t.bodyLarge?.copyWith(
+                    color: _newRecord ? c.success : c.textSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: Dimens.s5),
+              ResultSummary(
+                stats: [
+                  ResultStat(Icons.check_rounded, c.success, _score, 'benar'),
+                  ResultStat(
+                    Icons.close_rounded,
+                    c.error,
+                    _answered - _score,
+                    'salah',
+                  ),
+                ],
+              ),
+              ...resultSection(
+                title: 'Salah',
+                items: resultItems([
+                  for (final id in _wrong) _wordsById[id]?.data,
+                ]),
+                language: a.language,
+              ),
+            ],
           ),
-        if (_wrong.isNotEmpty) ...[
-          const SizedBox(height: Dimens.s5),
-          const SectionLabel('Salah'),
-          for (final id in _wrong)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text(
-                '${_wordsById[id]?.indonesian} – ${_wordsById[id]?.foreign}',
-                style: t.bodyLarge,
+        ),
+        BottomBar(
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(Dimens.s4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => context.pop(),
+                      child: const Text('Selesai'),
+                    ),
+                  ),
+                  const SizedBox(width: Dimens.s3),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        ref.invalidate(
+                          practiceAvailabilityProvider(widget.courseId),
+                        );
+                        setState(() => _phase = _Phase.ready);
+                      },
+                      child: const Text('Main lagi'),
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
-        const SizedBox(height: Dimens.s6),
-        FilledButton(
-          onPressed: () {
-            ref.invalidate(practiceAvailabilityProvider(widget.courseId));
-            setState(() => _phase = _Phase.ready);
-          },
-          child: const Text('Main lagi'),
-        ),
-        const SizedBox(height: Dimens.s2),
-        TextButton(
-          onPressed: () => context.pop(),
-          child: const Text('Selesai'),
+          ),
         ),
       ],
     );

@@ -217,14 +217,23 @@ class ImportPreviewView extends StatelessWidget {
           if (p.ready.isNotEmpty) ...[
             const SizedBox(height: Dimens.s3),
             Text('Contoh isi:', style: t.labelMedium),
-            const SizedBox(height: Dimens.s1),
-            for (final w in p.ready.take(3))
+            for (final (i, w) in p.ready.take(3).indexed) ...[
+              if (i > 0) Divider(height: 0.5, thickness: 0.5, color: c.border),
+              const SizedBox(height: Dimens.s2),
               Text(
-                '${w.indonesian}  →  ${w.foreign}',
-                style: t.bodyMedium,
+                w.foreign,
+                style: t.titleSmall,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              Text(
+                w.indonesian,
+                style: t.bodyMedium?.copyWith(color: c.textSecondary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: Dimens.s2),
+            ],
           ],
         ],
       ),

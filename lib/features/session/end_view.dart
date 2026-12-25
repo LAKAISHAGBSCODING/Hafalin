@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../domain/session_engine.dart';
 import '../stages/stage_page.dart';
 import '../study/study_service.dart';
+import 'result_widgets.dart';
 import 'session_data.dart';
 
 /// Layar Akhir Sesi.
@@ -155,10 +156,11 @@ class _EndViewState extends ConsumerState<EndView> {
     final isToday = d.kind == SessionKind.today;
     final stage = d.kind == SessionKind.latihan ? d.options.stage : null;
 
-    String name(int id) {
-      final w = d.words[id];
-      return w == null ? '(terhapus)' : '${w.indonesian} – ${w.foreign}';
-    }
+    List<Widget> section(String title, List<int> ids) => resultSection(
+      title: title,
+      items: resultItems([for (final id in ids) d.words[id]]),
+      language: d.language,
+    );
 
     return Column(
       children: [
@@ -168,57 +170,35 @@ class _EndViewState extends ConsumerState<EndView> {
             children: [
               Text('Sesi selesai', style: t.headlineMedium),
               const SizedBox(height: Dimens.s5),
-              _CountLine(
-                icon: Icons.check_circle_outline,
-                color: c.success,
-                count: good.length,
-                label: goodLabel,
+              ResultSummary(
+                stats: [
+                  ResultStat(
+                    Icons.check_rounded,
+                    c.success,
+                    good.length,
+                    goodLabel,
+                  ),
+                  if (kept.isNotEmpty)
+                    ResultStat(
+                      Icons.verified_outlined,
+                      c.primary,
+                      kept.length,
+                      'benar, memang sudah hafal',
+                    ),
+                  ResultStat(
+                    Icons.close_rounded,
+                    c.error,
+                    bad.length,
+                    badLabel,
+                  ),
+                ],
               ),
-              if (kept.isNotEmpty) ...[
-                const SizedBox(height: Dimens.s2),
-                _CountLine(
-                  icon: Icons.verified_outlined,
-                  color: c.primary,
-                  count: kept.length,
-                  label: 'benar, memang sudah hafal',
-                ),
-              ],
-              const SizedBox(height: Dimens.s2),
-              _CountLine(
-                icon: Icons.cancel_outlined,
-                color: c.error,
-                count: bad.length,
-                label: badLabel,
+              ...section(review ? 'Keluar' : 'Salah', bad),
+              ...section(
+                review ? 'Bertahan' : (learning ? 'Hafal' : 'Benar'),
+                good,
               ),
-              if (bad.isNotEmpty) ...[
-                const SizedBox(height: Dimens.s5),
-                SectionLabel(review ? 'Keluar' : 'Salah'),
-                for (final id in bad)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(name(id), style: t.bodyLarge),
-                  ),
-              ],
-              if (good.isNotEmpty) ...[
-                const SizedBox(height: Dimens.s5),
-                SectionLabel(
-                  review ? 'Bertahan' : (learning ? 'Hafal' : 'Benar'),
-                ),
-                for (final id in good)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(name(id), style: t.bodyLarge),
-                  ),
-              ],
-              if (kept.isNotEmpty) ...[
-                const SizedBox(height: Dimens.s5),
-                const SectionLabel('Tetap hafal'),
-                for (final id in kept)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(name(id), style: t.bodyLarge),
-                  ),
-              ],
+              ...section('Tetap hafal', kept),
               if (learning &&
                   good.length + kept.length < ids.length - bad.length) ...[
                 const SizedBox(height: Dimens.s4),
@@ -232,92 +212,61 @@ class _EndViewState extends ConsumerState<EndView> {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.all(Dimens.s4),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: c.border)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (missed.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Dimens.s2),
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => _repeatMissed(missed),
-                    child: Text('Ulangi yang Salah (${missed.length})'),
+        BottomBar(
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(Dimens.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (missed.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Dimens.s2),
+                      child: OutlinedButton(
+                        onPressed: _busy ? null : () => _repeatMissed(missed),
+                        child: Text('Ulangi yang Salah (${missed.length})'),
+                      ),
+                    ),
+                  if (stage != null)
+                    FilledButton(
+                      onPressed: _busy
+                          ? null
+                          : () => continueStage(
+                              context,
+                              ref,
+                              d.course.id,
+                              stage,
+                              StageStep.uji,
+                            ),
+                      child: Text(
+                        'Lanjut ke 3. Uji (Tahap $stage)',
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  else if (isToday)
+                    FilledButton(
+                      onPressed: () =>
+                          context.pushReplacement('/tahap/${d.course.id}'),
+                      child: const Text('Lihat Tahap Belajar'),
+                    )
+                  else if (d.kind != SessionKind.latihan)
+                    FilledButton(
+                      onPressed: _busy ? null : _nextGroup,
+                      child: const Text('Lanjut Kelompok Berikutnya'),
+                    ),
+                  if (stage != null || d.kind != SessionKind.latihan)
+                    const SizedBox(height: Dimens.s2),
+                  TextButton(
+                    onPressed: () => context.pop(),
+                    child: Text(stage != null ? 'Keluar' : 'Selesai'),
                   ),
-                ),
-              if (stage != null)
-                FilledButton(
-                  onPressed: _busy
-                      ? null
-                      : () => continueStage(
-                          context,
-                          ref,
-                          d.course.id,
-                          stage,
-                          StageStep.uji,
-                        ),
-                  child: Text('Lanjut ke 3. Uji (Tahap $stage)'),
-                )
-              else if (isToday)
-                FilledButton(
-                  onPressed: () =>
-                      context.pushReplacement('/tahap/${d.course.id}'),
-                  child: const Text('Lihat Tahap Belajar'),
-                )
-              else if (d.kind != SessionKind.latihan)
-                FilledButton(
-                  onPressed: _busy ? null : _nextGroup,
-                  child: const Text('Lanjut Kelompok Berikutnya'),
-                ),
-              TextButton(
-                onPressed: () => context.pop(),
-                child: Text(stage != null ? 'Keluar' : 'Selesai'),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ],
     );
   }
-}
-
-class _CountLine extends StatelessWidget {
-  const _CountLine({
-    required this.icon,
-    required this.color,
-    required this.count,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color color;
-  final int count;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, color: color),
-      const SizedBox(width: Dimens.s2),
-      TweenAnimationBuilder<int>(
-        tween: IntTween(begin: 0, end: count),
-        duration: Motion.of(context, Motion.page),
-        builder: (_, v, _) => Text(
-          '$v',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-      ),
-      const SizedBox(width: Dimens.s2),
-      Expanded(
-        child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
-      ),
-    ],
-  );
 }

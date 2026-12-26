@@ -195,6 +195,10 @@ class _Entry extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(extra, style: muted),
                   ],
+                  if (!sentence && word.mnemonic.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text('Mirip: ${word.mnemonic}', style: muted),
+                  ],
                 ],
               ),
             ),

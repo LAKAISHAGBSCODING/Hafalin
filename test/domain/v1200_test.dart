@@ -132,6 +132,23 @@ void main() {
       expect(p.updates.single.draft.category, 'Sapaan');
     });
 
+    test('prompt kata mirip bisa diimpor lagi tanpa menghapus isi', () {
+      final prompt = aiMnemonicPrompt(Language.of('de'), [
+        (indonesian: old.indonesian, foreign: old.foreign),
+      ]);
+      final lines = prompt.trim().split('\n');
+      final header = lines.firstWhere((l) => l.startsWith('"Bahasa'));
+      final u = read('$header\n${lines.last},"kaca"\n').updates.single;
+      expect((u.draft.mnemonic, u.draft.note), ('kaca', 'betina'));
+    });
+
+    test('prompt utama meminta kata mirip di setiap kata', () {
+      expect(
+        aiCsvPrompt(Language.of('de')),
+        contains('Usahakan SETIAP kata terisi'),
+      );
+    });
+
     test('prompt utama menyebut kategori yang sudah ada', () {
       final de = Language.of('de');
       expect(aiCsvPrompt(de), isNot(contains('yang sudah ada')));

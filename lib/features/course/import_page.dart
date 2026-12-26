@@ -120,6 +120,15 @@ class _ImportPageState extends ConsumerState<ImportPage> {
                   ))
                     if (g.name.isNotEmpty) g.name,
                 ],
+                withoutMnemonic: [
+                  for (final w
+                      in ref
+                              .watch(courseWordsProvider(widget.courseId))
+                              .value ??
+                          const <Word>[])
+                    if (w.mnemonic.isEmpty)
+                      (indonesian: w.indonesian, foreign: w.foreign),
+                ],
                 language: Language.of(
                   ref.watch(courseProvider(widget.courseId)).value?.language ??
                       Language.other,

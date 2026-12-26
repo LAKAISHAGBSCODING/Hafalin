@@ -79,8 +79,13 @@ class ImportHelpButtons extends ConsumerWidget {
     super.key,
     required this.language,
     this.categories = const [],
+    this.withoutMnemonic = const [],
   });
   final Language language;
+
+  /// Kata yang belum punya kata mirip. Kalau ada, prompt untuk mengisinya
+  /// ikut ditawarkan.
+  final List<({String indonesian, String foreign})> withoutMnemonic;
 
   /// Kategori yang sudah ada, disebut di prompt supaya namanya sama.
   final List<String> categories;
@@ -103,6 +108,25 @@ class ImportHelpButtons extends ConsumerWidget {
     );
   }
 
+  Future<void> _copyMnemonicPrompt(BuildContext context) async {
+    await Clipboard.setData(
+      ClipboardData(text: aiMnemonicPrompt(language, withoutMnemonic)),
+    );
+    if (!context.mounted) return;
+    await showAlert(
+      context,
+      title: 'Prompt tersalin',
+      message:
+          '1. Tempel ke ChatGPT, Gemini, atau Claude. Daftar katamu sudah '
+          'ikut di dalamnya.\n'
+          '2. Unduh file CSV-nya.\n'
+          '3. Unggah di sini, lalu pilih Perbarui.\n\n'
+          'Progres hafalan tidak berubah.',
+      confirmLabel: 'Oke',
+      align: TextAlign.start,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Wrap(
     spacing: Dimens.s2,
@@ -113,6 +137,12 @@ class ImportHelpButtons extends ConsumerWidget {
         icon: const Icon(Icons.auto_awesome_outlined),
         label: const Text('Salin prompt AI'),
       ),
+      if (withoutMnemonic.isNotEmpty)
+        TextButton.icon(
+          onPressed: () => _copyMnemonicPrompt(context),
+          icon: const Icon(Icons.lightbulb_outline),
+          label: Text('Prompt kata mirip (${withoutMnemonic.length} kata)'),
+        ),
       TextButton.icon(
         onPressed: () => downloadTemplate(context, ref),
         icon: const Icon(Icons.download_outlined),

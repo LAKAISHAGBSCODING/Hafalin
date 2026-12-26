@@ -1,3 +1,3 @@
 /// Versi yang tampil di Pengaturan. Harus sama dengan `version` di
 /// pubspec.yaml (diperiksa oleh tes).
-const appVersion = '1.2.0';
+const appVersion = '1.2.1';

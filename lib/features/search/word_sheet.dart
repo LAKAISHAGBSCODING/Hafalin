@@ -88,6 +88,21 @@ class _WordSheet extends ConsumerWidget {
             const SizedBox(height: Dimens.s3),
             WordInfoPanel(word: word.data, language: lang),
             const SizedBox(height: Dimens.s3),
+            if (word.mnemonic.isEmpty) ...[
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final text = await showMnemonicSheet(
+                    context,
+                    word: word.data,
+                  );
+                  if (text == null) return;
+                  await ref.read(wordRepoProvider).setMnemonic(word.id, text);
+                },
+                icon: const Icon(Icons.lightbulb_outline, size: 20),
+                label: const Text('Buat kata mirip'),
+              ),
+              const SizedBox(height: Dimens.s2),
+            ],
             OutlinedButton.icon(
               onPressed: () async {
                 final categories = await ref

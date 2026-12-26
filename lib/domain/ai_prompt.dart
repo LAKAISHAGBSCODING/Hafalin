@@ -41,8 +41,7 @@ ${german ? '- Kata benda wajib memakai der/die/das. Contoh: "das Auto; der Wagen
 - Wajib diisi kalau kolom 4 diisi.
 
 6. Bahasa Indonesia yang Mirip
-- Kata Indonesia yang BUNYINYA mirip, untuk membantu mengingat.
-- Kalau tidak ada yang benar-benar mirip, kosongkan: ""
+$_mnemonicRules
 
 7. Catatan
 - Semua penjelasan ditulis di sini: beda tiap bentuk, kapan dipakai, formal atau santai, bentuk jamak.
@@ -61,13 +60,51 @@ ATURAN FILE
 - Simpan sebagai file .csv UTF-8. Kalau tidak bisa membuat file, tampilkan hanya isi CSV dalam satu blok kode.
 
 CONTOH BARIS YANG BENAR${german ? '' : ' (contohnya bahasa Jerman, ikuti formatnya saja)'}
-"ini","dieser; diese; dieses","DI-zer / DI-ze / DI-zes","Dieser Kaffee ist gut.","Kopi ini enak.","","dieser untuk kata der, diese untuk die dan jamak, dieses untuk das","Kata tunjuk"
+"ini","dieser; diese; dieses","DI-zer / DI-ze / DI-zes","Dieser Kaffee ist gut.","Kopi ini enak.","disel","dieser untuk kata der, diese untuk die dan jamak, dieses untuk das","Kata tunjuk"
 "mobil","das Auto; der Wagen","das AU-to / der VA-gen","Das Auto ist rot.","Mobil itu merah.","otomotif","Jamak: die Autos, die Wagen","Kendaraan"
 
-Sebelum menjawab, periksa ulang: setiap baris punya 8 kolom, dan kolom 1 dan 2 tidak mengandung ( ) atau /, dan nama kategori ditulis konsisten.
+Sebelum menjawab, periksa ulang: setiap baris punya 8 kolom, kolom 1 dan 2 tidak mengandung ( ) atau /, kolom 6 sudah dicoba diisi di setiap baris, dan nama kategori ditulis konsisten.
 
 DAFTAR KATA SAYA:
 [tempel di sini, atau hapus bagian ini]
+''';
+}
+
+/// Aturan kolom kata mirip, dipakai di prompt utama dan prompt pelengkap.
+const _mnemonicRules = '''
+- Kata atau frasa pendek bahasa Indonesia yang BUNYINYA mirip dengan kata asingnya, sebagai jembatan untuk mengingat. Contoh: "das Auto" mirip "otomotif", "der Apfel" mirip "apel".
+- Yang dicocokkan bunyinya, bukan artinya. Jangan menulis terjemahan atau sinonim.
+- Usahakan SETIAP kata terisi. Cukup mirip di suku kata awal atau sebagian bunyinya, dan boleh gabungan 2-3 kata.
+- Pakai kata yang benar-benar ada dan umum dipakai di Indonesia. Tulis katanya saja, tanpa penjelasan.
+- Kosongkan ("") hanya kalau sudah dicoba dan tidak ada yang bunyinya mendekati.''';
+
+String _quoted(String s) => '"${cleanCategory(s).replaceAll('"', '""')}"';
+
+/// Prompt untuk mengisi kata mirip di kata yang sudah ada. Hasilnya diimpor
+/// lagi seperti [aiCategoryPrompt], jadi dua kolom pertama tidak boleh berubah.
+String aiMnemonicPrompt(
+  Language language,
+  Iterable<({String indonesian, String foreign})> words,
+) {
+  final name = language.isOther ? 'asing' : language.name;
+  return '''
+Carikan kata Indonesia yang bunyinya mirip untuk kosakata bahasa $name saya, lalu buatkan file CSV-nya.
+
+Baris pertama harus persis:
+"Bahasa Indonesia","Bahasa Asing","Bahasa Indonesia yang Mirip"
+
+ATURAN
+- Salin kolom 1 dan 2 PERSIS seperti di daftar. Jangan memperbaiki, menerjemahkan, menambah, atau menghapus kata.
+
+Kolom 3, Bahasa Indonesia yang Mirip:
+$_mnemonicRules
+
+File:
+- Apit SEMUA isi dengan tanda kutip dua, pisahkan kolom dengan koma.
+- Simpan sebagai file .csv UTF-8. Kalau tidak bisa membuat file, tampilkan hanya isi CSV dalam satu blok kode.
+
+DAFTAR KATA:
+${[for (final w in words) '${_quoted(w.indonesian)},${_quoted(w.foreign)}'].join('\n')}
 ''';
 }
 
@@ -84,7 +121,6 @@ String aiCategoryPrompt(
   Iterable<({String indonesian, String foreign})> words, {
   List<String> categories = const [],
 }) {
-  String q(String s) => '"${cleanCategory(s).replaceAll('"', '""')}"';
   return '''
 Kelompokkan kosakata saya ke dalam kategori, lalu buatkan file CSV-nya.
 
@@ -100,6 +136,6 @@ ${_existing(categories)}- Apit SEMUA isi dengan tanda kutip dua, pisahkan kolom 
 - Simpan sebagai file .csv UTF-8. Kalau tidak bisa membuat file, tampilkan hanya isi CSV dalam satu blok kode.
 
 DAFTAR KATA:
-${[for (final w in words) '${q(w.indonesian)},${q(w.foreign)}'].join('\n')}
+${[for (final w in words) '${_quoted(w.indonesian)},${_quoted(w.foreign)}'].join('\n')}
 ''';
 }

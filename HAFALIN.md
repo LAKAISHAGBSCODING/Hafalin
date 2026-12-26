@@ -1,6 +1,6 @@
 # HAFALIN: Blueprint dan Instruksi Kerja
 
-Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.2.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.2.1). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
 
 ## 1. Ringkasan
 
@@ -70,6 +70,8 @@ Aturan impor:
 - CSV terbaca sebagai UTF-8, UTF-16, atau Windows-1252. Untuk yang terakhir, minta pengguna mengecek huruf khususnya. Baris dengan kolom berlebih dilewati dengan alasan.
 - Pratinjau menampilkan kategori yang terbaca dan jumlah katanya.
 - Sediakan tombol untuk mengunduh contoh template dan menyalin prompt AI sesuai bahasa pembelajaran. Kalau format data berubah, prompt ikut diperbarui.
+- Prompt AI meminta kata Indonesia yang bunyinya mirip untuk setiap kata, dan hanya boleh kosong kalau memang tidak ada yang mendekati.
+- Kalau ada kata tanpa kata mirip, Tambah dari file menawarkan prompt berisi kata-kata itu. Hasilnya diimpor sebagai pembaruan.
 
 ## 5. Halaman
 
@@ -113,7 +115,7 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 ### E. Ulas Ulang dan Buku Kata
 - **Ulas Ulang:** pilih jumlah dan urutan (waktunya diulas, paling lama belum diulas, atau acak). Bisa juga mengulas semua kata yang sudah hafal kapan saja; ini hanya latihan, jadi status, level, dan jadwal tidak berubah.
 - Daftar Sudah Hafal menampilkan terakhir diulas, jadwal berikutnya, dan tombol Kembalikan ke Belum Hafal.
-- **Buku Kata:** halaman baca berisi semua kata atau semua contoh kalimat, dikelompokkan dan bisa disaring per kategori. Tidak ada soal dan status tidak berubah. Ketuk baris untuk membuka detail kata.
+- **Buku Kata:** halaman baca berisi semua kata atau semua contoh kalimat, dikelompokkan dan bisa disaring per kategori. Tidak ada soal dan status tidak berubah. Kata mirip tampil di bawah cara baca. Ketuk baris untuk membuka detail kata, yang punya tombol Buat kata mirip kalau masih kosong.
 
 ### F. Latihan
 

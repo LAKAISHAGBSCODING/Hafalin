@@ -70,9 +70,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               autofocus: true,
               autocorrect: false,
               textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Kata asing atau artinya',
-                prefixIcon: const Icon(Icons.search_rounded),
+              decoration: searchDecoration(
+                context,
+                'Kata asing atau artinya',
                 suffixIcon: _input.text.isEmpty
                     ? null
                     : IconButton(

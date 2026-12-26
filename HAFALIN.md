@@ -1,6 +1,6 @@
 # HAFALIN: Blueprint dan Instruksi Kerja
 
-Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.2.1). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.4.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
 
 ## 1. Ringkasan
 
@@ -15,7 +15,7 @@ Dua ciri khas yang tidak boleh hilang:
 - Target versi 1: APK Android. Kode harus tetap siap untuk iOS.
 - Data: tersimpan di HP, tanpa login, bisa dipakai offline.
 - Tampilan: biru putih, modern, ringan, bergaya iOS dengan pilihan tema gelap. Detail di bagian 13.
-- **Prinsip:** belajar tanpa tekanan, jadi tidak ada target harian, hari berturut-turut, dan sejenisnya. Fitur hanya untuk menghafal kosakata.
+- **Prinsip:** belajar tanpa tekanan, jadi tidak ada target harian, hari berturut-turut, dan sejenisnya. Fitur utama untuk menghafal kosakata, ditambah materi grammar dan contoh percakapan beserta latihannya. Latihan itu tidak menyimpan skor dan tidak mengubah status hafal.
 - Bahasa aplikasi: Indonesia yang natural.
 
 ## 2. Teknis
@@ -40,9 +40,13 @@ Dua ciri khas yang tidak boleh hilang:
 
 **Rekor Kilat:** satu per pembelajaran.
 
+**Materi grammar:** id, id pembelajaran, urutan, judul, level, kategori, penjelasan, contoh kalimat beserta artinya, dan soal (soal, pilihan, jawaban, alasan). Tidak berhubungan dengan status hafal.
+
+**Percakapan:** id, id pembelajaran, urutan, judul, level, kategori, situasi, dan kalimat (pembicara, kalimat, arti). Tidak berhubungan dengan status hafal.
+
 **Pengaturan:** disimpan di database supaya ikut tercadangkan.
 
-Menghapus pembelajaran ikut menghapus kata, sesi, dan riwayatnya, dan harus lewat konfirmasi.
+Menghapus pembelajaran ikut menghapus kata, sesi, riwayat, grammar, dan percakapannya, dan harus lewat konfirmasi.
 
 ## 4. File masukan
 
@@ -73,6 +77,18 @@ Aturan impor:
 - Prompt AI meminta kata Indonesia yang bunyinya mirip untuk setiap kata, dan hanya boleh kosong kalau memang tidak ada yang mendekati.
 - Kalau ada kata tanpa kata mirip, Tambah dari file menawarkan prompt berisi kata-kata itu. Hasilnya diimpor sebagai pembaruan.
 
+**File grammar** terpisah dari file kosakata, dengan kolom Materi (wajib), Level, Kategori, Penjelasan, Contoh Kalimat, Arti Contoh Kalimat, Soal, Pilihan, Jawaban, dan Alasan:
+- Satu baris berisi satu contoh dan/atau satu soal. Bagian kosong di soal ditulis `___`, pilihan dipisah titik koma, dan jawaban harus ada di pilihannya. Soal yang tidak memenuhi syarat dilewati dengan alasan. Baris dengan Materi yang sama digabung, dan Materi yang kosong berarti lanjutan baris di atasnya.
+- Pratinjau, baris bermasalah, dan pertanyaan sebelum memperbarui sama seperti impor kata. Contoh dari file mengganti semua contoh lama, begitu juga soal; bagian yang kosong tidak menghapus isi lama.
+- Di Penjelasan, baris yang diawali `- ` tampil sebagai daftar, dan `**teks**` tampil tebal. Tanda tebal juga berlaku di contoh kalimat dan tidak dibacakan.
+
+**File percakapan** punya kolom Judul (wajib), Level, Kategori, Situasi, Pembicara, Kalimat (wajib), dan Arti. Satu baris berisi satu kalimat, berurutan. Aturan penggabungan dan pembaruannya sama dengan grammar.
+
+**Prompt AI grammar dan percakapan:**
+- Sebelum menyalin, pengguna memilih level (A1 Pemula, A2 Dasar, B1 Menengah, B2 Menengah atas, C1 Mahir), jumlah, dan topik (boleh kosong).
+- Prompt menyebut judul dan kategori yang sudah ada supaya tidak dibuat dua kali. Prompt percakapan juga membawa paling banyak 80 kata dari pembelajaran itu.
+- Materi tanpa soal bisa dimintakan soalnya saja, lalu diimpor sebagai pembaruan.
+
 ## 5. Halaman
 
 Navigasi bawah berisi tiga menu: **Beranda, Statistik, Pengaturan**. Navigasi ini disembunyikan selama belajar.
@@ -81,7 +97,7 @@ Navigasi bawah berisi tiga menu: **Beranda, Statistik, Pengaturan**. Navigasi in
 - Daftar pembelajaran: nama, bahasa, jumlah kata, progres hafalan, dan jumlah kata yang waktunya diulas.
 - **Cari Kata** di semua pembelajaran, dari bahasa asing atau artinya. Aksen tidak perlu diketik. Hasilnya membuka lembar detail kata.
 - Tambah Pembelajaran: nama, bahasa, unggah file atau mulai kosong.
-- Ubah nama, bagikan, dan hapus pembelajaran. Bagikan membuat file .xlsx dengan semua kolom di bagian 4 lewat menu berbagi HP. Progres pribadi tidak ikut.
+- Ubah nama, bagikan, dan hapus pembelajaran. Bagikan membuat file .xlsx dengan semua kolom di bagian 4 lewat menu berbagi HP. Progres pribadi, grammar, dan percakapan tidak ikut.
 - Pengingat cadangan setelah 14 hari. "Nanti saja" menundanya 7 hari.
 
 ### B. Menu Pembelajaran
@@ -89,7 +105,7 @@ Urutan dari atas:
 1. Nama, progres, serta jumlah Belum Hafal dan Sudah Hafal yang bisa diketuk untuk membuka daftarnya (Belum, Hafal, Bintang).
 2. Tombol lanjutkan kalau ada sesi yang belum selesai.
 3. **Kartu biru kategori:** kategori yang sedang dipelajari, progres, satu tombol besar, dan tautan ke semua kategori.
-4. **Buku Kata** dan **Ulas Ulang**.
+4. **Buku Kata**, **Grammar**, **Percakapan**, dan **Ulas Ulang**. Grammar dan Percakapan tetap tampil walaupun belum ada kata.
 5. **Latihan** dan kata pilihan (halaman F). Pilihan "Kategori ini | Semua kata" menentukan sumber kata, bawaannya kategori yang sedang dipelajari.
 
 Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
@@ -112,10 +128,13 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 
 **Akhir sesi:** ringkasan angka, lalu kata dikelompokkan per hasil dengan tombol suara. Kata yang memang sudah hafal dan dijawab benar ditulis terpisah. Tombolnya Ulangi yang Salah dan langkah berikutnya. Kelompok berikutnya tetap dari kategori yang sedang dipelajari.
 
-### E. Ulas Ulang dan Buku Kata
+### E. Ulas Ulang, Buku Kata, Grammar, dan Percakapan
 - **Ulas Ulang:** pilih jumlah dan urutan (waktunya diulas, paling lama belum diulas, atau acak). Bisa juga mengulas semua kata yang sudah hafal kapan saja; ini hanya latihan, jadi status, level, dan jadwal tidak berubah.
 - Daftar Sudah Hafal menampilkan terakhir diulas, jadwal berikutnya, dan tombol Kembalikan ke Belum Hafal.
 - **Buku Kata:** halaman baca berisi semua kata atau semua contoh kalimat, dikelompokkan dan bisa disaring per kategori. Tidak ada soal dan status tidak berubah. Kata mirip tampil di bawah cara baca. Ketuk baris untuk membuka detail kata, yang punya tombol Buat kata mirip kalau masih kosong.
+- **Grammar:** daftar materi per kategori yang bisa dicari dan disaring per level. Halaman materi berisi penjelasan, contoh kalimat dengan arti dan tombol suara, serta tautan ke materi berikutnya dan sebelumnya. Materi dan soal bisa ditulis sendiri, diubah, dihapus, atau ditambah dari file.
+- **Percakapan:** daftar dengan pencarian, level, dan kategori yang sama. Satu percakapan tampil sebagai gelembung obrolan, bisa diputar dari awal sampai akhir (layar tetap menyala, berhenti kalau aplikasi ditinggal), dan artinya bisa disembunyikan lalu dibuka satu per satu.
+- **Latihan grammar dan percakapan:** soal pilihan, per judul atau campuran (paling banyak 10) dari yang sedang tampil. Soal percakapan dibuat otomatis dari kalimatnya: isi bagian kosong (kata yang ditebalkan didahulukan), pilih balasan, dan pilih arti. Alasan atau kalimat lengkapnya tampil setelah menjawab. Yang salah diulang sekali di akhir. Hasilnya tidak disimpan, tidak masuk statistik, dan status kata tidak berubah.
 
 ### F. Latihan
 
@@ -317,7 +336,7 @@ Periksa dengan urutan ini:
 - **Flutter** dipasang di `C:\dev\flutter`, kanal stable. Cek dulu dengan `flutter doctor`.
 - **Perangkat uji:** HP Android asli lewat USB.
 - Keystore, `key.properties`, dan file rahasia lain selalu ada di `.gitignore`.
-- **Cadangan:** satu file `.json` dengan nomor versi format (sekarang 5). Isinya diperiksa dulu (versi, struktur, kelengkapan) sebelum menimpa data. Kalau tidak valid, data lama tidak disentuh. Cadangan versi lama tetap terbaca.
+- **Cadangan:** satu file `.json` dengan nomor versi format (sekarang 7). Isinya diperiksa dulu (versi, struktur, kelengkapan) sebelum menimpa data. Kalau tidak valid, data lama tidak disentuh. Cadangan versi lama tetap terbaca.
 - **Font:** Inter 4.1 di `assets/fonts/` bersama lisensi OFL-nya.
 
 ## 15. Catatan Rilis APK
@@ -326,4 +345,4 @@ Periksa dengan urutan ini:
 - Password dan lokasi keystore ada di `android/key.properties` (masuk `.gitignore`, tidak pernah di-commit).
 - Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
 - Naikkan angka setelah `+` di pubspec.yaml setiap membuat APK baru. Versi di `lib/core/app_info.dart` harus sama.
-- Skema database versi 5 (sejak 1.2.0). Perubahan database setelah ini wajib memakai migrasi Drift.
+- Skema database versi 7 (sejak 1.4.0). Perubahan database setelah ini wajib memakai migrasi Drift.

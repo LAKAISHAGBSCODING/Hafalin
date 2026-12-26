@@ -25,6 +25,12 @@ final courseRepoProvider = Provider(
 final wordRepoProvider = Provider(
   (ref) => WordRepository(ref.watch(databaseProvider)),
 );
+final grammarRepoProvider = Provider(
+  (ref) => GrammarRepository(ref.watch(databaseProvider)),
+);
+final conversationRepoProvider = Provider(
+  (ref) => ConversationRepository(ref.watch(databaseProvider)),
+);
 final sessionRepoProvider = Provider(
   (ref) => SessionRepository(ref.watch(databaseProvider)),
 );

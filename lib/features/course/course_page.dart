@@ -108,6 +108,28 @@ class _Body extends ConsumerWidget {
     final lang = Language.of(course.language);
     final progress = words.isEmpty ? 0.0 : memorized / words.length;
     final id = course.id;
+    final topics = ref.watch(courseGrammarProvider(id)).value?.length ?? 0;
+    final talks = ref.watch(courseConversationsProvider(id)).value?.length ?? 0;
+    final reading = [
+      ListGroupRow(
+        icon: Icons.auto_stories_rounded,
+        title: 'Grammar',
+        subtitle: topics == 0
+            ? 'Aturan bahasa dan latihannya'
+            : '$topics materi dan latihannya',
+        color: HafalinColors.tileIndigo,
+        onTap: () => context.push('/grammar/$id'),
+      ),
+      ListGroupRow(
+        icon: Icons.forum_rounded,
+        title: 'Percakapan',
+        subtitle: talks == 0
+            ? 'Contoh obrolan yang bisa jadi soal'
+            : '$talks contoh obrolan dan latihannya',
+        color: HafalinColors.tilePink,
+        onTap: () => context.push('/percakapan/$id'),
+      ),
+    ];
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -174,6 +196,7 @@ class _Body extends ConsumerWidget {
                 subtitle: 'Cari, tambah, ubah, hapus',
                 onTap: () => context.go('/beranda/kursus/$id/kata'),
               ),
+              ...reading,
             ],
           ),
         ] else ...[
@@ -189,6 +212,7 @@ class _Body extends ConsumerWidget {
                 color: HafalinColors.tileTeal,
                 onTap: () => context.push('/buku/$id'),
               ),
+              ...reading,
               if (memorized > 0)
                 ListGroupRow(
                   icon: Icons.replay_rounded,
@@ -236,7 +260,6 @@ class _StageCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(

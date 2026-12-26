@@ -264,9 +264,7 @@ class _WordBox extends StatelessWidget {
             Text('Cara baca: ${word.reading}', style: t.bodyMedium),
           ],
           if (word.example.isNotEmpty) ...[
-            const SizedBox(height: Dimens.s2),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: _Example(

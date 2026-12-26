@@ -123,10 +123,7 @@ class _ManageWordsPageState extends ConsumerState<ManageWordsPage> {
               Dimens.s3,
             ),
             child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Cari kata atau kategori',
-                prefixIcon: Icon(Icons.search),
-              ),
+              decoration: searchDecoration(context, 'Cari kata atau kategori'),
               onChanged: (v) => setState(() => _query = normalizeAnswer(v)),
             ),
           ),

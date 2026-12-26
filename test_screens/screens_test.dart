@@ -12,6 +12,8 @@ import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
 import 'package:hafalin/core/router.dart';
 import 'package:hafalin/data/database.dart';
+import 'package:hafalin/domain/conversation.dart';
+import 'package:hafalin/domain/grammar.dart';
 import 'package:hafalin/domain/import_parser.dart';
 import 'package:hafalin/domain/models.dart';
 import 'package:hafalin/services/sound_service.dart';
@@ -64,6 +66,12 @@ void main() {
     tester.view.physicalSize = const Size(412 * 2, 915 * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
+    // Huruf HP besar, misalnya SHOT_SCALE=1.5.
+    final scale = Platform.environment['SHOT_SCALE'];
+    if (scale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = double.parse(scale);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
 
     final db = AppDatabase(
       DatabaseConnection(
@@ -88,6 +96,94 @@ void main() {
       await c
           .read(courseRepoProvider)
           .create(name: 'Inggris Harian', language: 'en', now: now);
+      const question = GrammarQuestion(
+        question: 'Er kauft ___ Tisch.',
+        options: ['der', 'den', 'dem'],
+        answer: 'den',
+        reason: 'Tisch adalah kata **der** dan menjadi objek, jadi der berubah menjadi **den**.',
+      );
+      await c.read(grammarRepoProvider).addAll(courseId, const [
+        GrammarDraft(
+          title: 'Akkusativ',
+          level: 'A1',
+          category: 'Kasus',
+          explanation:
+              'Dipakai untuk objek, yaitu benda atau orang yang dikenai '
+              'tindakan.\nHanya artikel **der** yang berubah:\n'
+              '- der menjadi **den**\n- die dan das tetap\n'
+              '- ein menjadi **einen** untuk kata der',
+          examples: [
+            GrammarExample(
+              'Ich trinke **den** Kaffee.',
+              'Saya minum kopi itu.',
+            ),
+            GrammarExample(
+              'Sie hat **einen** Hund.',
+              'Dia punya seekor anjing.',
+            ),
+          ],
+          questions: [question],
+        ),
+        GrammarDraft(
+          title: 'Dativ',
+          level: 'A2',
+          category: 'Kasus',
+          explanation: 'Dipakai untuk penerima, dan setelah kata depan seperti mit dan bei.',
+        ),
+        GrammarDraft(
+          title: 'Kalimat tanya',
+          level: 'A1',
+          category: 'Susunan kalimat',
+          explanation: 'Kata kerja pindah ke depan.',
+          examples: [
+            GrammarExample('**Trinkst** du Kaffee?', 'Kamu minum kopi?'),
+          ],
+        ),
+      ]);
+      await c.read(conversationRepoProvider).addAll(courseId, const [
+        ConversationDraft(
+          title: 'Memesan kopi',
+          situation: 'Lena memesan minuman di kafe dekat kantornya.',
+          level: 'A1',
+          category: 'Makan dan minum',
+          lines: [
+            ConversationLine(
+              'Pelayan',
+              'Guten Tag! Was **möchten** Sie?',
+              'Selamat siang! Mau pesan apa?',
+            ),
+            ConversationLine(
+              'Lena',
+              'Ich nehme einen **Kaffee**, bitte.',
+              'Saya pesan kopi.',
+            ),
+            ConversationLine(
+              'Pelayan',
+              'Mit **Milch** und Zucker?',
+              'Pakai susu dan gula?',
+            ),
+            ConversationLine(
+              'Lena',
+              'Nur mit Milch, **danke**.',
+              'Pakai susu saja, terima kasih.',
+            ),
+            ConversationLine(
+              'Pelayan',
+              'Gern. Das macht drei **Euro**.',
+              'Baik. Totalnya tiga euro.',
+            ),
+          ],
+        ),
+        ConversationDraft(
+          title: 'Berkenalan',
+          situation: 'Dua mahasiswa baru bertemu di kampus.',
+          level: 'A1',
+          category: 'Sapaan',
+          lines: [
+            ConversationLine('Tim', 'Hallo! Ich bin Tim.', 'Halo! Aku Tim.'),
+          ],
+        ),
+      ]);
       await c.read(wordRepoProvider).addAll(courseId, const [
         WordDraft(
           indonesian: 'mobil',
@@ -188,7 +284,9 @@ void main() {
       await settle(tester);
       await expectLater(
         find.byType(HafalinApp),
-        matchesGoldenFile('shots/$theme-$name.png'),
+        matchesGoldenFile(
+          'shots/${scale == null ? '' : 'besar-'}$theme-$name.png',
+        ),
       );
     }
 
@@ -231,6 +329,58 @@ void main() {
     await shot('2f-buku-kata');
     await tester.tap(find.textContaining('Kalimat ('));
     await shot('2g-buku-kalimat');
+    appRouter.pop();
+    await settle(tester);
+    appRouter.push('/grammar/$courseId');
+    await shot('2h-grammar');
+    await tester.tap(find.text('Akkusativ'));
+    await shot('2i-grammar-materi');
+    await tester.tap(find.text('Latihan · 1 soal'));
+    await shot('2k-soal');
+    await tester.tap(find.text('der'));
+    await shot('2l-soal-salah');
+    await tester.tap(find.text('Lanjut'));
+    await settle(tester);
+    await tester.tap(find.text('den'));
+    await settle(tester);
+    await tester.tap(find.text('Lanjut'));
+    await shot('2m-soal-selesai');
+    await tester.tap(find.text('Selesai'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Menu materi'));
+    await settle(tester);
+    await tester.tap(find.text('Ubah'));
+    await shot('2j-grammar-form');
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    appRouter.pop();
+    await settle(tester);
+    appRouter.pop();
+    await settle(tester);
+    appRouter.push('/grammar/$courseId/impor');
+    await shot('2n-impor');
+    await tester.tap(find.text('1. Salin prompt AI'));
+    await shot('2o-prompt');
+    await tester.tapAt(const Offset(200, 60));
+    await settle(tester);
+    appRouter.pop();
+    await settle(tester);
+    appRouter.push('/percakapan/$courseId');
+    await shot('2p-percakapan');
+    await tester.tap(find.text('Memesan kopi'));
+    await shot('2q-obrolan');
+    await tester.tap(find.text('Latihan'));
+    await shot('2r-obrolan-soal');
+    await tester.tap(find.byTooltip('Keluar'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Menu percakapan'));
+    await settle(tester);
+    await tester.tap(find.text('Ubah'));
+    await shot('2s-obrolan-form');
+    await tester.tap(find.byType(CloseButton));
+    await settle(tester);
+    appRouter.pop();
+    await settle(tester);
     appRouter.pop();
     await settle(tester);
     appRouter.go('/statistik');

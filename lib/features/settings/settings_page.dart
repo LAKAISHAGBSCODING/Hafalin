@@ -265,6 +265,8 @@ class SettingsPage extends ConsumerWidget {
         title: 'Timpa semua data?',
         message:
             'Isi cadangan: ${n['courses']} pembelajaran, ${n['words']} kata, '
+            '${n['grammarTopics']} materi grammar, '
+            '${n['conversations']} percakapan, '
             '${n['answerLogs']} riwayat jawaban.\n\nSemua data di HP ini akan '
             'diganti dan tidak bisa dikembalikan. Cadangkan data sekarang dulu '
             'kalau masih dibutuhkan.',

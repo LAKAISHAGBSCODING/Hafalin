@@ -125,6 +125,39 @@ class KilatRecords extends Table {
   Set<Column<Object>> get primaryKey => {courseId};
 }
 
+/// Materi grammar per pembelajaran (sejak skema 6).
+class GrammarTopics extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get fileOrder => integer()();
+  TextColumn get title => text()();
+  TextColumn get explanation => text().withDefault(const Constant(''))();
+
+  /// Contoh kalimat dan artinya sebagai JSON, lihat domain/grammar.dart.
+  TextColumn get examples => text().withDefault(const Constant('[]'))();
+
+  /// Level, kategori, dan soal pilihan sebagai JSON (sejak skema 7).
+  TextColumn get level => text().withDefault(const Constant(''))();
+  TextColumn get category => text().withDefault(const Constant(''))();
+  TextColumn get questions => text().withDefault(const Constant('[]'))();
+}
+
+/// Contoh percakapan per pembelajaran (sejak skema 7).
+class Conversations extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get courseId =>
+      integer().references(Courses, #id, onDelete: KeyAction.cascade)();
+  IntColumn get fileOrder => integer()();
+  TextColumn get title => text()();
+  TextColumn get situation => text().withDefault(const Constant(''))();
+  TextColumn get level => text().withDefault(const Constant(''))();
+  TextColumn get category => text().withDefault(const Constant(''))();
+
+  /// Kalimatnya sebagai JSON, lihat domain/conversation.dart.
+  TextColumn get lines => text().withDefault(const Constant('[]'))();
+}
+
 /// Pengaturan, disimpan di database supaya ikut tercadangkan.
 class AppSettings extends Table {
   TextColumn get key => text()();
@@ -142,6 +175,8 @@ class AppSettings extends Table {
     AnswerLogs,
     StatusLogs,
     KilatRecords,
+    GrammarTopics,
+    Conversations,
     AppSettings,
   ],
 )
@@ -151,7 +186,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'hafalin'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -164,6 +199,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(answerLogs, answerLogs.confusedWith);
       }
       if (from < 5) await m.addColumn(words, words.category);
+      if (from < 6) {
+        await m.createTable(grammarTopics);
+      } else if (from < 7) {
+        await m.addColumn(grammarTopics, grammarTopics.level);
+        await m.addColumn(grammarTopics, grammarTopics.category);
+        await m.addColumn(grammarTopics, grammarTopics.questions);
+      }
+      if (from < 7) await m.createTable(conversations);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

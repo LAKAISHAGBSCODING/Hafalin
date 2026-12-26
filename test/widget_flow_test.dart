@@ -11,9 +11,13 @@ import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
 import 'package:hafalin/core/router.dart';
 import 'package:hafalin/data/database.dart';
+import 'package:hafalin/data/repositories.dart' show ConversationX;
+import 'package:hafalin/domain/conversation.dart';
+import 'package:hafalin/domain/grammar.dart';
 import 'package:hafalin/domain/import_parser.dart';
 import 'package:hafalin/domain/models.dart';
 import 'package:hafalin/features/session/cards/card_env.dart';
+import 'package:hafalin/features/session/cards/choice_card.dart';
 import 'package:hafalin/features/study/study_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -133,6 +137,209 @@ void main() {
     await shutdown(tester, db, c);
   });
 
+  testWidgets('Grammar: tulis, baca, cari, ubah, dan hapus materi', (
+    tester,
+  ) async {
+    late int id;
+    appRouter.go('/beranda');
+    final (db, c) = await boot(
+      tester,
+      seed: (c) async {
+        id = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman', language: 'de', now: DateTime.now());
+      },
+    );
+    await settle(tester);
+    // Tetap bisa dibuka walaupun belum ada kata.
+    appRouter.go('/beranda/kursus/$id');
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Grammar'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Grammar'));
+    await settle(tester);
+    expect(find.text('Belum ada materi'), findsOneWidget);
+
+    Finder field(String label) => find.widgetWithText(TextField, label);
+    await tester.tap(find.text('Tambah materi'));
+    await settle(tester);
+    await tester.tap(find.text('Simpan'));
+    await settle(tester);
+    expect(find.text('Judul materi wajib diisi.'), findsOneWidget);
+    await tester.enterText(field('Judul materi'), 'Akkusativ');
+    await tester.enterText(field('Penjelasan'), 'Untuk objek.\n- der jadi den');
+    await tester.enterText(field('Kalimat'), 'Ich trinke **den** Kaffee.');
+    await tester.enterText(field('Artinya'), 'Saya minum kopi.');
+    await tester.ensureVisible(find.text('Tambah soal'));
+    await tester.tap(find.text('Tambah soal'));
+    await settle(tester);
+    await tester.enterText(field('Soal'), 'Er kauft ___ Tisch.');
+    await tester.enterText(field('Pilihan, pisahkan dengan ;'), 'der; den');
+    await tester.enterText(field('Jawaban yang benar'), 'dem');
+    await tester.tap(find.text('Simpan'));
+    await settle(tester);
+    expect(find.textContaining('Soal 1: Jawaban "dem"'), findsOneWidget);
+    await tester.enterText(field('Jawaban yang benar'), 'den');
+    await tester.enterText(field('Alasan (opsional)'), 'Tisch jadi objek.');
+    await tester.tap(find.text('Simpan'));
+    await settle(tester);
+
+    // Halaman materi.
+    await tester.tap(find.text('Akkusativ'));
+    await settle(tester);
+    expect(find.text('der jadi den'), findsOneWidget);
+    expect(find.text('Ich trinke den Kaffee.'), findsOneWidget);
+    expect(find.text('Saya minum kopi.'), findsOneWidget);
+
+    // Latihan: yang salah diulang sekali, lalu tampil di akhir.
+    await tester.tap(find.text('Latihan · 1 soal'));
+    await settle(tester);
+    expect(find.text('Er kauft ___ Tisch.'), findsOneWidget);
+    await tester.tap(find.text('der'));
+    await settle(tester);
+    expect(find.text('Salah'), findsOneWidget);
+    expect(find.text('Tisch jadi objek.'), findsOneWidget);
+    await tester.tap(find.text('Lanjut'));
+    await settle(tester);
+    await tester.tap(find.text('den'));
+    await settle(tester);
+    expect(find.text('Benar'), findsOneWidget);
+    await tester.tap(find.text('Lanjut'));
+    await settle(tester);
+    expect(
+      find.text('Semuanya sempat salah. Baca lagi, lalu ulangi kapan saja.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Selesai'));
+    await settle(tester);
+
+    // Keluar dari form yang sudah diubah harus lewat konfirmasi.
+    await tester.tap(find.byTooltip('Menu materi'));
+    await settle(tester);
+    await tester.tap(find.text('Ubah'));
+    await settle(tester);
+    await tester.enterText(field('Judul materi'), 'Kasus Akkusativ');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Buang perubahan?'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await settle(tester);
+    await tester.tap(find.text('Simpan'));
+    await settle(tester);
+    expect(find.text('Kasus Akkusativ'), findsOneWidget);
+
+    // Pindah ke materi berikutnya.
+    await tester.runAsync(
+      () => c.read(grammarRepoProvider).addAll(id, const [
+        GrammarDraft(title: 'Kalimat tanya', explanation: 'Kata kerja dulu.'),
+      ]),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Kalimat tanya'));
+    await settle(tester);
+    expect(find.text('2 dari 2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Menu materi'));
+    await settle(tester);
+    await tester.tap(find.text('Hapus'));
+    await settle(tester);
+    await tester.tap(find.text('Hapus').last);
+    await settle(tester);
+    expect(find.text('Kalimat tanya'), findsNothing);
+    expect(find.text('Kasus Akkusativ'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'kaffee');
+    await settle(tester);
+    expect(find.text('Kasus Akkusativ'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'dativ');
+    await settle(tester);
+    expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    appRouter.pop();
+    await settle(tester);
+    await shutdown(tester, db, c);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Percakapan: tulis, saring level, sembunyikan arti, latihan', (
+    tester,
+  ) async {
+    late int id;
+    appRouter.go('/beranda');
+    final (db, c) = await boot(
+      tester,
+      seed: (c) async {
+        id = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman', language: 'de', now: DateTime.now());
+        await c.read(conversationRepoProvider).addAll(id, const [
+          ConversationDraft(
+            title: 'Memesan kopi',
+            level: 'A1',
+            lines: [
+              ConversationLine('Pelayan', 'Was **möchten** Sie?', 'Mau apa?'),
+              ConversationLine('Lena', 'Einen **Kaffee**, bitte.', 'Kopi.'),
+              ConversationLine('Pelayan', 'Mit **Milch**?', 'Pakai susu?'),
+              ConversationLine('Lena', 'Nein, **danke**.', 'Tidak.'),
+            ],
+          ),
+          ConversationDraft(
+            title: 'Wawancara',
+            level: 'B1',
+            lines: [ConversationLine('A', 'Guten Tag.', 'Selamat siang.')],
+          ),
+        ]);
+      },
+    );
+    await settle(tester);
+    appRouter.push('/percakapan/$id');
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'A1'));
+    await settle(tester);
+    expect(find.text('Wawancara'), findsNothing);
+    await tester.tap(find.text('Memesan kopi'));
+    await settle(tester);
+    expect(find.text('Einen Kaffee, bitte.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sembunyikan arti'));
+    await settle(tester);
+    expect(find.text('Kopi.'), findsNothing);
+    await tester.tap(find.text('Einen Kaffee, bitte.'));
+    await settle(tester);
+    expect(find.text('Kopi.'), findsOneWidget);
+
+    await tester.tap(find.text('Latihan'));
+    await settle(tester);
+    for (var i = 0; i < 12; i++) {
+      if (find.text('Latihan selesai').evaluate().isNotEmpty) break;
+      await tester.tap(find.byType(AnswerOption).first);
+      await settle(tester);
+      await tester.tap(find.text('Lanjut'));
+      await settle(tester);
+    }
+    expect(find.text('Latihan selesai'), findsOneWidget);
+    await tester.tap(find.text('Selesai'));
+    await settle(tester);
+
+    appRouter.pop();
+    await settle(tester);
+    await tester.tap(find.text('Tambah percakapan'));
+    await settle(tester);
+    Finder field(String label) => find.widgetWithText(TextField, label);
+    await tester.enterText(field('Judul percakapan'), 'Kenalan');
+    await tester.enterText(field('Ucapan').first, 'Hallo!');
+    await tester.tap(find.text('Simpan'));
+    await settle(tester);
+    final all = await tester.runAsync(
+      () => c.read(conversationRepoProvider).byCourse(id),
+    );
+    expect(all!.last.draft.lines.single.speaker, 'A');
+    expect(tester.takeException(), isNull);
+    appRouter.pop();
+    await settle(tester);
+    await shutdown(tester, db, c);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('Beranda kosong menampilkan ajakan tambah', (tester) async {
     appRouter.go('/beranda');
     final (db, c) = await boot(tester);
@@ -168,8 +375,12 @@ void main() {
     // Menu Pembelajaran.
     await tester.tap(find.text('Jerman A1'));
     await settle(tester);
-    expect(find.text('Latihan'), findsWidgets);
     expect(find.text('Jerman · 4 kata'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Latihan'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     // Setup Hafalin -> Mulai.
     GoRouter.of(tester.element(find.byType(Scaffold).first))
         .push('/hafalin/$courseId');

@@ -1,13 +1,18 @@
 /// Format file cadangan HAFALIN (JSON, berversi).
 library;
 
+import 'conversation.dart';
+import 'grammar.dart';
+
 const backupFormatId = 'hafalin-backup';
 
 /// Versi 2 menambah kolom Catatan (note) pada kata, versi 3 menambah arti
 /// contoh kalimat (exampleMeaning), versi 4 menambah bintang (starred) dan
 /// kata yang tertukar (confusedWith, boleh tidak ada), versi 5 menambah
-/// kategori (category).
-const backupFormatVersion = 5;
+/// kategori (category), versi 6 menambah tabel grammar (grammarTopics),
+/// versi 7 menambah level, kategori, dan soal grammar serta tabel percakapan
+/// (conversations).
+const backupFormatVersion = 7;
 
 /// Kolom wajib dan tipenya per tabel. 'int', 'str', 'bool', 'date' (ISO
 /// string), dan akhiran '?' berarti boleh null.
@@ -76,6 +81,27 @@ const backupSchema = <String, Map<String, String>>{
     'up': 'bool',
   },
   'kilatRecords': {'courseId': 'int', 'bestScore': 'int', 'achievedAt': 'date'},
+  'grammarTopics': {
+    'id': 'int',
+    'courseId': 'int',
+    'fileOrder': 'int',
+    'title': 'str',
+    'explanation': 'str',
+    'examples': 'str',
+    'level': 'str',
+    'category': 'str',
+    'questions': 'str',
+  },
+  'conversations': {
+    'id': 'int',
+    'courseId': 'int',
+    'fileOrder': 'int',
+    'title': 'str',
+    'situation': 'str',
+    'level': 'str',
+    'category': 'str',
+    'lines': 'str',
+  },
   'settings': {'key': 'str', 'value': 'str'},
 };
 
@@ -137,7 +163,13 @@ class BackupValidator {
 
     final out = <String, List<Map<String, Object?>>>{};
     for (final table in backupSchema.entries) {
-      final rows = data[table.key];
+      // Tabel yang belum ada di cadangan versi lama.
+      final since = switch (table.key) {
+        'grammarTopics' => 6,
+        'conversations' => 7,
+        _ => 1,
+      };
+      final rows = version < since ? const <Object?>[] : data[table.key];
       if (rows is! List) {
         return BackupCheck.fail('Tabel ${table.key} tidak ada.');
       }
@@ -155,6 +187,11 @@ class BackupValidator {
           if (version < 4) row.putIfAbsent('starred', () => false);
           if (version < 5) row.putIfAbsent('category', () => '');
         }
+        if (table.key == 'grammarTopics' && version < 7) {
+          row.putIfAbsent('level', () => '');
+          row.putIfAbsent('category', () => '');
+          row.putIfAbsent('questions', () => '[]');
+        }
         for (final col in table.value.entries) {
           if (!_typeOk(row[col.key], col.value)) {
             return BackupCheck.fail(
@@ -170,9 +207,13 @@ class BackupValidator {
     // Periksa keterkaitan antartabel.
     final courseIds = {for (final c in out['courses']!) c['id']};
     final wordIds = {for (final w in out['words']!) w['id']};
+    final grammarIds = {for (final g in out['grammarTopics']!) g['id']};
+    final talkIds = {for (final x in out['conversations']!) x['id']};
     final sessionIds = {for (final s in out['sessions']!) s['id']};
     if (courseIds.length != out['courses']!.length ||
-        wordIds.length != out['words']!.length) {
+        wordIds.length != out['words']!.length ||
+        grammarIds.length != out['grammarTopics']!.length ||
+        talkIds.length != out['conversations']!.length) {
       return BackupCheck.fail('Ada id ganda di dalam cadangan.');
     }
     for (final w in out['words']!) {
@@ -205,6 +246,26 @@ class BackupValidator {
     for (final k in out['kilatRecords']!) {
       if (!courseIds.contains(k['courseId'])) {
         return BackupCheck.fail('Ada rekor tanpa pembelajaran.');
+      }
+    }
+
+    for (final g in out['grammarTopics']!) {
+      if (!courseIds.contains(g['courseId'])) {
+        return BackupCheck.fail('Ada materi grammar tanpa pembelajaran.');
+      }
+      if (tryDecodeExamples(g['examples']! as String) == null) {
+        return BackupCheck.fail('Ada contoh kalimat grammar yang rusak.');
+      }
+      if (tryDecodeQuestions(g['questions']! as String) == null) {
+        return BackupCheck.fail('Ada soal grammar yang rusak.');
+      }
+    }
+    for (final x in out['conversations']!) {
+      if (!courseIds.contains(x['courseId'])) {
+        return BackupCheck.fail('Ada percakapan tanpa pembelajaran.');
+      }
+      if (tryDecodeLines(x['lines']! as String) == null) {
+        return BackupCheck.fail('Ada percakapan yang rusak.');
       }
     }
 

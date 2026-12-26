@@ -43,7 +43,7 @@ class HomePage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(
                 Dimens.s5,
                 Dimens.s6,
-                Dimens.s4,
+                Dimens.s5,
                 Dimens.s2,
               ),
               sliver: SliverToBoxAdapter(
@@ -353,16 +353,20 @@ class _CourseTile extends ConsumerWidget {
           const SizedBox(height: Dimens.s3),
           Padding(
             padding: const EdgeInsets.only(right: Dimens.s3),
-            child: ThinProgress(value: s.progress),
+            child: s.total == 0
+                ? const SizedBox()
+                : ThinProgress(value: s.progress),
           ),
-          const SizedBox(height: Dimens.s2),
+          if (s.total > 0) const SizedBox(height: Dimens.s2),
           Padding(
             padding: const EdgeInsets.only(right: Dimens.s3),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    '${s.memorized} dari ${s.total} sudah hafal',
+                    s.total == 0
+                        ? 'Belum ada kata. Buka untuk menambahkan.'
+                        : '${s.memorized} dari ${s.total} sudah hafal',
                     style: t.bodySmall,
                   ),
                 ),

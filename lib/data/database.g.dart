@@ -3416,6 +3416,1047 @@ class KilatRecordsCompanion extends UpdateCompanion<KilatRecord> {
   }
 }
 
+class $GrammarTopicsTable extends GrammarTopics
+    with TableInfo<$GrammarTopicsTable, GrammarTopic> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GrammarTopicsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _courseIdMeta = const VerificationMeta(
+    'courseId',
+  );
+  @override
+  late final GeneratedColumn<int> courseId = GeneratedColumn<int>(
+    'course_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES courses (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fileOrderMeta = const VerificationMeta(
+    'fileOrder',
+  );
+  @override
+  late final GeneratedColumn<int> fileOrder = GeneratedColumn<int>(
+    'file_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _explanationMeta = const VerificationMeta(
+    'explanation',
+  );
+  @override
+  late final GeneratedColumn<String> explanation = GeneratedColumn<String>(
+    'explanation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _examplesMeta = const VerificationMeta(
+    'examples',
+  );
+  @override
+  late final GeneratedColumn<String> examples = GeneratedColumn<String>(
+    'examples',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<String> level = GeneratedColumn<String>(
+    'level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _questionsMeta = const VerificationMeta(
+    'questions',
+  );
+  @override
+  late final GeneratedColumn<String> questions = GeneratedColumn<String>(
+    'questions',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    courseId,
+    fileOrder,
+    title,
+    explanation,
+    examples,
+    level,
+    category,
+    questions,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'grammar_topics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GrammarTopic> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('course_id')) {
+      context.handle(
+        _courseIdMeta,
+        courseId.isAcceptableOrUnknown(data['course_id']!, _courseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_courseIdMeta);
+    }
+    if (data.containsKey('file_order')) {
+      context.handle(
+        _fileOrderMeta,
+        fileOrder.isAcceptableOrUnknown(data['file_order']!, _fileOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileOrderMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('explanation')) {
+      context.handle(
+        _explanationMeta,
+        explanation.isAcceptableOrUnknown(
+          data['explanation']!,
+          _explanationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('examples')) {
+      context.handle(
+        _examplesMeta,
+        examples.isAcceptableOrUnknown(data['examples']!, _examplesMeta),
+      );
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('questions')) {
+      context.handle(
+        _questionsMeta,
+        questions.isAcceptableOrUnknown(data['questions']!, _questionsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GrammarTopic map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GrammarTopic(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      courseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}course_id'],
+      )!,
+      fileOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_order'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      explanation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}explanation'],
+      )!,
+      examples: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}examples'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}level'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      questions: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}questions'],
+      )!,
+    );
+  }
+
+  @override
+  $GrammarTopicsTable createAlias(String alias) {
+    return $GrammarTopicsTable(attachedDatabase, alias);
+  }
+}
+
+class GrammarTopic extends DataClass implements Insertable<GrammarTopic> {
+  final int id;
+  final int courseId;
+  final int fileOrder;
+  final String title;
+  final String explanation;
+
+  /// Contoh kalimat dan artinya sebagai JSON, lihat domain/grammar.dart.
+  final String examples;
+
+  /// Level, kategori, dan soal pilihan sebagai JSON (sejak skema 7).
+  final String level;
+  final String category;
+  final String questions;
+  const GrammarTopic({
+    required this.id,
+    required this.courseId,
+    required this.fileOrder,
+    required this.title,
+    required this.explanation,
+    required this.examples,
+    required this.level,
+    required this.category,
+    required this.questions,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['course_id'] = Variable<int>(courseId);
+    map['file_order'] = Variable<int>(fileOrder);
+    map['title'] = Variable<String>(title);
+    map['explanation'] = Variable<String>(explanation);
+    map['examples'] = Variable<String>(examples);
+    map['level'] = Variable<String>(level);
+    map['category'] = Variable<String>(category);
+    map['questions'] = Variable<String>(questions);
+    return map;
+  }
+
+  GrammarTopicsCompanion toCompanion(bool nullToAbsent) {
+    return GrammarTopicsCompanion(
+      id: Value(id),
+      courseId: Value(courseId),
+      fileOrder: Value(fileOrder),
+      title: Value(title),
+      explanation: Value(explanation),
+      examples: Value(examples),
+      level: Value(level),
+      category: Value(category),
+      questions: Value(questions),
+    );
+  }
+
+  factory GrammarTopic.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GrammarTopic(
+      id: serializer.fromJson<int>(json['id']),
+      courseId: serializer.fromJson<int>(json['courseId']),
+      fileOrder: serializer.fromJson<int>(json['fileOrder']),
+      title: serializer.fromJson<String>(json['title']),
+      explanation: serializer.fromJson<String>(json['explanation']),
+      examples: serializer.fromJson<String>(json['examples']),
+      level: serializer.fromJson<String>(json['level']),
+      category: serializer.fromJson<String>(json['category']),
+      questions: serializer.fromJson<String>(json['questions']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'courseId': serializer.toJson<int>(courseId),
+      'fileOrder': serializer.toJson<int>(fileOrder),
+      'title': serializer.toJson<String>(title),
+      'explanation': serializer.toJson<String>(explanation),
+      'examples': serializer.toJson<String>(examples),
+      'level': serializer.toJson<String>(level),
+      'category': serializer.toJson<String>(category),
+      'questions': serializer.toJson<String>(questions),
+    };
+  }
+
+  GrammarTopic copyWith({
+    int? id,
+    int? courseId,
+    int? fileOrder,
+    String? title,
+    String? explanation,
+    String? examples,
+    String? level,
+    String? category,
+    String? questions,
+  }) => GrammarTopic(
+    id: id ?? this.id,
+    courseId: courseId ?? this.courseId,
+    fileOrder: fileOrder ?? this.fileOrder,
+    title: title ?? this.title,
+    explanation: explanation ?? this.explanation,
+    examples: examples ?? this.examples,
+    level: level ?? this.level,
+    category: category ?? this.category,
+    questions: questions ?? this.questions,
+  );
+  GrammarTopic copyWithCompanion(GrammarTopicsCompanion data) {
+    return GrammarTopic(
+      id: data.id.present ? data.id.value : this.id,
+      courseId: data.courseId.present ? data.courseId.value : this.courseId,
+      fileOrder: data.fileOrder.present ? data.fileOrder.value : this.fileOrder,
+      title: data.title.present ? data.title.value : this.title,
+      explanation: data.explanation.present
+          ? data.explanation.value
+          : this.explanation,
+      examples: data.examples.present ? data.examples.value : this.examples,
+      level: data.level.present ? data.level.value : this.level,
+      category: data.category.present ? data.category.value : this.category,
+      questions: data.questions.present ? data.questions.value : this.questions,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GrammarTopic(')
+          ..write('id: $id, ')
+          ..write('courseId: $courseId, ')
+          ..write('fileOrder: $fileOrder, ')
+          ..write('title: $title, ')
+          ..write('explanation: $explanation, ')
+          ..write('examples: $examples, ')
+          ..write('level: $level, ')
+          ..write('category: $category, ')
+          ..write('questions: $questions')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    courseId,
+    fileOrder,
+    title,
+    explanation,
+    examples,
+    level,
+    category,
+    questions,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GrammarTopic &&
+          other.id == this.id &&
+          other.courseId == this.courseId &&
+          other.fileOrder == this.fileOrder &&
+          other.title == this.title &&
+          other.explanation == this.explanation &&
+          other.examples == this.examples &&
+          other.level == this.level &&
+          other.category == this.category &&
+          other.questions == this.questions);
+}
+
+class GrammarTopicsCompanion extends UpdateCompanion<GrammarTopic> {
+  final Value<int> id;
+  final Value<int> courseId;
+  final Value<int> fileOrder;
+  final Value<String> title;
+  final Value<String> explanation;
+  final Value<String> examples;
+  final Value<String> level;
+  final Value<String> category;
+  final Value<String> questions;
+  const GrammarTopicsCompanion({
+    this.id = const Value.absent(),
+    this.courseId = const Value.absent(),
+    this.fileOrder = const Value.absent(),
+    this.title = const Value.absent(),
+    this.explanation = const Value.absent(),
+    this.examples = const Value.absent(),
+    this.level = const Value.absent(),
+    this.category = const Value.absent(),
+    this.questions = const Value.absent(),
+  });
+  GrammarTopicsCompanion.insert({
+    this.id = const Value.absent(),
+    required int courseId,
+    required int fileOrder,
+    required String title,
+    this.explanation = const Value.absent(),
+    this.examples = const Value.absent(),
+    this.level = const Value.absent(),
+    this.category = const Value.absent(),
+    this.questions = const Value.absent(),
+  }) : courseId = Value(courseId),
+       fileOrder = Value(fileOrder),
+       title = Value(title);
+  static Insertable<GrammarTopic> custom({
+    Expression<int>? id,
+    Expression<int>? courseId,
+    Expression<int>? fileOrder,
+    Expression<String>? title,
+    Expression<String>? explanation,
+    Expression<String>? examples,
+    Expression<String>? level,
+    Expression<String>? category,
+    Expression<String>? questions,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (courseId != null) 'course_id': courseId,
+      if (fileOrder != null) 'file_order': fileOrder,
+      if (title != null) 'title': title,
+      if (explanation != null) 'explanation': explanation,
+      if (examples != null) 'examples': examples,
+      if (level != null) 'level': level,
+      if (category != null) 'category': category,
+      if (questions != null) 'questions': questions,
+    });
+  }
+
+  GrammarTopicsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? courseId,
+    Value<int>? fileOrder,
+    Value<String>? title,
+    Value<String>? explanation,
+    Value<String>? examples,
+    Value<String>? level,
+    Value<String>? category,
+    Value<String>? questions,
+  }) {
+    return GrammarTopicsCompanion(
+      id: id ?? this.id,
+      courseId: courseId ?? this.courseId,
+      fileOrder: fileOrder ?? this.fileOrder,
+      title: title ?? this.title,
+      explanation: explanation ?? this.explanation,
+      examples: examples ?? this.examples,
+      level: level ?? this.level,
+      category: category ?? this.category,
+      questions: questions ?? this.questions,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (courseId.present) {
+      map['course_id'] = Variable<int>(courseId.value);
+    }
+    if (fileOrder.present) {
+      map['file_order'] = Variable<int>(fileOrder.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (explanation.present) {
+      map['explanation'] = Variable<String>(explanation.value);
+    }
+    if (examples.present) {
+      map['examples'] = Variable<String>(examples.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<String>(level.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (questions.present) {
+      map['questions'] = Variable<String>(questions.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GrammarTopicsCompanion(')
+          ..write('id: $id, ')
+          ..write('courseId: $courseId, ')
+          ..write('fileOrder: $fileOrder, ')
+          ..write('title: $title, ')
+          ..write('explanation: $explanation, ')
+          ..write('examples: $examples, ')
+          ..write('level: $level, ')
+          ..write('category: $category, ')
+          ..write('questions: $questions')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConversationsTable extends Conversations
+    with TableInfo<$ConversationsTable, Conversation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConversationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _courseIdMeta = const VerificationMeta(
+    'courseId',
+  );
+  @override
+  late final GeneratedColumn<int> courseId = GeneratedColumn<int>(
+    'course_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES courses (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fileOrderMeta = const VerificationMeta(
+    'fileOrder',
+  );
+  @override
+  late final GeneratedColumn<int> fileOrder = GeneratedColumn<int>(
+    'file_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _situationMeta = const VerificationMeta(
+    'situation',
+  );
+  @override
+  late final GeneratedColumn<String> situation = GeneratedColumn<String>(
+    'situation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<String> level = GeneratedColumn<String>(
+    'level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _linesMeta = const VerificationMeta('lines');
+  @override
+  late final GeneratedColumn<String> lines = GeneratedColumn<String>(
+    'lines',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    courseId,
+    fileOrder,
+    title,
+    situation,
+    level,
+    category,
+    lines,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conversations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Conversation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('course_id')) {
+      context.handle(
+        _courseIdMeta,
+        courseId.isAcceptableOrUnknown(data['course_id']!, _courseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_courseIdMeta);
+    }
+    if (data.containsKey('file_order')) {
+      context.handle(
+        _fileOrderMeta,
+        fileOrder.isAcceptableOrUnknown(data['file_order']!, _fileOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileOrderMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('situation')) {
+      context.handle(
+        _situationMeta,
+        situation.isAcceptableOrUnknown(data['situation']!, _situationMeta),
+      );
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('lines')) {
+      context.handle(
+        _linesMeta,
+        lines.isAcceptableOrUnknown(data['lines']!, _linesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Conversation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Conversation(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      courseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}course_id'],
+      )!,
+      fileOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_order'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      situation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}situation'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}level'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      lines: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lines'],
+      )!,
+    );
+  }
+
+  @override
+  $ConversationsTable createAlias(String alias) {
+    return $ConversationsTable(attachedDatabase, alias);
+  }
+}
+
+class Conversation extends DataClass implements Insertable<Conversation> {
+  final int id;
+  final int courseId;
+  final int fileOrder;
+  final String title;
+  final String situation;
+  final String level;
+  final String category;
+
+  /// Kalimatnya sebagai JSON, lihat domain/conversation.dart.
+  final String lines;
+  const Conversation({
+    required this.id,
+    required this.courseId,
+    required this.fileOrder,
+    required this.title,
+    required this.situation,
+    required this.level,
+    required this.category,
+    required this.lines,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['course_id'] = Variable<int>(courseId);
+    map['file_order'] = Variable<int>(fileOrder);
+    map['title'] = Variable<String>(title);
+    map['situation'] = Variable<String>(situation);
+    map['level'] = Variable<String>(level);
+    map['category'] = Variable<String>(category);
+    map['lines'] = Variable<String>(lines);
+    return map;
+  }
+
+  ConversationsCompanion toCompanion(bool nullToAbsent) {
+    return ConversationsCompanion(
+      id: Value(id),
+      courseId: Value(courseId),
+      fileOrder: Value(fileOrder),
+      title: Value(title),
+      situation: Value(situation),
+      level: Value(level),
+      category: Value(category),
+      lines: Value(lines),
+    );
+  }
+
+  factory Conversation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Conversation(
+      id: serializer.fromJson<int>(json['id']),
+      courseId: serializer.fromJson<int>(json['courseId']),
+      fileOrder: serializer.fromJson<int>(json['fileOrder']),
+      title: serializer.fromJson<String>(json['title']),
+      situation: serializer.fromJson<String>(json['situation']),
+      level: serializer.fromJson<String>(json['level']),
+      category: serializer.fromJson<String>(json['category']),
+      lines: serializer.fromJson<String>(json['lines']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'courseId': serializer.toJson<int>(courseId),
+      'fileOrder': serializer.toJson<int>(fileOrder),
+      'title': serializer.toJson<String>(title),
+      'situation': serializer.toJson<String>(situation),
+      'level': serializer.toJson<String>(level),
+      'category': serializer.toJson<String>(category),
+      'lines': serializer.toJson<String>(lines),
+    };
+  }
+
+  Conversation copyWith({
+    int? id,
+    int? courseId,
+    int? fileOrder,
+    String? title,
+    String? situation,
+    String? level,
+    String? category,
+    String? lines,
+  }) => Conversation(
+    id: id ?? this.id,
+    courseId: courseId ?? this.courseId,
+    fileOrder: fileOrder ?? this.fileOrder,
+    title: title ?? this.title,
+    situation: situation ?? this.situation,
+    level: level ?? this.level,
+    category: category ?? this.category,
+    lines: lines ?? this.lines,
+  );
+  Conversation copyWithCompanion(ConversationsCompanion data) {
+    return Conversation(
+      id: data.id.present ? data.id.value : this.id,
+      courseId: data.courseId.present ? data.courseId.value : this.courseId,
+      fileOrder: data.fileOrder.present ? data.fileOrder.value : this.fileOrder,
+      title: data.title.present ? data.title.value : this.title,
+      situation: data.situation.present ? data.situation.value : this.situation,
+      level: data.level.present ? data.level.value : this.level,
+      category: data.category.present ? data.category.value : this.category,
+      lines: data.lines.present ? data.lines.value : this.lines,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Conversation(')
+          ..write('id: $id, ')
+          ..write('courseId: $courseId, ')
+          ..write('fileOrder: $fileOrder, ')
+          ..write('title: $title, ')
+          ..write('situation: $situation, ')
+          ..write('level: $level, ')
+          ..write('category: $category, ')
+          ..write('lines: $lines')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    courseId,
+    fileOrder,
+    title,
+    situation,
+    level,
+    category,
+    lines,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Conversation &&
+          other.id == this.id &&
+          other.courseId == this.courseId &&
+          other.fileOrder == this.fileOrder &&
+          other.title == this.title &&
+          other.situation == this.situation &&
+          other.level == this.level &&
+          other.category == this.category &&
+          other.lines == this.lines);
+}
+
+class ConversationsCompanion extends UpdateCompanion<Conversation> {
+  final Value<int> id;
+  final Value<int> courseId;
+  final Value<int> fileOrder;
+  final Value<String> title;
+  final Value<String> situation;
+  final Value<String> level;
+  final Value<String> category;
+  final Value<String> lines;
+  const ConversationsCompanion({
+    this.id = const Value.absent(),
+    this.courseId = const Value.absent(),
+    this.fileOrder = const Value.absent(),
+    this.title = const Value.absent(),
+    this.situation = const Value.absent(),
+    this.level = const Value.absent(),
+    this.category = const Value.absent(),
+    this.lines = const Value.absent(),
+  });
+  ConversationsCompanion.insert({
+    this.id = const Value.absent(),
+    required int courseId,
+    required int fileOrder,
+    required String title,
+    this.situation = const Value.absent(),
+    this.level = const Value.absent(),
+    this.category = const Value.absent(),
+    this.lines = const Value.absent(),
+  }) : courseId = Value(courseId),
+       fileOrder = Value(fileOrder),
+       title = Value(title);
+  static Insertable<Conversation> custom({
+    Expression<int>? id,
+    Expression<int>? courseId,
+    Expression<int>? fileOrder,
+    Expression<String>? title,
+    Expression<String>? situation,
+    Expression<String>? level,
+    Expression<String>? category,
+    Expression<String>? lines,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (courseId != null) 'course_id': courseId,
+      if (fileOrder != null) 'file_order': fileOrder,
+      if (title != null) 'title': title,
+      if (situation != null) 'situation': situation,
+      if (level != null) 'level': level,
+      if (category != null) 'category': category,
+      if (lines != null) 'lines': lines,
+    });
+  }
+
+  ConversationsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? courseId,
+    Value<int>? fileOrder,
+    Value<String>? title,
+    Value<String>? situation,
+    Value<String>? level,
+    Value<String>? category,
+    Value<String>? lines,
+  }) {
+    return ConversationsCompanion(
+      id: id ?? this.id,
+      courseId: courseId ?? this.courseId,
+      fileOrder: fileOrder ?? this.fileOrder,
+      title: title ?? this.title,
+      situation: situation ?? this.situation,
+      level: level ?? this.level,
+      category: category ?? this.category,
+      lines: lines ?? this.lines,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (courseId.present) {
+      map['course_id'] = Variable<int>(courseId.value);
+    }
+    if (fileOrder.present) {
+      map['file_order'] = Variable<int>(fileOrder.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (situation.present) {
+      map['situation'] = Variable<String>(situation.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<String>(level.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (lines.present) {
+      map['lines'] = Variable<String>(lines.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationsCompanion(')
+          ..write('id: $id, ')
+          ..write('courseId: $courseId, ')
+          ..write('fileOrder: $fileOrder, ')
+          ..write('title: $title, ')
+          ..write('situation: $situation, ')
+          ..write('level: $level, ')
+          ..write('category: $category, ')
+          ..write('lines: $lines')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AppSettingsTable extends AppSettings
     with TableInfo<$AppSettingsTable, AppSetting> {
   @override
@@ -3633,6 +4674,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AnswerLogsTable answerLogs = $AnswerLogsTable(this);
   late final $StatusLogsTable statusLogs = $StatusLogsTable(this);
   late final $KilatRecordsTable kilatRecords = $KilatRecordsTable(this);
+  late final $GrammarTopicsTable grammarTopics = $GrammarTopicsTable(this);
+  late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final Index wordsCourse = Index(
     'words_course',
@@ -3669,6 +4712,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     answerLogs,
     statusLogs,
     kilatRecords,
+    grammarTopics,
+    conversations,
     appSettings,
     wordsCourse,
     wordsNextReview,
@@ -3734,6 +4779,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('kilat_records', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'courses',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('grammar_topics', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'courses',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('conversations', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3845,6 +4904,42 @@ final class $$CoursesTableReferences
     ).filter((f) => f.courseId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_kilatRecordsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GrammarTopicsTable, List<GrammarTopic>>
+  _grammarTopicsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.grammarTopics,
+    aliasName: 'courses__id__grammar_topics__course_id',
+  );
+
+  $$GrammarTopicsTableProcessedTableManager get grammarTopicsRefs {
+    final manager = $$GrammarTopicsTableTableManager(
+      $_db,
+      $_db.grammarTopics,
+    ).filter((f) => f.courseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_grammarTopicsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ConversationsTable, List<Conversation>>
+  _conversationsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.conversations,
+    aliasName: 'courses__id__conversations__course_id',
+  );
+
+  $$ConversationsTableProcessedTableManager get conversationsRefs {
+    final manager = $$ConversationsTableTableManager(
+      $_db,
+      $_db.conversations,
+    ).filter((f) => f.courseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_conversationsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4006,6 +5101,56 @@ class $$CoursesTableFilterComposer
           }) => $$KilatRecordsTableFilterComposer(
             $db: $db,
             $table: $db.kilatRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> grammarTopicsRefs(
+    Expression<bool> Function($$GrammarTopicsTableFilterComposer f) f,
+  ) {
+    final $$GrammarTopicsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.grammarTopics,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GrammarTopicsTableFilterComposer(
+            $db: $db,
+            $table: $db.grammarTopics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> conversationsRefs(
+    Expression<bool> Function($$ConversationsTableFilterComposer f) f,
+  ) {
+    final $$ConversationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.conversations,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConversationsTableFilterComposer(
+            $db: $db,
+            $table: $db.conversations,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4211,6 +5356,56 @@ class $$CoursesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> grammarTopicsRefs<T extends Object>(
+    Expression<T> Function($$GrammarTopicsTableAnnotationComposer a) f,
+  ) {
+    final $$GrammarTopicsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.grammarTopics,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GrammarTopicsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.grammarTopics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> conversationsRefs<T extends Object>(
+    Expression<T> Function($$ConversationsTableAnnotationComposer a) f,
+  ) {
+    final $$ConversationsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.conversations,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConversationsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.conversations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CoursesTableTableManager
@@ -4232,6 +5427,8 @@ class $$CoursesTableTableManager
             bool answerLogsRefs,
             bool statusLogsRefs,
             bool kilatRecordsRefs,
+            bool grammarTopicsRefs,
+            bool conversationsRefs,
           })
         > {
   $$CoursesTableTableManager(_$AppDatabase db, $CoursesTable table)
@@ -4292,6 +5489,8 @@ class $$CoursesTableTableManager
                 answerLogsRefs = false,
                 statusLogsRefs = false,
                 kilatRecordsRefs = false,
+                grammarTopicsRefs = false,
+                conversationsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4301,6 +5500,8 @@ class $$CoursesTableTableManager
                     if (answerLogsRefs) db.answerLogs,
                     if (statusLogsRefs) db.statusLogs,
                     if (kilatRecordsRefs) db.kilatRecords,
+                    if (grammarTopicsRefs) db.grammarTopics,
+                    if (conversationsRefs) db.conversations,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4401,6 +5602,46 @@ class $$CoursesTableTableManager
                           referencedColumn: 'course_id',
                           typedResults: items,
                         ),
+                      if (grammarTopicsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Course,
+                          $CoursesTable,
+                          GrammarTopic,
+                          $GrammarTopicsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CoursesTableReferences
+                              ._grammarTopicsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CoursesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).grammarTopicsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'course_id',
+                          typedResults: items,
+                        ),
+                      if (conversationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Course,
+                          $CoursesTable,
+                          Conversation,
+                          $ConversationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CoursesTableReferences
+                              ._conversationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CoursesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).conversationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'course_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4427,6 +5668,8 @@ typedef $$CoursesTableProcessedTableManager =
         bool answerLogsRefs,
         bool statusLogsRefs,
         bool kilatRecordsRefs,
+        bool grammarTopicsRefs,
+        bool conversationsRefs,
       })
     >;
 typedef $$WordsTableCreateCompanionBuilder = WordsCompanion Function({
@@ -6998,6 +8241,767 @@ typedef $$KilatRecordsTableProcessedTableManager =
       KilatRecord,
       PrefetchHooks Function({bool courseId})
     >;
+typedef $$GrammarTopicsTableCreateCompanionBuilder =
+    GrammarTopicsCompanion Function({
+      Value<int> id,
+      required int courseId,
+      required int fileOrder,
+      required String title,
+      Value<String> explanation,
+      Value<String> examples,
+      Value<String> level,
+      Value<String> category,
+      Value<String> questions,
+    });
+typedef $$GrammarTopicsTableUpdateCompanionBuilder =
+    GrammarTopicsCompanion Function({
+      Value<int> id,
+      Value<int> courseId,
+      Value<int> fileOrder,
+      Value<String> title,
+      Value<String> explanation,
+      Value<String> examples,
+      Value<String> level,
+      Value<String> category,
+      Value<String> questions,
+    });
+
+final class $$GrammarTopicsTableReferences
+    extends BaseReferences<_$AppDatabase, $GrammarTopicsTable, GrammarTopic> {
+  $$GrammarTopicsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CoursesTable _courseIdTable(_$AppDatabase db) =>
+      db.courses.createAlias('grammar_topics__course_id__courses__id');
+
+  $$CoursesTableProcessedTableManager get courseId {
+    final $_column = $_itemColumn<int>('course_id')!;
+
+    final manager = $$CoursesTableTableManager(
+      $_db,
+      $_db.courses,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_courseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GrammarTopicsTableFilterComposer
+    extends Composer<_$AppDatabase, $GrammarTopicsTable> {
+  $$GrammarTopicsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileOrder => $composableBuilder(
+    column: $table.fileOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get examples => $composableBuilder(
+    column: $table.examples,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get questions => $composableBuilder(
+    column: $table.questions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CoursesTableFilterComposer get courseId {
+    final $$CoursesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableFilterComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GrammarTopicsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GrammarTopicsTable> {
+  $$GrammarTopicsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileOrder => $composableBuilder(
+    column: $table.fileOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get examples => $composableBuilder(
+    column: $table.examples,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get questions => $composableBuilder(
+    column: $table.questions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CoursesTableOrderingComposer get courseId {
+    final $$CoursesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableOrderingComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GrammarTopicsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GrammarTopicsTable> {
+  $$GrammarTopicsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get fileOrder =>
+      $composableBuilder(column: $table.fileOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get explanation => $composableBuilder(
+    column: $table.explanation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get examples =>
+      $composableBuilder(column: $table.examples, builder: (column) => column);
+
+  GeneratedColumn<String> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get questions =>
+      $composableBuilder(column: $table.questions, builder: (column) => column);
+
+  $$CoursesTableAnnotationComposer get courseId {
+    final $$CoursesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GrammarTopicsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GrammarTopicsTable,
+          GrammarTopic,
+          $$GrammarTopicsTableFilterComposer,
+          $$GrammarTopicsTableOrderingComposer,
+          $$GrammarTopicsTableAnnotationComposer,
+          $$GrammarTopicsTableCreateCompanionBuilder,
+          $$GrammarTopicsTableUpdateCompanionBuilder,
+          (GrammarTopic, $$GrammarTopicsTableReferences),
+          GrammarTopic,
+          PrefetchHooks Function({bool courseId})
+        > {
+  $$GrammarTopicsTableTableManager(_$AppDatabase db, $GrammarTopicsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GrammarTopicsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GrammarTopicsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GrammarTopicsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> courseId = const Value.absent(),
+                Value<int> fileOrder = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> explanation = const Value.absent(),
+                Value<String> examples = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> questions = const Value.absent(),
+              }) => GrammarTopicsCompanion(
+                id: id,
+                courseId: courseId,
+                fileOrder: fileOrder,
+                title: title,
+                explanation: explanation,
+                examples: examples,
+                level: level,
+                category: category,
+                questions: questions,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int courseId,
+                required int fileOrder,
+                required String title,
+                Value<String> explanation = const Value.absent(),
+                Value<String> examples = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> questions = const Value.absent(),
+              }) => GrammarTopicsCompanion.insert(
+                id: id,
+                courseId: courseId,
+                fileOrder: fileOrder,
+                title: title,
+                explanation: explanation,
+                examples: examples,
+                level: level,
+                category: category,
+                questions: questions,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GrammarTopicsTable, GrammarTopic>(table),
+                  $$GrammarTopicsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({courseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (courseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.courseId,
+                        referencedTable: $$GrammarTopicsTableReferences
+                            ._courseIdTable(db),
+                        referencedColumn: $$GrammarTopicsTableReferences
+                            ._courseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GrammarTopicsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GrammarTopicsTable,
+      GrammarTopic,
+      $$GrammarTopicsTableFilterComposer,
+      $$GrammarTopicsTableOrderingComposer,
+      $$GrammarTopicsTableAnnotationComposer,
+      $$GrammarTopicsTableCreateCompanionBuilder,
+      $$GrammarTopicsTableUpdateCompanionBuilder,
+      (GrammarTopic, $$GrammarTopicsTableReferences),
+      GrammarTopic,
+      PrefetchHooks Function({bool courseId})
+    >;
+typedef $$ConversationsTableCreateCompanionBuilder =
+    ConversationsCompanion Function({
+      Value<int> id,
+      required int courseId,
+      required int fileOrder,
+      required String title,
+      Value<String> situation,
+      Value<String> level,
+      Value<String> category,
+      Value<String> lines,
+    });
+typedef $$ConversationsTableUpdateCompanionBuilder =
+    ConversationsCompanion Function({
+      Value<int> id,
+      Value<int> courseId,
+      Value<int> fileOrder,
+      Value<String> title,
+      Value<String> situation,
+      Value<String> level,
+      Value<String> category,
+      Value<String> lines,
+    });
+
+final class $$ConversationsTableReferences
+    extends BaseReferences<_$AppDatabase, $ConversationsTable, Conversation> {
+  $$ConversationsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CoursesTable _courseIdTable(_$AppDatabase db) =>
+      db.courses.createAlias('conversations__course_id__courses__id');
+
+  $$CoursesTableProcessedTableManager get courseId {
+    final $_column = $_itemColumn<int>('course_id')!;
+
+    final manager = $$CoursesTableTableManager(
+      $_db,
+      $_db.courses,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_courseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ConversationsTableFilterComposer
+    extends Composer<_$AppDatabase, $ConversationsTable> {
+  $$ConversationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileOrder => $composableBuilder(
+    column: $table.fileOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get situation => $composableBuilder(
+    column: $table.situation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lines => $composableBuilder(
+    column: $table.lines,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CoursesTableFilterComposer get courseId {
+    final $$CoursesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableFilterComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ConversationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConversationsTable> {
+  $$ConversationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileOrder => $composableBuilder(
+    column: $table.fileOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get situation => $composableBuilder(
+    column: $table.situation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lines => $composableBuilder(
+    column: $table.lines,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CoursesTableOrderingComposer get courseId {
+    final $$CoursesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableOrderingComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ConversationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConversationsTable> {
+  $$ConversationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get fileOrder =>
+      $composableBuilder(column: $table.fileOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get situation =>
+      $composableBuilder(column: $table.situation, builder: (column) => column);
+
+  GeneratedColumn<String> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get lines =>
+      $composableBuilder(column: $table.lines, builder: (column) => column);
+
+  $$CoursesTableAnnotationComposer get courseId {
+    final $$CoursesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ConversationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConversationsTable,
+          Conversation,
+          $$ConversationsTableFilterComposer,
+          $$ConversationsTableOrderingComposer,
+          $$ConversationsTableAnnotationComposer,
+          $$ConversationsTableCreateCompanionBuilder,
+          $$ConversationsTableUpdateCompanionBuilder,
+          (Conversation, $$ConversationsTableReferences),
+          Conversation,
+          PrefetchHooks Function({bool courseId})
+        > {
+  $$ConversationsTableTableManager(_$AppDatabase db, $ConversationsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConversationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ConversationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ConversationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> courseId = const Value.absent(),
+                Value<int> fileOrder = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> situation = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> lines = const Value.absent(),
+              }) => ConversationsCompanion(
+                id: id,
+                courseId: courseId,
+                fileOrder: fileOrder,
+                title: title,
+                situation: situation,
+                level: level,
+                category: category,
+                lines: lines,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int courseId,
+                required int fileOrder,
+                required String title,
+                Value<String> situation = const Value.absent(),
+                Value<String> level = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> lines = const Value.absent(),
+              }) => ConversationsCompanion.insert(
+                id: id,
+                courseId: courseId,
+                fileOrder: fileOrder,
+                title: title,
+                situation: situation,
+                level: level,
+                category: category,
+                lines: lines,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ConversationsTable, Conversation>(table),
+                  $$ConversationsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({courseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (courseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.courseId,
+                        referencedTable: $$ConversationsTableReferences
+                            ._courseIdTable(db),
+                        referencedColumn: $$ConversationsTableReferences
+                            ._courseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ConversationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ConversationsTable,
+      Conversation,
+      $$ConversationsTableFilterComposer,
+      $$ConversationsTableOrderingComposer,
+      $$ConversationsTableAnnotationComposer,
+      $$ConversationsTableCreateCompanionBuilder,
+      $$ConversationsTableUpdateCompanionBuilder,
+      (Conversation, $$ConversationsTableReferences),
+      Conversation,
+      PrefetchHooks Function({bool courseId})
+    >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
       required String key,
@@ -7161,6 +9165,10 @@ class $AppDatabaseManager {
       $$StatusLogsTableTableManager(_db, _db.statusLogs);
   $$KilatRecordsTableTableManager get kilatRecords =>
       $$KilatRecordsTableTableManager(_db, _db.kilatRecords);
+  $$GrammarTopicsTableTableManager get grammarTopics =>
+      $$GrammarTopicsTableTableManager(_db, _db.grammarTopics);
+  $$ConversationsTableTableManager get conversations =>
+      $$ConversationsTableTableManager(_db, _db.conversations);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

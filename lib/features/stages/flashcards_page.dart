@@ -436,12 +436,13 @@ class _EndCard extends StatelessWidget {
                 ),
                 const SizedBox(height: Dimens.s2),
               ],
-              OutlinedButton.icon(
+              // Tanpa langkah berikutnya, mengulang jadi tombol utamanya.
+              (hasNext ? OutlinedButton.icon : FilledButton.icon)(
                 onPressed: busy ? null : onRestart,
                 icon: const Icon(Icons.replay_rounded),
                 label: const Text('Lihat kartu dari awal'),
               ),
-              const SizedBox(height: Dimens.s1),
+              const SizedBox(height: Dimens.s2),
               TextButton(onPressed: onExit, child: const Text('Keluar')),
             ],
           ),

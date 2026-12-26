@@ -21,6 +21,8 @@ class BackupService {
     final answers = await db.select(db.answerLogs).get();
     final statuses = await db.select(db.statusLogs).get();
     final kilat = await db.select(db.kilatRecords).get();
+    final grammar = await db.select(db.grammarTopics).get();
+    final talks = await db.select(db.conversations).get();
     final settings = await db.select(db.appSettings).get();
 
     final json = {
@@ -114,6 +116,33 @@ class BackupService {
               'achievedAt': _d(k.achievedAt),
             },
         ],
+        'grammarTopics': [
+          for (final g in grammar)
+            {
+              'id': g.id,
+              'courseId': g.courseId,
+              'fileOrder': g.fileOrder,
+              'title': g.title,
+              'explanation': g.explanation,
+              'examples': g.examples,
+              'level': g.level,
+              'category': g.category,
+              'questions': g.questions,
+            },
+        ],
+        'conversations': [
+          for (final x in talks)
+            {
+              'id': x.id,
+              'courseId': x.courseId,
+              'fileOrder': x.fileOrder,
+              'title': x.title,
+              'situation': x.situation,
+              'level': x.level,
+              'category': x.category,
+              'lines': x.lines,
+            },
+        ],
         'settings': [
           for (final s in settings) {'key': s.key, 'value': s.value},
         ],
@@ -143,6 +172,8 @@ class BackupService {
         db.answerLogs,
         db.statusLogs,
         db.kilatRecords,
+        db.grammarTopics,
+        db.conversations,
         db.studySessions,
         db.words,
         db.courses,
@@ -246,6 +277,37 @@ class BackupService {
               courseId: Value(k['courseId']! as int),
               bestScore: k['bestScore']! as int,
               achievedAt: _p(k['achievedAt'])!,
+            ),
+          );
+        }
+        for (final g in data['grammarTopics']!) {
+          b.insert(
+            db.grammarTopics,
+            GrammarTopicsCompanion.insert(
+              id: Value(g['id']! as int),
+              courseId: g['courseId']! as int,
+              fileOrder: g['fileOrder']! as int,
+              title: g['title']! as String,
+              explanation: Value(g['explanation']! as String),
+              examples: Value(g['examples']! as String),
+              level: Value(g['level']! as String),
+              category: Value(g['category']! as String),
+              questions: Value(g['questions']! as String),
+            ),
+          );
+        }
+        for (final x in data['conversations']!) {
+          b.insert(
+            db.conversations,
+            ConversationsCompanion.insert(
+              id: Value(x['id']! as int),
+              courseId: x['courseId']! as int,
+              fileOrder: x['fileOrder']! as int,
+              title: x['title']! as String,
+              situation: Value(x['situation']! as String),
+              level: Value(x['level']! as String),
+              category: Value(x['category']! as String),
+              lines: Value(x['lines']! as String),
             ),
           );
         }

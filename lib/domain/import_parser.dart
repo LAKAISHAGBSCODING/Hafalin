@@ -147,9 +147,14 @@ class ImportParser {
     ].where((c) => !index.containsKey(c)).toList();
     if (missing.isNotEmpty) {
       return ImportPreview(
-        fatalError:
-            'Kolom ${missing.join(' dan ')} tidak ditemukan di baris pertama. '
-            'Pakai template supaya judul kolomnya sesuai.',
+        fatalError: header.contains('materi')
+            ? 'Ini file grammar. Buka lewat menu Grammar di halaman '
+                  'pembelajaran.'
+            : header.contains('pembicara')
+            ? 'Ini file percakapan. Buka lewat menu Percakapan di halaman '
+                  'pembelajaran.'
+            : 'Kolom ${missing.join(' dan ')} tidak ditemukan di baris pertama. '
+                  'Pakai template supaya judul kolomnya sesuai.',
       );
     }
 

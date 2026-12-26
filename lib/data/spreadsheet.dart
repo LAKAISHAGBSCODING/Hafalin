@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:csv/csv.dart';
 import 'package:excel/excel.dart';
 
+import '../domain/conversation.dart';
+import '../domain/grammar.dart';
 import '../domain/import_parser.dart';
 
 /// Membaca dan membuat file .xlsx / .csv.
@@ -101,29 +103,123 @@ class Spreadsheet {
   }
 
   /// File .xlsx dengan semua kolom di [ImportColumns.all].
-  Uint8List buildXlsx(List<WordDraft> words) {
+  Uint8List buildXlsx(List<WordDraft> words) => _build(
+    'Kosakata',
+    [
+      ImportColumns.all,
+      for (final w in words)
+        [
+          w.indonesian,
+          w.foreign,
+          w.reading,
+          w.example,
+          w.exampleMeaning,
+          w.mnemonic,
+          w.note,
+          w.category,
+        ],
+    ],
+    wide: const {3, 4, 6},
+  );
+
+  /// Contoh template grammar: satu baris berisi satu contoh dan satu soal.
+  Uint8List grammarTemplate() => _build(
+    'Grammar',
+    const [
+      GrammarColumns.all,
+      [
+        'Akkusativ',
+        'A1',
+        'Kasus',
+        'Dipakai untuk objek.\n- der menjadi **den**\n- die dan das tetap',
+        'Ich trinke **den** Kaffee.',
+        'Saya minum kopi itu.',
+        'Er kauft ___ Tisch.',
+        'der; den; dem',
+        'den',
+        'Tisch adalah kata der dan menjadi objek.',
+      ],
+      [
+        'Akkusativ',
+        'A1',
+        'Kasus',
+        '',
+        'Wir kaufen **das** Brot.',
+        'Kami membeli roti itu.',
+        'Wir lesen ___ Buch.',
+        'den; das; dem',
+        'das',
+        'Kata das tidak berubah.',
+      ],
+      [
+        'Kalimat tanya',
+        'A1',
+        'Susunan kalimat',
+        'Kata kerja pindah ke depan kalau tidak ada kata tanya.',
+        '**Trinkst** du Kaffee?',
+        'Kamu minum kopi?',
+        '',
+        '',
+        '',
+        '',
+      ],
+    ],
+    wide: const {3, 4, 5, 6, 9},
+  );
+
+  /// Contoh template percakapan: satu baris berisi satu kalimat.
+  Uint8List conversationTemplate() => _build(
+    'Percakapan',
+    const [
+      ConversationColumns.all,
+      [
+        'Memesan kopi',
+        'A1',
+        'Makan dan minum',
+        'Lena memesan minuman di kafe.',
+        'Pelayan',
+        'Guten Tag! Was **möchten** Sie?',
+        'Selamat siang! Mau pesan apa?',
+      ],
+      [
+        'Memesan kopi',
+        'A1',
+        'Makan dan minum',
+        '',
+        'Lena',
+        'Ich nehme einen **Kaffee**, bitte.',
+        'Saya pesan kopi.',
+      ],
+      [
+        'Memesan kopi',
+        'A1',
+        'Makan dan minum',
+        '',
+        'Pelayan',
+        'Mit **Milch** und Zucker?',
+        'Pakai susu dan gula?',
+      ],
+    ],
+    wide: const {3, 5, 6},
+  );
+
+  /// Lebar kolom di [wide] lebih besar.
+  Uint8List _build(
+    String name,
+    List<List<String>> rows, {
+    required Set<int> wide,
+  }) {
     final book = Excel.createExcel();
-    const name = 'Kosakata';
     final defaultName = book.getDefaultSheet();
     if (defaultName != null && defaultName != name) {
       book.rename(defaultName, name);
     }
     final sheet = book[name];
-    sheet.appendRow([for (final c in ImportColumns.all) TextCellValue(c)]);
-    for (final w in words) {
-      sheet.appendRow([
-        TextCellValue(w.indonesian),
-        TextCellValue(w.foreign),
-        TextCellValue(w.reading),
-        TextCellValue(w.example),
-        TextCellValue(w.exampleMeaning),
-        TextCellValue(w.mnemonic),
-        TextCellValue(w.note),
-        TextCellValue(w.category),
-      ]);
+    for (final row in rows) {
+      sheet.appendRow([for (final v in row) TextCellValue(v)]);
     }
-    for (var i = 0; i < ImportColumns.all.length; i++) {
-      sheet.setColumnWidth(i, i == 3 || i == 4 || i == 6 ? 40 : 24);
+    for (var i = 0; i < rows.first.length; i++) {
+      sheet.setColumnWidth(i, wide.contains(i) ? 40 : 24);
     }
     book.setDefaultSheet(name);
     final bytes = book.encode();

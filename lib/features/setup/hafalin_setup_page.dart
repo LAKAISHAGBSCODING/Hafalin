@@ -70,7 +70,10 @@ class _HafalinSetupPageState extends ConsumerState<HafalinSetupPage> {
         data: (n) => ListView(
           padding: const EdgeInsets.all(Dimens.s5),
           children: [
-            Text('$n kata Belum Hafal', style: t.bodySmall),
+            Padding(
+              padding: const EdgeInsets.only(left: Dimens.s1),
+              child: Text('$n kata Belum Hafal', style: t.bodySmall),
+            ),
             const SizedBox(height: Dimens.s4),
             const SectionLabel('Jumlah kata'),
             ChoiceChips<int>(

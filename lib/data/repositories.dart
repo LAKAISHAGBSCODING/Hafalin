@@ -5,7 +5,10 @@ import 'package:drift/drift.dart';
 
 import '../domain/categories.dart';
 import '../domain/confusion.dart';
+import '../domain/conversation.dart';
+import '../domain/grammar.dart';
 import '../domain/import_parser.dart';
+import '../domain/levels.dart';
 import '../domain/models.dart';
 import '../domain/session_engine.dart';
 import '../domain/stats_calc.dart';
@@ -383,6 +386,154 @@ class WordRepository {
     final rows = await q.get();
     return [for (final w in rows) DueWord(w.id, w.courseId, w.nextReviewAt!)];
   }
+}
+
+extension GrammarTopicX on GrammarTopic {
+  GrammarDraft get draft => GrammarDraft(
+    title: title,
+    explanation: explanation,
+    examples: tryDecodeExamples(examples) ?? const [],
+    level: level,
+    category: category,
+    questions: tryDecodeQuestions(questions) ?? const [],
+  );
+}
+
+/// Materi grammar. Tidak berhubungan dengan status hafal.
+class GrammarRepository {
+  GrammarRepository(this.db);
+  final AppDatabase db;
+
+  SimpleSelectStatement<$GrammarTopicsTable, GrammarTopic> _of(int courseId) =>
+      db.select(db.grammarTopics)
+        ..where((g) => g.courseId.equals(courseId))
+        ..orderBy([
+          (g) => OrderingTerm.asc(g.fileOrder),
+          (g) => OrderingTerm.asc(g.id),
+        ]);
+
+  Stream<List<GrammarTopic>> watchByCourse(int courseId) =>
+      _of(courseId).watch();
+
+  Future<List<GrammarTopic>> byCourse(int courseId) => _of(courseId).get();
+
+  GrammarTopicsCompanion _content(GrammarDraft d) => GrammarTopicsCompanion(
+    title: Value(cleanCategory(d.title)),
+    explanation: Value(d.explanation.trim()),
+    examples: Value(encodeExamples(d.examples)),
+    level: Value(cleanLevel(d.level)),
+    category: Value(cleanCategory(d.category)),
+    questions: Value(encodeQuestions(d.questions)),
+  );
+
+  /// Menambahkan materi ke akhir daftar.
+  Future<void> addAll(int courseId, List<GrammarDraft> drafts) =>
+      db.transaction(() async {
+        final last = (await byCourse(courseId)).lastOrNull?.fileOrder ?? 0;
+        await db.batch((b) {
+          for (final (i, d) in drafts.indexed) {
+            b.insert(
+              db.grammarTopics,
+              _content(d).copyWith(
+                courseId: Value(courseId),
+                fileOrder: Value(last + 1 + i),
+              ),
+            );
+          }
+        });
+      });
+
+  Future<void> update(int id, GrammarDraft d) => (db.update(
+    db.grammarTopics,
+  )..where((g) => g.id.equals(id))).write(_content(d));
+
+  Future<void> delete(int id) =>
+      (db.delete(db.grammarTopics)..where((g) => g.id.equals(id))).go();
+
+  /// Simpan hasil impor sekaligus: materi baru dan pembaruan materi lama.
+  Future<void> applyImport(
+    int courseId,
+    List<GrammarDraft> added,
+    List<({int id, GrammarDraft draft})> updates,
+  ) => db.transaction(() async {
+    for (final u in updates) {
+      await update(u.id, u.draft);
+    }
+    if (added.isNotEmpty) await addAll(courseId, added);
+  });
+}
+
+extension ConversationX on Conversation {
+  ConversationDraft get draft => ConversationDraft(
+    title: title,
+    situation: situation,
+    level: level,
+    category: category,
+    lines: tryDecodeLines(lines) ?? const [],
+  );
+}
+
+/// Contoh percakapan. Tidak berhubungan dengan status hafal.
+class ConversationRepository {
+  ConversationRepository(this.db);
+  final AppDatabase db;
+
+  SimpleSelectStatement<$ConversationsTable, Conversation> _of(int courseId) =>
+      db.select(db.conversations)
+        ..where((x) => x.courseId.equals(courseId))
+        ..orderBy([
+          (x) => OrderingTerm.asc(x.fileOrder),
+          (x) => OrderingTerm.asc(x.id),
+        ]);
+
+  Stream<List<Conversation>> watchByCourse(int courseId) =>
+      _of(courseId).watch();
+
+  Future<List<Conversation>> byCourse(int courseId) => _of(courseId).get();
+
+  ConversationsCompanion _content(ConversationDraft d) =>
+      ConversationsCompanion(
+        title: Value(cleanCategory(d.title)),
+        situation: Value(d.situation.trim()),
+        level: Value(cleanLevel(d.level)),
+        category: Value(cleanCategory(d.category)),
+        lines: Value(encodeLines(d.lines)),
+      );
+
+  /// Menambahkan percakapan ke akhir daftar.
+  Future<void> addAll(int courseId, List<ConversationDraft> drafts) =>
+      db.transaction(() async {
+        final last = (await byCourse(courseId)).lastOrNull?.fileOrder ?? 0;
+        await db.batch((b) {
+          for (final (i, d) in drafts.indexed) {
+            b.insert(
+              db.conversations,
+              _content(d).copyWith(
+                courseId: Value(courseId),
+                fileOrder: Value(last + 1 + i),
+              ),
+            );
+          }
+        });
+      });
+
+  Future<void> update(int id, ConversationDraft d) => (db.update(
+    db.conversations,
+  )..where((x) => x.id.equals(id))).write(_content(d));
+
+  Future<void> delete(int id) =>
+      (db.delete(db.conversations)..where((x) => x.id.equals(id))).go();
+
+  Future<void> applyImport(
+    int courseId,
+    List<ConversationDraft> added,
+    List<({int id, ConversationDraft draft})> updates,
+  ) => db.transaction(() async {
+    for (final u in updates) {
+      await update(u.id, u.draft);
+    }
+    if (added.isNotEmpty) await addAll(courseId, added);
+  });
 }
 
 class SessionRepository {

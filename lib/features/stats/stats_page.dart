@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:collection/collection.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -232,6 +234,7 @@ class _GrowthChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final step = math.max(1, (series.length / 4).ceil());
     final maxY = series
         .map((p) => p.count)
         .fold<int>(0, (a, b) => a > b ? a : b);
@@ -265,12 +268,21 @@ class _GrowthChart extends StatelessWidget {
               sideTitles: SideTitles(
                 showTitles: true,
                 reservedSize: 24,
-                maxIncluded: false,
-                interval: (series.length / 4).ceilToDouble().clamp(1, 1e6),
+                // Hari terakhir ditulis hanya kalau pas dengan jaraknya, supaya
+                // tidak menimpa tanggal sebelumnya.
+                maxIncluded: (series.length - 1) % step == 0,
+                interval: step.toDouble(),
                 getTitlesWidget: (v, meta) {
                   final i = v.toInt();
                   if (i < 0 || i >= series.length) return const SizedBox();
-                  return Text(fmt.format(series[i].day), style: labelStyle);
+                  return SideTitleWidget(
+                    meta: meta,
+                    fitInside: SideTitleFitInsideData.fromTitleMeta(
+                      meta,
+                      distanceFromEdge: 0,
+                    ),
+                    child: Text(fmt.format(series[i].day), style: labelStyle),
+                  );
                 },
               ),
             ),

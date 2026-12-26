@@ -120,16 +120,16 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
                 for (var i = 0; i < q.options.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Dimens.s2),
-                    child: _Option(
+                    child: AnswerOption(
                       text: q.options[i],
                       rtl: lang.rtl && d == Direction.idToForeign,
                       state: !done
-                          ? _OptState.idle
+                          ? OptionState.idle
                           : i == q.correctIndex
-                          ? _OptState.correct
+                          ? OptionState.correct
                           : i == _picked
-                          ? _OptState.wrong
-                          : _OptState.dim,
+                          ? OptionState.wrong
+                          : OptionState.dim,
                       onTap: () => _pick(i),
                     ),
                   ),
@@ -180,10 +180,13 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
   }
 }
 
-enum _OptState { idle, correct, wrong, dim }
+/// Keadaan satu pilihan setelah atau sebelum menjawab.
+enum OptionState { idle, correct, wrong, dim }
 
-class _Option extends StatelessWidget {
-  const _Option({
+/// Tombol satu pilihan jawaban.
+class AnswerOption extends StatelessWidget {
+  const AnswerOption({
+    super.key,
     required this.text,
     required this.state,
     required this.onTap,
@@ -191,7 +194,7 @@ class _Option extends StatelessWidget {
   });
 
   final String text;
-  final _OptState state;
+  final OptionState state;
   final VoidCallback onTap;
   final bool rtl;
 
@@ -199,14 +202,14 @@ class _Option extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final (border, icon) = switch (state) {
-      _OptState.correct => (c.success, Icons.check_circle_outline),
-      _OptState.wrong => (c.error, Icons.cancel_outlined),
+      OptionState.correct => (c.success, Icons.check_circle_outline),
+      OptionState.wrong => (c.error, Icons.cancel_outlined),
       _ => (Colors.transparent, null),
     };
     return Pressable(
-      enabled: state == _OptState.idle,
+      enabled: state == OptionState.idle,
       child: Material(
-        color: state == _OptState.correct || state == _OptState.wrong
+        color: state == OptionState.correct || state == OptionState.wrong
             ? c.tint(border)
             : c.surface,
         shape: RoundedRectangleBorder(
@@ -215,7 +218,7 @@ class _Option extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(Dimens.groupRadius),
-          onTap: state == _OptState.idle ? onTap : null,
+          onTap: state == OptionState.idle ? onTap : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
@@ -234,7 +237,7 @@ class _Option extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: state == _OptState.dim
+                        color: state == OptionState.dim
                             ? c.textSecondary
                             : c.text,
                       ),

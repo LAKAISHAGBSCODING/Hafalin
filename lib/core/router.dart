@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/models.dart';
 import '../features/confusion/confusion_page.dart';
+import '../features/conversation/conversation_import_page.dart';
+import '../features/conversation/conversation_page.dart';
 import '../features/course/add_course_page.dart';
 import '../features/course/book_page.dart';
 import '../features/course/course_page.dart';
@@ -11,6 +13,8 @@ import '../features/course/manage_words_page.dart';
 import '../features/course/word_lists_page.dart';
 import '../features/games/arrange_page.dart';
 import '../features/games/match_page.dart';
+import '../features/grammar/grammar_import_page.dart';
+import '../features/grammar/grammar_page.dart';
 import '../features/home/home_page.dart';
 import '../features/listen/listen_page.dart';
 import '../features/practice/kilat_page.dart';
@@ -104,6 +108,40 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootKey,
       path: '/buku/:id',
       builder: (_, s) => BookPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/grammar/:id',
+      builder: (_, s) => GrammarPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/grammar/:id/impor',
+      builder: (_, s) => GrammarImportPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/grammar/:id/:topic',
+      builder: (_, s) =>
+          GrammarTopicPage(courseId: _id(s, 'id'), topicId: _id(s, 'topic')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/percakapan/:id',
+      builder: (_, s) => ConversationsPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/percakapan/:id/impor',
+      builder: (_, s) => ConversationImportPage(courseId: _id(s, 'id')),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/percakapan/:id/:item',
+      builder: (_, s) => ConversationPage(
+        courseId: _id(s, 'id'),
+        conversationId: _id(s, 'item'),
+      ),
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,

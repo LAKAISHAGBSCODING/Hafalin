@@ -545,6 +545,28 @@ void showMessage(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
+/// Kotak cari yang sama di semua halaman, serupa dengan kotak cari di Beranda.
+InputDecoration searchDecoration(
+  BuildContext context,
+  String hint, {
+  Widget? suffixIcon,
+}) {
+  final c = context.colors;
+  final none = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Dimens.controlRadius),
+    borderSide: BorderSide.none,
+  );
+  return InputDecoration(
+    hintText: hint,
+    fillColor: c.fill,
+    contentPadding: const EdgeInsets.symmetric(vertical: Dimens.s3),
+    prefixIcon: Icon(Icons.search_rounded, color: c.textSecondary),
+    suffixIcon: suffixIcon,
+    border: none,
+    enabledBorder: none,
+  );
+}
+
 /// Tombol pilihan angka (5, 10, 15 ...) yang ringkas.
 class ChoiceChips<T> extends StatelessWidget {
   const ChoiceChips({
@@ -562,12 +584,16 @@ class ChoiceChips<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
+    // Area sentuh pilihan (48) sudah memberi jarak antarbaris.
     spacing: Dimens.s2,
-    runSpacing: Dimens.s2,
     children: [
       for (final o in options)
         ChoiceChip(
-          label: Text(label(o)),
+          // Lebar minimal supaya pilihan pendek tetap sejajar dengan judulnya.
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 20),
+            child: Text(label(o), textAlign: TextAlign.center),
+          ),
           selected: o == selected,
           showCheckmark: false,
           onSelected: (_) => onSelected(o),

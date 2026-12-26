@@ -122,8 +122,13 @@ class GameEnd extends StatelessWidget {
 
 /// Dua tombol di bawah layar akhir.
 class GameEndActions extends StatelessWidget {
-  const GameEndActions({super.key, required this.onAgain});
+  const GameEndActions({
+    super.key,
+    required this.onAgain,
+    this.againLabel = 'Main lagi',
+  });
   final VoidCallback onAgain;
+  final String againLabel;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -136,7 +141,7 @@ class GameEndActions extends StatelessWidget {
       ),
       const SizedBox(width: Dimens.s3),
       Expanded(
-        child: FilledButton(onPressed: onAgain, child: const Text('Main lagi')),
+        child: FilledButton(onPressed: onAgain, child: Text(againLabel)),
       ),
     ],
   );

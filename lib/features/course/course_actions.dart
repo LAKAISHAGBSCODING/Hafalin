@@ -38,11 +38,18 @@ Future<bool> deleteCourse(
   Course course,
   int wordCount,
 ) async {
+  final topics = await ref.read(grammarRepoProvider).byCourse(course.id);
+  final talks = await ref.read(conversationRepoProvider).byCourse(course.id);
+  if (!context.mounted) return false;
+  final extra = [
+    if (topics.isNotEmpty) '${topics.length} materi grammar, ',
+    if (talks.isNotEmpty) '${talks.length} percakapan, ',
+  ].join();
   final ok = await confirm(
     context,
     title: 'Hapus "${course.name}"?',
     message:
-        '$wordCount kata beserta progres, sesi, dan riwayatnya ikut terhapus. '
+        '$extra$wordCount kata beserta progres, sesi, dan riwayatnya ikut terhapus. '
         'Ini tidak bisa dibatalkan.',
     confirmLabel: 'Hapus',
     destructive: true,

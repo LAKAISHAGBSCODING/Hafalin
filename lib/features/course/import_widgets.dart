@@ -23,43 +23,95 @@ class PickedImport {
   final bool checkLetters;
 }
 
-/// Pilih file .xlsx/.csv lalu buat pratinjau. Null kalau dibatalkan.
-Future<PickedImport?> pickImportFile(
+/// Isi mentah file yang dipilih. [error] terisi kalau filenya tidak terbaca,
+/// dan [checkLetters] true kalau jenis teksnya hanya tebakan.
+typedef PickedRows = ({
+  String name,
+  List<List<String>> rows,
+  String? error,
+  bool checkLetters,
+});
+
+const notUtf8Warning =
+    'File ini bukan UTF-8. Cek dulu huruf khususnya di contoh isi, '
+    'misalnya ä atau é. Kalau ada yang salah, simpan ulang sebagai '
+    '"CSV UTF-8".';
+
+/// Pilih file .xlsx/.csv lalu baca barisnya. Null kalau dibatalkan.
+Future<PickedRows?> pickRows(
   BuildContext context,
   WidgetRef ref, {
-  Map<String, WordData> existing = const {},
+  required String dialogTitle,
 }) async {
+  var name = 'file';
   try {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['xlsx', 'csv'],
-      dialogTitle: 'Pilih file kosakata',
+      dialogTitle: dialogTitle,
     );
     if (file == null) return null;
+    name = file.name;
     final bytes = await file.readAsBytes();
-    final rows = ref.read(spreadsheetProvider).read(file.name, bytes);
-    final preview = const ImportParser().parse(rows, existing: existing);
-    return PickedImport(
-      file.name,
-      preview,
+    return (
+      name: name,
+      rows: ref.read(spreadsheetProvider).read(name, bytes),
+      error: null,
       checkLetters:
-          file.name.toLowerCase().endsWith('.csv') &&
+          name.toLowerCase().endsWith('.csv') &&
           Spreadsheet.decodeText(bytes).guessed,
     );
   } on FormatException catch (e) {
-    return PickedImport('file', ImportPreview(fatalError: e.message));
+    return (
+      name: name,
+      rows: const <List<String>>[],
+      error: e.message,
+      checkLetters: false,
+    );
   } catch (e) {
     if (context.mounted) showMessage(context, 'Gagal membuka file: $e');
     return null;
   }
 }
 
+/// Pilih file kosakata lalu buat pratinjau. Null kalau dibatalkan.
+Future<PickedImport?> pickImportFile(
+  BuildContext context,
+  WidgetRef ref, {
+  Map<String, WordData> existing = const {},
+}) async {
+  final file = await pickRows(context, ref, dialogTitle: 'Pilih file kosakata');
+  if (file == null) return null;
+  return PickedImport(
+    file.name,
+    file.error != null
+        ? ImportPreview(fatalError: file.error)
+        : const ImportParser().parse(file.rows, existing: existing),
+    checkLetters: file.checkLetters,
+  );
+}
+
+/// Contoh file yang bisa diunduh.
+enum ImportTemplate { words, grammar, conversation }
+
 /// Simpan contoh template ke HP.
-Future<void> downloadTemplate(BuildContext context, WidgetRef ref) async {
+Future<void> downloadTemplate(
+  BuildContext context,
+  WidgetRef ref, {
+  ImportTemplate template = ImportTemplate.words,
+}) async {
   try {
-    final bytes = ref.read(spreadsheetProvider).template();
+    final sheets = ref.read(spreadsheetProvider);
+    final (name, bytes) = switch (template) {
+      ImportTemplate.words => ('hafalin', sheets.template()),
+      ImportTemplate.grammar => ('grammar', sheets.grammarTemplate()),
+      ImportTemplate.conversation => (
+        'percakapan',
+        sheets.conversationTemplate(),
+      ),
+    };
     final uri = await FilePicker.saveFile(
-      fileName: 'template_hafalin.xlsx',
+      fileName: 'template_$name.xlsx',
       bytes: bytes,
       mimeType:
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -219,9 +271,7 @@ class ImportPreviewView extends StatelessWidget {
           if (picked.checkLetters) ...[
             const SizedBox(height: Dimens.s3),
             Text(
-              'File ini bukan UTF-8. Cek dulu huruf khususnya di contoh isi, '
-              'misalnya ä atau é. Kalau ada yang salah, simpan ulang sebagai '
-              '"CSV UTF-8".',
+              notUtf8Warning,
               style: t.bodyMedium?.copyWith(color: c.warning),
             ),
           ],

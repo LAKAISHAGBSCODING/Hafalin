@@ -367,3 +367,10 @@ Periksa dengan urutan ini:
 - **Waktu:** saat dibuka, 15 detik setelah perubahan terakhir, saat ditinggalkan, dan tiap 2 menit selama terbuka.
 - **Memulihkan cadangan** hanya boleh setelah sinkronisasi diputus.
 - **Server:** folder `server/`, dipasang di akun Cloudflare milik sendiri lewat `alat/pasang-server.cmd`. Tiap orang punya kunci dan data sendiri. `server/pribadi/` berisi kunci dan tidak boleh di-commit.
+
+### iPhone (versi web)
+
+- Safari dan ikon Layar Utama menyimpan data terpisah. Pemasangan lewat Sinkronisasi > Tambahkan ke Layar Utama menaruh tautan sambungan di alamat halaman, jadi ikonnya langsung tersambung saat dibuka. Karena itu manifest tidak dipasang di iPhone (lihat `web/halaman.js`).
+- iPhone bisa memutus penyimpanan browser saat Hafalin ditinggalkan. `reopenIfClosed` memeriksanya saat Hafalin dibuka lagi dan saat sinkron gagal, lalu memuat ulang halaman, paling sering sekali per 30 detik.
+- Latihan bicara di iPhone hanya jalan di Safari, tidak di ikon Layar Utama.
+- Memperbarui versi web saja: `alat\perbarui-web.cmd`. Menambah orang: `alat\tambah-teman.cmd`. Mengganti kunci: `alat\ganti-kunci.cmd`.

@@ -13,6 +13,7 @@ import 'package:hafalin/services/tts_service.dart';
 import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
 import 'package:hafalin/core/router.dart';
+import 'package:hafalin/core/theme/app_theme.dart';
 import 'package:hafalin/data/database.dart';
 import 'package:hafalin/data/repositories.dart' show ConversationX;
 import 'package:hafalin/domain/conversation.dart';
@@ -631,6 +632,7 @@ void main() {
       ProviderScope(
         overrides: [settingsProvider.overrideWith(_FakeSettings.new)],
         child: MaterialApp(
+          theme: AppTheme.light(),
           home: Scaffold(
             body: HoldMic(
               turn: turn,

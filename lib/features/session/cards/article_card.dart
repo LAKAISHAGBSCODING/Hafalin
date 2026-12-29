@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/answer_keys.dart';
 import '../../../domain/choice_builder.dart';
 import '../../../domain/models.dart';
 import '../session_page.dart' show answerFeedback;
@@ -62,7 +63,13 @@ class _ArticleCardState extends State<ArticleCard> {
 
     final done = _picked != null;
     final ok = _picked == parts.article;
-    return Column(
+    return AnswerKeys(
+      count: ArticleRule.articles.length,
+      onNumber: done
+          ? null
+          : (i) => _pick(ArticleRule.articles.elementAt(i), parts.article),
+      onEnter: done ? env.onNext : null,
+      child: Column(
       children: [
         Expanded(
           child: SingleChildScrollView(
@@ -151,6 +158,7 @@ class _ArticleCardState extends State<ArticleCard> {
             ),
           ),
       ],
+      ),
     );
   }
 }

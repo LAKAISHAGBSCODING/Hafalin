@@ -2,7 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme/app_colors.dart';
+import 'theme/app_theme.dart';
 import 'widgets/common.dart';
+import 'widgets/wide_page.dart';
 
 /// Kerangka dengan navigasi bawah: Beranda, Statistik, Pengaturan.
 class AppShell extends StatelessWidget {
@@ -18,6 +20,19 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    void open(int i) =>
+        shell.goBranch(i, initialLocation: i == shell.currentIndex);
+    if (MediaQuery.sizeOf(context).width >= wideLayout) {
+      return Scaffold(
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SideMenu(current: shell.currentIndex, onOpen: open),
+            Expanded(child: WidePage(maxWidth: 820, child: shell)),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: shell,
       bottomNavigationBar: BottomBar(
@@ -38,15 +53,98 @@ class AppShell extends StatelessWidget {
                       color: i == shell.currentIndex
                           ? c.primary
                           : c.textSecondary,
-                      onTap: () => shell.goBranch(
-                        i,
-                        initialLocation: i == shell.currentIndex,
-                      ),
+                      onTap: () => open(i),
                     ),
                   ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Menu samping untuk layar lebar.
+class _SideMenu extends StatelessWidget {
+  const _SideMenu({required this.current, required this.onOpen});
+  final int current;
+  final ValueChanged<int> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Container(
+      width: 220,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(right: BorderSide(color: c.border, width: 0.5)),
+      ),
+      padding: const EdgeInsets.all(Dimens.s3),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Dimens.s3,
+                Dimens.s3,
+                Dimens.s3,
+                Dimens.s4,
+              ),
+              child: Text(
+                'Hafalin',
+                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final (i, item) in AppShell._items.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Dimens.s1),
+                child: Semantics(
+                  selected: i == current,
+                  button: true,
+                  child: Material(
+                    color: i == current ? c.fill : Colors.transparent,
+                    borderRadius: BorderRadius.circular(Dimens.controlRadius),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => onOpen(i),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Dimens.s3,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                i == current ? item.$2 : item.$1,
+                                color: i == current
+                                    ? c.primary
+                                    : c.textSecondary,
+                              ),
+                              const SizedBox(width: Dimens.s3),
+                              Expanded(
+                                child: Text(
+                                  item.$3,
+                                  style: t.bodyLarge?.copyWith(
+                                    color: i == current ? c.primary : c.text,
+                                    fontWeight: i == current
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

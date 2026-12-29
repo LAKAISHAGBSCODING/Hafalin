@@ -80,6 +80,10 @@ class HafalinColors extends ThemeExtension<HafalinColors> {
 
   /// Warna ikon menu, seperti ikon di Setelan iPhone. Hanya pembeda menu,
   /// bukan arti benar atau salah.
+  /// QR sambungan, sama di tema terang dan gelap.
+  static const qrLight = Color(0xFFFFFFFF);
+  static const qrDark = Color(0xFF000000);
+
   static const tileBlue = Color(0xFF0A7AFF);
   static const tileGreen = Color(0xFF2FA84F);
   static const tileOrange = Color(0xFFF08700);

@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/device.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/answer_keys.dart';
 import '../../core/widgets/common.dart';
 import '../../data/repositories.dart' show WordX;
 import '../../domain/language.dart';
@@ -124,7 +126,31 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                 }
                 final atEnd = _index >= cards.length;
                 final shown = min(_index + 1, cards.length);
-                return SafeArea(
+                void flip(WordData w) {
+                  Haptics.tick(context);
+                  setState(() {
+                    if (!_flipped.remove(w.id)) _flipped.add(w.id);
+                  });
+                }
+
+                final time = Motion.of(context, Motion.page);
+                void move(int to) {
+                  if (time == Duration.zero) {
+                    _pages.jumpToPage(to);
+                  } else {
+                    _pages.animateToPage(
+                      to,
+                      duration: time,
+                      curve: Curves.easeOutCubic,
+                    );
+                  }
+                }
+
+                return AnswerKeys(
+                  onEnter: atEnd ? null : () => flip(cards[_index]),
+                  onLeft: _index > 0 ? () => move(_index - 1) : null,
+                  onRight: atEnd ? null : () => move(_index + 1),
+                  child: SafeArea(
                   top: false,
                   child: Column(
                     children: [
@@ -196,14 +222,7 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                                 word: w,
                                 language: lang,
                                 showBack: _flipped.contains(w.id),
-                                onTap: () {
-                                  Haptics.tick(context);
-                                  setState(() {
-                                    if (!_flipped.remove(w.id)) {
-                                      _flipped.add(w.id);
-                                    }
-                                  });
-                                },
+                                onTap: () => flip(w),
                               ),
                             );
                           },
@@ -214,6 +233,8 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                         child: Text(
                           atEnd
                               ? 'Geser ke kanan untuk melihat kartu lagi'
+                              : hasKeyboard
+                              ? 'Spasi untuk membalik · panah untuk pindah'
                               : 'Ketuk kartu untuk membalik · geser untuk '
                                     'pindah',
                           textAlign: TextAlign.center,
@@ -221,6 +242,7 @@ class _FlashcardsPageState extends ConsumerState<FlashcardsPage> {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 );
               },

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
 import '../../core/widgets/common.dart';
+import '../../services/notification_service.dart';
 import '../study/study_service.dart';
 
 /// Tawarkan pengingat harian setelah sesi pertama selesai (bukan saat
@@ -11,6 +12,7 @@ Future<void> offerReminderIfFirstTime(
   BuildContext context,
   WidgetRef ref,
 ) async {
+  if (!NotificationService.supported) return;
   final settings = await ref.read(settingsProvider.future);
   if (settings.reminderOffered || settings.reminderOn) return;
   final notifier = ref.read(settingsProvider.notifier);

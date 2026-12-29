@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
+import '../../core/device.dart';
 import '../../core/haptics.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -13,7 +15,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../domain/backup_reminder.dart';
 import '../session/cards/card_env.dart' show CardWord;
+import '../../services/notification_service.dart';
 import '../study/study_service.dart';
+import '../sync/sync_controller.dart';
 import 'backup_actions.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -22,6 +26,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final sync = ref.watch(syncProvider);
     final t = Theme.of(context).textTheme;
     Future<void> set(String key, String value) =>
         ref.read(settingsProvider.notifier).set(key, value);
@@ -47,10 +52,10 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   _Choice(
                     label: 'Tema',
-                    values: const {
+                    values: {
                       'terang': 'Terang',
                       'gelap': 'Gelap',
-                      'sistem': 'Ikut HP',
+                      'sistem': isLaptop ? 'Ikut laptop' : 'Ikut HP',
                     },
                     selected: s.get(AppSettingsData.keyTheme, 'sistem'),
                     onSelected: (v) => set(AppSettingsData.keyTheme, v),
@@ -129,6 +134,7 @@ class SettingsPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: Dimens.s6),
+              if (NotificationService.supported) ...[
               const SectionLabel('Pengingat harian'),
               ListGroup(
                 indent: Dimens.s4,
@@ -153,9 +159,18 @@ class SettingsPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: Dimens.s6),
+              ],
               const SectionLabel('Data'),
               ListGroup(
                 children: [
+                  ListGroupRow(
+                    icon: Icons.sync_rounded,
+                    title: 'Sinkronisasi',
+                    subtitle: sync.connected
+                        ? sync.describe(ref.watch(clockProvider)())
+                        : 'Data yang sama di HP, laptop, dan web.',
+                    onTap: () => context.push('/sinkron'),
+                  ),
                   ListGroupRow(
                     icon: Icons.save_alt_rounded,
                     color: HafalinColors.tileGreen,
@@ -176,7 +191,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               const SizedBox(height: Dimens.s6),
               Text(
-                'HAFALIN $appVersion · Data tersimpan di HP ini saja. '
+                'HAFALIN $appVersion · ${sync.connected ? 'Data terkunci sebelum disinkronkan.' : 'Data tersimpan di $deviceName saja.'} '
                 'Font Inter (SIL Open Font License 1.1).',
                 style: t.bodySmall,
                 textAlign: TextAlign.center,
@@ -238,6 +253,20 @@ class SettingsPage extends ConsumerWidget {
   }
 
   Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    // Memulihkan mengganti semua data, jadi tidak boleh ikut terkirim ke
+    // perangkat lain.
+    if (ref.read(syncProvider).connected) {
+      await showAlert(
+        context,
+        title: 'Putuskan sinkronisasi dulu',
+        message:
+            'Memulihkan mengganti semua data di $deviceName. Putuskan di '
+            'halaman Sinkronisasi, pulihkan, lalu sambungkan lagi. Isinya '
+            'akan digabungkan dengan perangkat lain.',
+        confirmLabel: 'Oke',
+      );
+      return;
+    }
     try {
       final file = await FilePicker.pickFile(
         type: FileType.custom,
@@ -267,7 +296,7 @@ class SettingsPage extends ConsumerWidget {
             'Isi cadangan: ${n['courses']} pembelajaran, ${n['words']} kata, '
             '${n['grammarTopics']} materi grammar, '
             '${n['conversations']} percakapan, '
-            '${n['answerLogs']} riwayat jawaban.\n\nSemua data di HP ini akan '
+            '${n['answerLogs']} riwayat jawaban.\n\nSemua data di $deviceName akan '
             'diganti dan tidak bisa dikembalikan. Cadangkan data sekarang dulu '
             'kalau masih dibutuhkan.',
         confirmLabel: 'Timpa',

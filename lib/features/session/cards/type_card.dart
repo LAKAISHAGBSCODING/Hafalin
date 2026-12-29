@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/answer_keys.dart';
 import '../../../domain/answer_grader.dart';
 import '../../../domain/confusion.dart';
 import '../../../domain/language.dart';
@@ -287,7 +288,11 @@ class _TypeCardState extends ConsumerState<TypeCard> {
               ? (_result == AnswerResult.hampir ? c.warning : c.success)
               : c.error);
 
-    return Column(
+    return AnswerKeys(
+      autofocus: false,
+      // Kotak ketik terkunci setelah menjawab, jadi Enter ditangani di sini.
+      onEnter: done && !_busy ? _submit : null,
+      child: Column(
       children: [
         Expanded(
           child: SingleChildScrollView(
@@ -467,6 +472,7 @@ class _TypeCardState extends ConsumerState<TypeCard> {
           onSubmit: _submit,
         ),
       ],
+    ),
     );
   }
 }

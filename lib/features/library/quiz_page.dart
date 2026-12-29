@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/answer_keys.dart';
 import '../../core/widgets/common.dart';
 import '../../domain/grammar.dart' show questionBlank;
 import '../../domain/language.dart';
@@ -154,7 +155,11 @@ class _QuizPageState extends ConsumerState<QuizPage> {
       );
     }
     final done = _picked != null;
-    return GameFrame(
+    return AnswerKeys(
+      count: _queue[_index].options.length,
+      onNumber: done ? null : _pick,
+      onEnter: done ? _next : null,
+      child: GameFrame(
       title: title,
       done: _index + (done ? 1 : 0),
       total: _queue.length,
@@ -177,6 +182,7 @@ class _QuizPageState extends ConsumerState<QuizPage> {
           key: ValueKey(_index),
           child: _question(context, _queue[_index]),
         ),
+      ),
       ),
     );
   }

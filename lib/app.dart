@@ -5,6 +5,7 @@ import 'core/providers.dart';
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/study/study_service.dart';
+import 'features/sync/sync_controller.dart';
 
 class HafalinApp extends ConsumerStatefulWidget {
   const HafalinApp({super.key});
@@ -19,9 +20,13 @@ class _HafalinAppState extends ConsumerState<HafalinApp> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _lifecycle = AppLifecycleListener(
+      onResume: _onResume,
+      onHide: () => ref.read(syncProvider.notifier).pause(),
+    );
     // Perbarui jadwal pengingat saat aplikasi dibuka.
     Future.microtask(() => ref.read(studyServiceProvider).refreshReminders());
+    Future.microtask(() => ref.read(syncProvider.notifier).start());
   }
 
   /// Hitungan "waktunya diulas" bergantung pada jam: hitung ulang saat
@@ -29,6 +34,7 @@ class _HafalinAppState extends ConsumerState<HafalinApp> {
   void _onResume() {
     // Juga memeriksa ulang suara bahasa yang mungkin baru dipasang.
     ref.read(refreshTickProvider.notifier).bump();
+    ref.read(syncProvider.notifier).resume();
   }
 
   @override

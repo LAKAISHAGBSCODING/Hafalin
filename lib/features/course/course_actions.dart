@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/device.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
@@ -129,11 +132,24 @@ Future<void> shareCourse(
           category: w.category,
         ),
     ]);
-    final dir = await getTemporaryDirectory();
     final safe = course.name.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
-    final file = File(
-      p.join(dir.path, '${safe.isEmpty ? 'pembelajaran' : safe}.xlsx'),
-    );
+    final fileName = '${safe.isEmpty ? 'pembelajaran' : safe}.xlsx';
+    if (isLaptop || kIsWeb) {
+      // Di laptop dan web, file langsung disimpan.
+      final uri = await FilePicker.saveFile(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        dialogTitle: 'Simpan pembelajaran',
+      );
+      if (uri != null && context.mounted) {
+        showMessage(context, 'File tersimpan.');
+      }
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final file = File(p.join(dir.path, fileName));
     await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
       ShareParams(

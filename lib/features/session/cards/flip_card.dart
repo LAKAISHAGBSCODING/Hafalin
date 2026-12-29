@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/device.dart';
 import '../../../core/haptics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/answer_keys.dart';
 import '../../../domain/models.dart';
 import '../word_info.dart';
 import 'card_env.dart';
@@ -153,7 +155,11 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
       ),
     );
 
-    return Column(
+    return AnswerKeys(
+      onEnter: _busy ? null : _flip,
+      onLeft: _flipped && !_busy ? () => _choose(false) : null,
+      onRight: _flipped && !_busy ? () => _choose(true) : null,
+      child: Column(
       children: [
         Expanded(
           child: SingleChildScrollView(
@@ -198,7 +204,9 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
                 const SizedBox(height: Dimens.s3),
                 Text(
                   _flipped
-                      ? 'Geser ke kanan kalau ingat, ke kiri kalau lupa'
+                      ? hasKeyboard
+                            ? 'Panah kanan kalau ingat, panah kiri kalau lupa'
+                            : 'Geser ke kanan kalau ingat, ke kiri kalau lupa'
                       : 'Ketuk kartu untuk membalik',
                   textAlign: TextAlign.center,
                   style: t.bodySmall,
@@ -244,6 +252,7 @@ class _FlipCardState extends State<FlipCard> with TickerProviderStateMixin {
           ),
         ),
       ],
+      ),
     );
   }
 }

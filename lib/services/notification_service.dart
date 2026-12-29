@@ -4,6 +4,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/device.dart';
 import '../domain/reminder_plan.dart';
 
 /// Pengingat harian lewat notifikasi lokal, tanpa internet.
@@ -11,6 +12,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// Pengingat hanya dikirim dari HP.
+  static bool get supported => !kIsWeb && !isLaptop;
 
   static const _channel = AndroidNotificationDetails(
     'pengingat_harian',
@@ -22,7 +26,7 @@ class NotificationService {
 
   Future<bool> _init() async {
     if (_ready) return true;
-    if (kIsWeb) return false;
+    if (!supported) return false;
     try {
       tzdata.initializeTimeZones();
       try {

@@ -1,6 +1,6 @@
 # HAFALIN: Blueprint dan Instruksi Kerja
 
-Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.4.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.5.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
 
 ## 1. Ringkasan
 
@@ -12,8 +12,8 @@ Dua ciri khas yang tidak boleh hilang:
 
 - Nama: HAFALIN
 - Package ID: **com.lakaisha.hafalin** (final)
-- Target versi 1: APK Android. Kode harus tetap siap untuk iOS.
-- Data: tersimpan di HP, tanpa login, bisa dipakai offline.
+- Target: APK Android, aplikasi laptop Windows, dan versi web untuk iPhone. Kode harus tetap siap untuk iOS.
+- Data: tersimpan di perangkat, tanpa login, bisa dipakai offline. Sinkronisasi antar perangkat pilihan pengguna dan mati dari awal (bagian 16).
 - Tampilan: biru putih, modern, ringan, bergaya iOS dengan pilihan tema gelap. Detail di bagian 13.
 - **Prinsip:** belajar tanpa tekanan, jadi tidak ada target harian, hari berturut-turut, dan sejenisnya. Fitur utama untuk menghafal kosakata, ditambah materi grammar dan contoh percakapan beserta latihannya. Latihan itu tidak menyimpan skor dan tidak mengubah status hafal.
 - Bahasa aplikasi: Indonesia yang natural.
@@ -251,10 +251,12 @@ Periksa dengan urutan ini:
 - Pengingat harian lewat notifikasi lokal, tanpa internet. Tawarkan setelah sesi pertama selesai, jangan saat aplikasi baru dibuka. Isinya jumlah nyata, misalnya "8 kata waktunya diulas", dan tidak dikirim kalau tidak ada ulasan. Jadwalkan tiap hari selama 7 hari, lalu seminggu sekali selama 12 minggu, dan perbarui setiap sesi selesai. Kalau izin ditolak, aplikasi tetap berjalan normal.
 - Cadangkan semua data, termasuk riwayat dan pengaturan, ke satu file dan pulihkan dari file itu. Beri peringatan sebelum menimpa data.
 - Setiap halaman punya tampilan memuat, kosong, dan error yang jelas.
+- Di laptop dan web dengan keyboard (`AnswerKeys`): angka 1-4 memilih jawaban, Enter atau Spasi untuk aksi utama, panah kiri/kanan untuk Lupa/Ingat dan pindah kartu Kenali.
+- Pengingat harian hanya dari HP.
 
 ## 10. Batas versi
 
-**Nanti saja:** versi laptop dengan tombol pintas, sinkronisasi antar perangkat, dan rilis iOS.
+**Nanti saja:** rilis iOS di App Store.
 
 **Tidak dibuat:** login, peringkat, chat AI, koin, hadiah, target harian, dan hari berturut-turut.
 
@@ -319,6 +321,7 @@ Periksa dengan urutan ini:
 - Hormati pengaturan kurangi animasi di HP.
 
 ### Tata letak
+- Layar lebar (mulai 900): menu pindah ke samping, dan isi halaman dibatasi supaya tidak melar (`WidePage`).
 - Beranda: kotak cari, lalu daftar pembelajaran dengan nama, progres, dan jumlah kata yang waktunya diulas.
 - Menu Pembelajaran: kartu kategori jadi satu-satunya yang berwarna penuh. Latihan berupa kisi dua kolom per kelompok, dan menjadi daftar satu kolom kalau huruf HP besar.
 - Statistik: satu kolom dengan jarak lega, hanya tiga bagian.
@@ -346,3 +349,14 @@ Periksa dengan urutan ini:
 - Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
 - Naikkan angka setelah `+` di pubspec.yaml setiap membuat APK baru. Versi di `lib/core/app_info.dart` harus sama.
 - Skema database versi 7 (sejak 1.4.0). Perubahan database setelah ini wajib memakai migrasi Drift.
+
+## 16. Sinkronisasi
+
+- **Sambungan:** satu tautan berisi alamat server dan kunci rahasia (`https://alamat/#kunci`). Siapa pun yang punya tautan bisa membuka datanya. Mati dari awal; tanpa disambungkan tidak ada tabel tambahan dan tidak ada koneksi internet.
+- **Kunci:** isi dikunci AES-256-GCM di perangkat sebelum dikirim. Server hanya menyimpan nama yang disamarkan dan isi terkunci. Kunci rahasia tidak pernah dikirim.
+- **Yang disinkronkan:** pembelajaran, kata beserta progresnya, grammar, percakapan, riwayat jawaban, riwayat status, dan rekor Kilat. Sesi yang belum selesai dan Pengaturan tetap per perangkat.
+- **Penggabungan:** isi kata dan progres kata dinilai terpisah, masing-masing memakai yang terbaru. Riwayat dijumlahkan. Rekor memakai yang tertinggi. Yang dihapus di satu perangkat hilang di semuanya. Kata yang sama di dua perangkat disatukan saat pertama tersambung.
+- **Catatan perubahan:** dicatat trigger di tabel `sync_*`, dibuat saat tersambung dan dibuang saat diputus. Kalau kolom data ditambah atau diubah, perbarui juga `SyncStore`. Sebelum menghapus kolom lewat migrasi, buang dulu trigger-nya.
+- **Waktu:** saat dibuka, 15 detik setelah perubahan terakhir, saat ditinggalkan, dan tiap 2 menit selama terbuka.
+- **Memulihkan cadangan** hanya boleh setelah sinkronisasi diputus.
+- **Server:** folder `server/`, dipasang di akun Cloudflare milik sendiri lewat `alat/pasang-server.cmd`. Tiap orang punya kunci dan data sendiri. `server/pribadi/` berisi kunci dan tidak boleh di-commit.

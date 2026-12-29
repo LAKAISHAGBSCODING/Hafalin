@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/device.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import '../../domain/backup_reminder.dart';
 import '../../domain/language.dart';
 import '../course/course_actions.dart';
 import '../settings/backup_actions.dart';
+import '../sync/sync_controller.dart';
 import 'home_providers.dart';
 
 class HomePage extends ConsumerWidget {
@@ -144,6 +146,8 @@ class _BackupBanner extends ConsumerWidget {
     }
     final now = ref.watch(clockProvider)();
     const rule = BackupReminder();
+    final synced = ref.watch(syncProvider.select((s) => s.connected));
+    if (synced) return const SizedBox.shrink();
     final show = rule.shouldRemind(
       now: now,
       since: list
@@ -164,7 +168,7 @@ class _BackupBanner extends ConsumerWidget {
             Text('Cadangkan hafalanmu', style: t.titleSmall),
             const SizedBox(height: Dimens.s1),
             Text(
-              '${rule.describe(s.lastBackup, now)}. Data hanya ada di HP ini, '
+              '${rule.describe(s.lastBackup, now)}. Data hanya ada di $deviceName, '
               'jadi simpan filenya di Google Drive atau tempat lain.',
               style: t.bodySmall,
             ),

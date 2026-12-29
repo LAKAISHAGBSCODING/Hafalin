@@ -1,0 +1,5 @@
+.wrangler/
+node_modules/
+# Hasil build dan kunci rahasia, dibuat oleh pasang.mjs.
+web/
+pribadi/

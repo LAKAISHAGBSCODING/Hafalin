@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/answer_keys.dart';
 import '../../../core/widgets/common.dart';
 import '../../../domain/choice_builder.dart';
 import '../../../domain/confusion.dart';
@@ -90,7 +91,11 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
     }
 
     final done = _picked != null;
-    return Column(
+    return AnswerKeys(
+      count: q.options.length,
+      onNumber: done ? null : _pick,
+      onEnter: done ? env.onNext : null,
+      child: Column(
       children: [
         Expanded(
           child: SingleChildScrollView(
@@ -176,6 +181,7 @@ class _ChoiceCardState extends ConsumerState<ChoiceCard> {
             ),
           ),
       ],
+      ),
     );
   }
 }

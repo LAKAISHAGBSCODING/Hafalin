@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/answer_keys.dart';
 import '../../core/widgets/common.dart';
 import '../../data/database.dart';
 import '../../data/repositories.dart';
@@ -345,7 +346,10 @@ class _KilatPageState extends ConsumerState<KilatPage> {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final lang = _a!.language;
-    return Column(
+    return AnswerKeys(
+      count: q.options.length,
+      onNumber: _pick,
+      child: Column(
       children: [
         if (!_relaxed)
           Padding(
@@ -428,6 +432,7 @@ class _KilatPageState extends ConsumerState<KilatPage> {
             ),
           ),
       ],
+    ),
     );
   }
 

@@ -77,3 +77,8 @@ Thumbs.db
 *.swp
 .history
 .vscode/settings.json
+
+# ===== Sinkronisasi =====
+/server/pribadi/
+/server/web/
+/alat/hasil-periksa.txt

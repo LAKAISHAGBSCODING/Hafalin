@@ -1,5 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../core/device.dart';
 
 part 'database.g.dart';
 
@@ -183,7 +186,22 @@ class AppSettings extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'hafalin'));
+  factory AppDatabase.open() => AppDatabase(
+    driftDatabase(
+      name: 'hafalin',
+      // Di HP tempatnya tidak boleh berubah. Di laptop disimpan di folder
+      // aplikasi, bukan di Documents yang sering ikut OneDrive.
+      native: isLaptop
+          ? const DriftNativeOptions(
+              databaseDirectory: getApplicationSupportDirectory,
+            )
+          : null,
+      web: DriftWebOptions(
+        sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+        driftWorker: Uri.parse('drift_worker.js'),
+      ),
+    ),
+  );
 
   @override
   int get schemaVersion => 7;

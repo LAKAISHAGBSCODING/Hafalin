@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/device.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -216,8 +217,7 @@ class _ConversationPageState extends ConsumerState<ConversationPage> {
       if (!mounted || run != _run) return;
       showMessage(
         context,
-        'Suara bahasa ${lang.name} belum ada di HP ini. Pasang lewat '
-        'Setelan HP > Text-to-speech.',
+        missingVoice(lang.name),
       );
       return;
     }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/device.dart';
 import '../../core/providers.dart';
 import '../../data/database.dart';
 import '../../data/repositories.dart';
@@ -71,7 +72,7 @@ final practiceAvailabilityProvider = FutureProvider.autoDispose
       } else if (lang.ttsLocale == null) {
         dengar = 'Suara tidak tersedia untuk bahasa ${lang.name}.';
       } else if (!tts) {
-        dengar = 'Suara bahasa ${lang.name} belum ada di HP ini.';
+        dengar = 'Suara bahasa ${lang.name} belum ada di $deviceName.';
       }
       final kalimat = data.any((w) => sentenceGap(w) != null)
           ? null

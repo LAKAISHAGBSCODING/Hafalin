@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/device.dart';
 import '../../core/haptics.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -40,8 +41,7 @@ class SpeakButton extends ConsumerWidget {
         context,
         language.ttsLocale == null
             ? 'Suara tidak tersedia untuk bahasa ${language.name}.'
-            : 'Suara bahasa ${language.name} belum ada di HP ini. Pasang lewat '
-                  'Setelan HP > Text-to-speech.',
+            : missingVoice(language.name),
       );
     }
   }

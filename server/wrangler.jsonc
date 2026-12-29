@@ -1,0 +1,12 @@
+{
+  "name": "hafalin",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // Folder web berisi hasil `flutter build web`, dibuka dari iPhone.
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "RUANG", "class_name": "Ruang" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ruang"] }],
+  // Sidik kunci tiap orang, dipisah koma, diisi saat pemasangan. Tidak bisa dipakai untuk membuka data.
+  "vars": { "KUNCI": "__KUNCI__" }
+}

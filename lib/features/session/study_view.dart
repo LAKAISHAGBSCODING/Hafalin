@@ -378,10 +378,11 @@ class _Table extends StatelessWidget {
         child: Table(
           columnWidths: const {
             0: FlexColumnWidth(2),
-            1: FlexColumnWidth(2.4),
-            2: FlexColumnWidth(1.6),
-            3: FlexColumnWidth(3),
-            4: FlexColumnWidth(1.6),
+            // Lebih lebar karena memuat tombol suara dan bintang.
+            1: FlexColumnWidth(4),
+            2: FlexColumnWidth(1.5),
+            3: FlexColumnWidth(2.6),
+            4: FlexColumnWidth(1.5),
           },
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           children: [

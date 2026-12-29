@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../core/device.dart';
 import '../domain/language.dart';
 
 /// Suara (text-to-speech) offline dari HP.
@@ -19,8 +21,9 @@ class TtsService {
     if (w != null && !w.isCompleted) w.complete();
   }
 
-  static const normalRate = 0.45;
-  static const slowRate = 0.2;
+  /// Skala kecepatan di web berbeda: 1 berarti normal.
+  static const normalRate = kIsWeb ? 0.9 : 0.45;
+  static const slowRate = kIsWeb ? 0.55 : 0.2;
 
   /// Apakah suara untuk bahasa ini ada di HP.
   Future<bool> isAvailable(Language lang) async {
@@ -30,8 +33,14 @@ class TtsService {
     if (cached != null) return cached;
     bool ok;
     try {
-      final r = await _tts.isLanguageAvailable(locale);
-      ok = r == true || r == 1;
+      if (isLaptop) {
+        // Di Windows hanya ada daftar suara yang terpasang.
+        final all = await _tts.getLanguages as List?;
+        ok = all?.contains(locale) ?? false;
+      } else {
+        final r = await _tts.isLanguageAvailable(locale);
+        ok = r == true || r == 1;
+      }
     } catch (_) {
       ok = false;
     }

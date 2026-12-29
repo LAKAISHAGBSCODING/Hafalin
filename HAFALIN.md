@@ -317,8 +317,9 @@ Periksa dengan urutan ini:
 - Area sentuh minimal 48 x 48.
 
 ### Gerak
-- Pindah halaman bergeser dari kanan dan bisa ditutup dengan menggeser dari tepi kiri. Gulir memantul di ujung.
-- Yang bisa ditekan mengecil sedikit (`Pressable`). Muncul elemen 180-250 ms, balik kartu sekitar 350 ms.
+- Pindah halaman bergeser dari kanan 220 ms, halaman lama diam. Di iPhone bisa ditutup dengan menggeser dari tepi kiri. Gulir memantul di ujung.
+- Yang bisa ditekan mengecil sedikit (`Pressable`). Muncul elemen 140 ms, balik kartu 240 ms.
+- Tidak ada blur, bayangan, atau animasi yang berputar terus. Yang sering berubah (misalnya gelombang suara) digambar terpisah dari halamannya.
 - Animasi hanya mengubah posisi, skala, putaran, atau transparansi.
 - Getar halus saat menjawab dan membalik kartu, bisa dimatikan.
 - Hormati pengaturan kurangi animasi di HP.

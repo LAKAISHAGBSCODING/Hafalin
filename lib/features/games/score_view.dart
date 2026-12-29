@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/device.dart';
+import '../../core/browser.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/language.dart';
 import '../../domain/pronunciation.dart';
@@ -51,7 +52,17 @@ bool canSpeak(Language language) =>
     SpeechService.supported && language.ttsLocale != null;
 
 String speechMessage(SpeechProblem problem, Language language) =>
-    switch (problem) {
+    // Apple tidak menyediakan pengenal suara untuk ikon Layar Utama.
+    browser.iPhone &&
+        browser.installed &&
+        const {
+          SpeechProblem.unsupported,
+          SpeechProblem.permission,
+          SpeechProblem.busy,
+        }.contains(problem)
+    ? 'Latihan bicara belum didukung iPhone di Layar Utama. Buka Hafalin di '
+          'Safari untuk bagian ini.'
+    : switch (problem) {
       SpeechProblem.nothing =>
         'Belum terdengar. Tahan mikrofon dan ucapkan dengan jelas.',
       SpeechProblem.tooShort => 'Tahan mikrofonnya selama kamu bicara.',

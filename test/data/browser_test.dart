@@ -67,7 +67,7 @@ void main() {
     await db.customSelect('SELECT 1').get();
     await db.close();
     await c.read(syncProvider.notifier).connect(SyncLink.parse(_link)!);
-    expect((fake as _FakeBrowser).reloaded, _link);
+    expect(fake.reloaded, _link);
     expect(c.read(syncProvider).connected, isFalse);
   });
 

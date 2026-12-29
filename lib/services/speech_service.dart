@@ -66,12 +66,14 @@ class SpeechService {
   static SpeechProblem _problem(String error) {
     final e = error.toLowerCase();
     bool has(List<String> parts) => parts.any(e.contains);
+    // Diperiksa dulu karena juga berisi kata not-allowed.
+    if (has(['service-not-allowed'])) return SpeechProblem.unsupported;
     if (has(['permission', 'not-allowed', 'audio-capture'])) {
       return SpeechProblem.permission;
     }
     if (has(['language'])) return SpeechProblem.language;
     if (has(['network', 'server'])) return SpeechProblem.network;
-    if (has(['not supported', 'not_supported', 'service-not-allowed'])) {
+    if (has(['not supported', 'not_supported'])) {
       return SpeechProblem.unsupported;
     }
     if (has(['busy', 'client', 'too_many'])) return SpeechProblem.busy;

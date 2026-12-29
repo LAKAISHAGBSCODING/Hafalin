@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/browser.dart';
 import 'core/providers.dart';
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
@@ -35,6 +37,8 @@ class _HafalinAppState extends ConsumerState<HafalinApp> {
     // Juga memeriksa ulang suara bahasa yang mungkin baru dipasang.
     ref.read(refreshTickProvider.notifier).bump();
     ref.read(syncProvider.notifier).resume();
+    // iPhone bisa menutup penyimpanan browser selama Hafalin ditinggalkan.
+    if (kIsWeb) reopenIfClosed(ref.read(databaseProvider));
   }
 
   @override

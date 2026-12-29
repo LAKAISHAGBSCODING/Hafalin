@@ -3,7 +3,7 @@
 //   node pasang.mjs tambah <nama>   tambah orang baru dengan data sendiri
 //   node pasang.mjs hapus <nama>    cabut akses seseorang
 //   node pasang.mjs ganti <nama>    ganti kunci kalau tautannya bocor
-//   node pasang.mjs tautan          lihat tautan sambungan
+//   node pasang.mjs tautan [nama]   lihat tautan sambungan
 // Kunci tiap orang ada di server/pribadi/kunci.json. Jangan dibagikan dan
 // jangan di-commit.
 import { spawnSync } from 'node:child_process';
@@ -27,13 +27,14 @@ const sidik = (rahasia) => sha(sha('hafalin-masuk', Buffer.from(rahasia, 'base64
 
 const data = existsSync(berkas) ? JSON.parse(readFileSync(berkas, 'utf8')) : { url: '', orang: {} };
 const simpan = () => { mkdirSync(pribadi, { recursive: true }); writeFileSync(berkas, JSON.stringify(data, null, 2)); };
-const tautan = () => {
+const tautan = (hanya) => {
   if (!data.url) keluar('Servernya belum dipasang.');
-  for (const [n, k] of Object.entries(data.orang)) console.log(`\n  ${n}\n  ${data.url}/#${k}`);
+  if (hanya && !data.orang[hanya]) keluar(`Tidak ada yang bernama ${hanya}.`);
+  for (const [n, k] of Object.entries(data.orang)) if (!hanya || n === hanya) console.log(`\n  ${n}\n  ${data.url}/#${k}`);
   console.log('\n  Tiap tautan membuka semua data orang itu. Kirim hanya ke orangnya.\n');
 };
 
-if (perintah === 'tautan') { tautan(); process.exit(0); }
+if (perintah === 'tautan') { tautan(nama); process.exit(0); }
 if (perintah === 'tambah') {
   if (!/^[\w -]{1,30}$/.test(nama)) keluar('Tulis namanya, misalnya: node pasang.mjs tambah budi');
   if (data.orang[nama]) keluar(`${nama} sudah ada. Lihat tautannya dengan: node pasang.mjs tautan`);

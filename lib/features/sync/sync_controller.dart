@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/browser.dart';
+import '../../core/device.dart';
 import '../../core/providers.dart';
 import '../../data/sync_store.dart';
 import '../../domain/sync_link.dart';
@@ -75,7 +77,21 @@ class SyncController extends Notifier<SyncStatus> {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    if (!await _store.connected) return;
+    final pending = SyncLink.parse(browser.takePending());
+    if (!await _store.connected) {
+      // Dilanjutkan setelah dimuat ulang, atau dibuka dari ikon Layar Utama
+      // yang membawa sambungannya. Kalau gagal, tombolnya tetap ada.
+      final link =
+          pending ??
+          (browser.installed && !browser.disconnected ? launchLink : null);
+      if (link == null || !ref.mounted) return;
+      try {
+        await connect(link);
+      } catch (e) {
+        if (ref.mounted) state = SyncStatus(problem: _message(e));
+      }
+      return;
+    }
     final link = SyncLink.parse(await _store.read('link') ?? '');
     final last = DateTime.tryParse(await _store.read('terakhir') ?? '');
     if (link == null || !ref.mounted) return;
@@ -134,11 +150,16 @@ class SyncController extends Notifier<SyncStatus> {
       await probe.pull(0);
       await _store.connect('$link');
     } catch (_) {
+      // Penyimpanan browser putus: halaman dimuat ulang, lalu dilanjutkan.
+      if (await reopenIfClosed(ref.read(databaseProvider), pending: link)) {
+        return;
+      }
       state = const SyncStatus();
       rethrow;
     } finally {
       probe.close();
     }
+    browser.markDisconnected(false);
     state = SyncStatus(link: link);
     _listen(link);
     await syncNow();
@@ -149,6 +170,7 @@ class SyncController extends Notifier<SyncStatus> {
     _stop();
     await _running;
     await _store.disconnect();
+    browser.markDisconnected(true);
     state = const SyncStatus();
   }
 
@@ -166,6 +188,9 @@ class SyncController extends Notifier<SyncStatus> {
     _periodic = null;
     if (_delay?.isActive ?? false) syncNow();
   }
+
+  static String _message(Object e) =>
+      e is SyncException ? e.problem.message : 'Gagal sinkron: $e';
 
   Future<void> syncNow() => _running ??= _run().whenComplete(() {
     _running = null;
@@ -190,10 +215,15 @@ class SyncController extends Notifier<SyncStatus> {
       }
     } catch (e) {
       if (!ref.mounted || _engine != engine) return;
+      if (e is! SyncException &&
+          await reopenIfClosed(ref.read(databaseProvider))) {
+        return;
+      }
+      if (!ref.mounted || _engine != engine) return;
       state = SyncStatus(
         link: before.link,
         lastOk: before.lastOk,
-        problem: e is SyncException ? e.problem.message : 'Gagal sinkron: $e',
+        problem: _message(e),
       );
     }
   }

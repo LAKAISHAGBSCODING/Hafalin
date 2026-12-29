@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr/qr.dart';
 
+import '../../core/browser.dart';
 import '../../core/device.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -108,6 +109,7 @@ class _ConnectState extends ConsumerState<_Connect> {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final busy = ref.watch(syncProvider.select((s) => s.busy));
+    final error = _error ?? ref.watch(syncProvider.select((s) => s.problem));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -137,10 +139,10 @@ class _ConnectState extends ConsumerState<_Connect> {
             textAlign: TextAlign.center,
           ),
         ],
-        if (_error != null && !_typing) ...[
+        if (error != null && !_typing) ...[
           const SizedBox(height: Dimens.s3),
           Text(
-            _error!,
+            error,
             style: t.bodyMedium?.copyWith(color: c.error),
             textAlign: TextAlign.center,
           ),
@@ -161,7 +163,7 @@ class _ConnectState extends ConsumerState<_Connect> {
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
               labelText: 'Tautan sambungan',
-              errorText: _error,
+              errorText: error,
               errorMaxLines: 3,
               suffixIcon: IconButton(
                 tooltip: 'Tempel',
@@ -175,6 +177,14 @@ class _ConnectState extends ConsumerState<_Connect> {
           OutlinedButton(
             onPressed: busy ? null : _submit,
             child: const Text('Sambungkan'),
+          ),
+        ],
+        if (browser.iPhone && browser.installed) ...[
+          const SizedBox(height: Dimens.s4),
+          Text(
+            'Hafalin di Layar Utama menyimpan data terpisah dari Safari. '
+            'Sambungkan sekali di sini supaya isinya sama.',
+            style: t.bodyMedium,
           ),
         ],
         const SizedBox(height: Dimens.s4),
@@ -198,6 +208,18 @@ class _Connected extends ConsumerStatefulWidget {
 
 class _ConnectedState extends ConsumerState<_Connected> {
   bool _showQr = false;
+  bool _install = false;
+
+  @override
+  void dispose() {
+    if (_install) browser.carryLink(null);
+    super.dispose();
+  }
+
+  void _toggleInstall(SyncLink link) {
+    setState(() => _install = !_install);
+    browser.carryLink(_install ? '$link' : null);
+  }
 
   Future<void> _copy(SyncLink link) async {
     await Clipboard.setData(ClipboardData(text: '$link'));
@@ -245,6 +267,30 @@ class _ConnectedState extends ConsumerState<_Connected> {
             ),
           ],
         ),
+        if (browser.iPhone && !browser.installed) ...[
+          const SizedBox(height: Dimens.s4),
+          ListGroup(
+            children: [
+              ListGroupRow(
+                icon: Icons.add_to_home_screen_rounded,
+                title: 'Tambahkan ke Layar Utama',
+                subtitle: 'Datamu langsung ikut.',
+                onTap: () => _toggleInstall(link),
+              ),
+            ],
+          ),
+          if (_install) ...[
+            const SizedBox(height: Dimens.s3),
+            Text(
+              '1. Tetap di halaman ini, lalu ketuk tombol Bagikan di Safari.\n'
+              '2. Pilih Tambah ke Layar Utama, lalu Tambah.\n'
+              '3. Buka Hafalin dari ikon barunya.\n\n'
+              'Ikon lama boleh dihapus kalau isinya memang kosong, karena '
+              'datanya ikut terhapus.',
+              style: t.bodyMedium,
+            ),
+          ],
+        ],
         const SizedBox(height: Dimens.s6),
         const SectionLabel('Tambah perangkat'),
         ListGroup(
@@ -271,8 +317,8 @@ class _ConnectedState extends ConsumerState<_Connected> {
         const SizedBox(height: Dimens.s4),
         Text(
           'Android: buka aplikasi Hafalin > Pengaturan > Sinkronisasi > Scan '
-          'QR.\niPhone: scan dengan kamera untuk membuka versi web. Kalau '
-          'ditambahkan ke Layar Utama, scan sekali lagi dari sana.\n\n'
+          'QR.\niPhone: scan dengan kamera untuk membuka versi web di '
+          'Safari.\n\n'
           'QR ini membuka semua data belajarmu. Pakai hanya untuk perangkatmu '
           'sendiri.',
           style: t.bodySmall?.copyWith(color: c.textSecondary),

@@ -145,3 +145,25 @@ jobs:
       - name: Hapus kunci
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/rilis.jks"
+
+  # Hanya di cabang uji/: versi web untuk dicoba di browser.
+  web:
+    name: Web
+    if: startsWith(github.ref, 'refs/heads/uji/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER }}
+          channel: stable
+          cache: true
+      - run: flutter build web --release --no-web-resources-cdn
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: web
+          path: build/web
+          retention-days: 3

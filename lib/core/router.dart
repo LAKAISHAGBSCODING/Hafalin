@@ -31,6 +31,7 @@ import '../features/setup/review_setup_page.dart';
 import '../features/stats/stats_page.dart';
 import '../features/stages/stage_page.dart';
 import '../features/sync/sync_page.dart';
+import 'browser.dart';
 import 'device.dart';
 import 'shell.dart';
 import 'widgets/wide_page.dart';
@@ -42,7 +43,9 @@ int _id(GoRouterState s, String name) => int.parse(s.pathParameters[name]!);
 /// Dibuat sekali, bukan di dalam build.
 final appRouter = GoRouter(
   navigatorKey: _rootKey,
-  initialLocation: launchLink == null ? '/beranda' : '/sinkron',
+  initialLocation: launchLink == null || browser.installed
+      ? '/beranda'
+      : '/sinkron',
   // Di web, halaman seperti sesi butuh data yang tidak ada di alamatnya.
   overridePlatformDefaultLocation: kIsWeb,
   routes: [

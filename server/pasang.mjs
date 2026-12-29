@@ -16,7 +16,9 @@ const sini = dirname(fileURLToPath(import.meta.url));
 const pribadi = join(sini, 'pribadi');
 const berkas = join(pribadi, 'kunci.json');
 const uji = process.argv.includes('--uji');
-const [perintah = 'pasang', nama = ''] = process.argv.slice(2).filter((x) => x !== '--uji');
+// Tanpa menampilkan tautan, misalnya saat hanya memperbarui.
+const diam = process.argv.includes('--diam');
+const [perintah = 'pasang', nama = ''] = process.argv.slice(2).filter((x) => !x.startsWith('--'));
 
 const keluar = (pesan) => { console.error(`\n  ${pesan}\n`); process.exit(1); };
 const sha = (...b) => { const h = createHash('sha256'); for (const x of b) h.update(x); return h.digest(); };
@@ -78,5 +80,8 @@ if (!wrangler('deploy', '--config', 'wrangler.json')) keluar('Belum berhasil. Ba
 const url = existsSync(hasil) && readFileSync(hasil, 'utf8').split('\n').filter(Boolean).map((b) => JSON.parse(b))
   .filter((x) => x.type === 'deploy').flatMap((x) => x.targets ?? []).find((t) => t.includes('workers.dev'));
 if (url) { data.url = (url.startsWith('http') ? url : `https://${url}`).replace(/\/+$/, ''); simpan(); }
-console.log('\n  Selesai. Tautan sambungan:');
-tautan();
+if (diam) console.log('\n  Server dan versi web sudah diperbarui.\n');
+else {
+  console.log('\n  Selesai. Tautan sambungan:');
+  tautan();
+}

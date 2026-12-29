@@ -1,0 +1,144 @@
+# Setiap push ke main: kode diperiksa, tes dijalankan, dan APK dibuat.
+# APK masuk Releases kalau semua ini terpenuhi:
+#   - tes lulus
+#   - versi di pubspec.yaml belum pernah dirilis
+#   - kunci rilis ada di Secrets (lihat alat/kunci-github.cmd)
+#   - tanda tangannya sama dengan APK rilis sebelumnya
+name: Rilis
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rilis
+  cancel-in-progress: false
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  tes:
+    name: Periksa dan tes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Periksa kode
+        shell: bash
+        run: |
+          flutter analyze --no-fatal-infos 2>&1 | tee periksa.log || {
+            bash .github/skrip/catat-gagal.sh "Kode" periksa.log '(error|warning) (-|•)'
+            exit 1
+          }
+      - name: Jalankan tes
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          flutter test --reporter expanded 2>&1 | tee tes.log || {
+            bash .github/skrip/catat-gagal.sh "Tes" tes.log '\[E\]|EXCEPTION CAUGHT|Error:'
+            exit 1
+          }
+
+  apk:
+    name: APK
+    needs: tes
+    # Tetap dicoba walaupun tes gagal, supaya masalah build ikut ketahuan.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Versi
+        id: versi
+        run: |
+          v=$(sed -nE 's/^version: *([0-9.]+)\+.*/\1/p' pubspec.yaml)
+          grep -q "'$v'" lib/core/app_info.dart || {
+            echo "::error::Versi di pubspec.yaml ($v) berbeda dengan lib/core/app_info.dart"
+            exit 1
+          }
+          echo "versi=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "baru=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$v sudah pernah dirilis. Naikkan versi di pubspec.yaml untuk merilis lagi."
+          else
+            echo "baru=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Siapkan kunci rilis
+        id: kunci
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_PROPERTIES" ]; then
+            echo "ada=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Kunci rilis belum ada di Secrets, jadi APK hanya dicoba dan tidak dirilis. Jalankan alat/kunci-github.cmd di laptop."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rilis.jks"
+          # Baris terakhir yang berlaku, jadi lokasi keystore laptop tergantikan.
+          printf '%s\nstoreFile=%s\n' "$KEY_PROPERTIES" "$RUNNER_TEMP/rilis.jks" > android/key.properties
+          echo "ada=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER }}
+          channel: stable
+          cache: true
+      - name: Buat APK
+        shell: bash
+        env:
+          MODE: ${{ steps.kunci.outputs.ada == 'true' && '--release' || '--debug' }}
+        run: |
+          flutter build apk "$MODE" 2>&1 | tee apk.log || {
+            bash .github/skrip/catat-gagal.sh "APK" apk.log 'went wrong|^e: |Error:|error:'
+            exit 1
+          }
+      - name: Cocokkan tanda tangan dengan rilis sebelumnya
+        if: steps.kunci.outputs.ada == 'true'
+        shell: bash
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk hafalin.apk
+          alat=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          sidik() { "$alat" verify --print-certs "$1" | sed -nE 's/.*certificate SHA-256 digest: //p' | sort -u; }
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern hafalin.apk --output lama.apk
+          baru=$(sidik hafalin.apk)
+          lama=$(sidik lama.apk)
+          if [ -z "$baru" ] || [ "$baru" != "$lama" ]; then
+            echo "::error::Tanda tangan APK berbeda dengan rilis sebelumnya, jadi tidak bisa menjadi pembaruan. Periksa kunci di Secrets."
+            exit 1
+          fi
+      - name: Rilis
+        if: >-
+          needs.tes.result == 'success' && steps.kunci.outputs.ada == 'true'
+          && steps.versi.outputs.baru == 'true'
+        env:
+          V: ${{ steps.versi.outputs.versi }}
+        run: |
+          gh release create "v$V" hafalin.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Hafalin $V" --generate-notes
+      - name: Hapus kunci
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/rilis.jks"

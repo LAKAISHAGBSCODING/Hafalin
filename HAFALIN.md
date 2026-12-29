@@ -351,6 +351,7 @@ Periksa dengan urutan ini:
 - Password dan lokasi keystore ada di `android/key.properties` (masuk `.gitignore`, tidak pernah di-commit).
 - Semua APK berikutnya wajib ditandatangani keystore yang sama. Kalau keystore hilang, pembaruan tidak bisa dipasang di atas versi lama dan data di HP ikut hilang. Backup keystore dan `key.properties` ke tempat aman di luar laptop.
 - APK dibuat GitHub (`.github/workflows/rilis.yml`) setiap push ke `main`, dan masuk Releases sebagai `hafalin.apk` kalau tes lulus, versinya baru, dan tanda tangannya sama dengan rilis sebelumnya. Kunci rilis disimpan di Secrets lewat `alat/kunci-github.cmd`. Kalau versi Flutter di laptop naik, samakan `FLUTTER` di file itu.
+- APK rilis selalu dibuat dengan `--split-per-abi --target-platform android-arm64`, sama seperti rilis sebelumnya. APK gabungan bernomor versi lebih kecil, jadi ditolak HP sebagai pembaruan.
 - Naikkan angka setelah `+` di pubspec.yaml setiap membuat APK baru. Versi di `lib/core/app_info.dart` harus sama.
 - Skema database versi 7 (sejak 1.4.0). Perubahan database setelah ini wajib memakai migrasi Drift.
 

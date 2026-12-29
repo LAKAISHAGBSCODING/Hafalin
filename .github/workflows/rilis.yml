@@ -112,7 +112,9 @@ jobs:
         env:
           MODE: ${{ steps.kunci.outputs.ada == 'true' && '--release' || '--debug' }}
         run: |
-          flutter build apk "$MODE" 2>&1 | tee apk.log || {
+          # Selalu khusus arm64: nomor versinya 2000 + angka di pubspec.yaml.
+          # APK gabungan bernomor lebih kecil dan ditolak HP sebagai pembaruan.
+          flutter build apk "$MODE" --split-per-abi --target-platform android-arm64 2>&1 | tee apk.log || {
             bash .github/skrip/catat-gagal.sh "APK" apk.log 'went wrong|^e: |Error:|error:'
             exit 1
           }
@@ -120,7 +122,7 @@ jobs:
         if: steps.kunci.outputs.ada == 'true'
         shell: bash
         run: |
-          mv build/app/outputs/flutter-apk/app-release.apk hafalin.apk
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk hafalin.apk
           alat=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           sidik() { "$alat" verify --print-certs "$1" | sed -nE 's/.*certificate SHA-256 digest: //p' | sort -u; }
           gh release download --repo "$GITHUB_REPOSITORY" --pattern hafalin.apk --output lama.apk

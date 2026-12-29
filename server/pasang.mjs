@@ -2,6 +2,7 @@
 //   node pasang.mjs                 pasang atau perbarui
 //   node pasang.mjs tambah <nama>   tambah orang baru dengan data sendiri
 //   node pasang.mjs hapus <nama>    cabut akses seseorang
+//   node pasang.mjs ganti <nama>    ganti kunci kalau tautannya bocor
 //   node pasang.mjs tautan          lihat tautan sambungan
 // Kunci tiap orang ada di server/pribadi/kunci.json. Jangan dibagikan dan
 // jangan di-commit.
@@ -39,6 +40,9 @@ if (perintah === 'tambah') {
   if (!data.orang[nama]) keluar(`Tidak ada yang bernama ${nama || '(kosong)'}.`);
   delete data.orang[nama];
   if (!Object.keys(data.orang).length) keluar('Minimal harus ada satu orang.');
+} else if (perintah === 'ganti') {
+  if (!data.orang[nama]) keluar(`Tidak ada yang bernama ${nama || '(kosong)'}.`);
+  data.orang[nama] = randomBytes(32).toString('base64url');
 } else if (perintah !== 'pasang') keluar(`Perintah tidak dikenal: ${perintah}`);
 if (!Object.keys(data.orang).length) data.orang.saya = randomBytes(32).toString('base64url');
 simpan();

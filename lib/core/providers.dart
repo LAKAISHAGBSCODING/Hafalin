@@ -7,6 +7,7 @@ import '../data/repositories.dart';
 import '../data/spreadsheet.dart';
 import '../services/notification_service.dart';
 import '../services/sound_service.dart';
+import '../services/speech_service.dart';
 import '../services/tts_service.dart';
 
 /// Database. Diganti di tes dengan database di memori.
@@ -45,6 +46,7 @@ final backupServiceProvider = Provider(
 );
 final spreadsheetProvider = Provider((ref) => const Spreadsheet());
 final ttsProvider = Provider((ref) => TtsService());
+final speechProvider = Provider((ref) => SpeechService());
 final soundProvider = Provider((ref) => SoundService());
 final notificationProvider = Provider((ref) => NotificationService());
 

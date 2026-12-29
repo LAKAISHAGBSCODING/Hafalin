@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Untuk mendengar ucapanmu di latihan Ucapkan.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Untuk mengenali kata yang kamu ucapkan.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

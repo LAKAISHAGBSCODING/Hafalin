@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/answer_keys.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/wide_page.dart';
 import '../../domain/grammar.dart' show questionBlank;
 import '../../domain/language.dart';
 import '../../domain/marked_text.dart';
@@ -28,7 +29,9 @@ Future<void> startQuiz(
   required List<QuizItem> Function(Random rng) build,
 }) => Navigator.of(context, rootNavigator: true).push<void>(
   MaterialPageRoute(
-    builder: (_) => QuizPage(title: title, language: language, build: build),
+    builder: (_) => WidePage(
+      child: QuizPage(title: title, language: language, build: build),
+    ),
   ),
 );
 

@@ -13,6 +13,8 @@ import '../../domain/grammar.dart';
 import '../../domain/language.dart';
 import '../../domain/quiz.dart';
 import '../course/course_providers.dart';
+import '../games/score_view.dart';
+import '../games/speak_page.dart';
 import '../library/marked_text.dart';
 import '../library/quiz_page.dart';
 import '../library/study_list.dart';
@@ -343,6 +345,31 @@ class _GrammarTopicPageState extends ConsumerState<GrammarTopicPage> {
             indent: Dimens.s4,
             children: [for (final e in d.examples) _ExampleRow(e, lang)],
           ),
+          if (canSpeak(lang)) ...[
+            const SizedBox(height: Dimens.s3),
+            ListGroup(
+              children: [
+                ListGroupRow(
+                  icon: Icons.mic_rounded,
+                  color: HafalinColors.tilePurple,
+                  title: 'Ucapkan contoh',
+                  subtitle: 'Baca kalimatnya, lalu lihat nilainya',
+                  onTap: () => startSpeaking(
+                    context,
+                    language: lang,
+                    items: [
+                      for (final e in d.examples)
+                        SpeakItem(
+                          plainText(e.sentence),
+                          meaning: plainText(e.meaning),
+                          sentence: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
         if (d.questions.isEmpty) ...[
           const SizedBox(height: Dimens.s5),

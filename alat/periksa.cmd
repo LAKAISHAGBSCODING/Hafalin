@@ -9,15 +9,16 @@ echo.
 echo   Memeriksa Hafalin. Pertama kali bisa 10-20 menit.
 echo   Biarkan jendela ini terbuka sampai ada tulisan SELESAI.
 echo.
-call :langkah "1 dari 7  Mengambil paket" flutter pub get
-call :langkah "2 dari 7  Memeriksa kode" flutter analyze
-call :langkah "3 dari 7  Menjalankan tes" flutter test --reporter expanded
-echo   4 dari 7  Menyiapkan folder laptop
-echo ===== 4 dari 7  Menyiapkan folder laptop >> "%LOG%"
+call :langkah "1 dari 8  Mengambil paket" flutter pub get
+call :langkah "2 dari 8  Memeriksa kode" flutter analyze
+call :langkah "3 dari 8  Menjalankan tes" flutter test --reporter expanded
+echo   4 dari 8  Menyiapkan folder laptop
+echo ===== 4 dari 8  Menyiapkan folder laptop >> "%LOG%"
 if not exist windows\CMakeLists.txt call flutter create --platforms=windows --org com.lakaisha --project-name hafalin . >> "%LOG%" 2>&1
-call :langkah "5 dari 7  Mengatur jendela" powershell -NoProfile -ExecutionPolicy Bypass -File alat\atur-jendela.ps1
-call :langkah "6 dari 7  Membuat aplikasi laptop" flutter build windows --release
-call :langkah "7 dari 7  Membuat versi web" flutter build web --release --no-web-resources-cdn
+call :langkah "5 dari 8  Mengatur jendela" powershell -NoProfile -ExecutionPolicy Bypass -File alat\atur-jendela.ps1
+call :langkah "6 dari 8  Membuat aplikasi laptop" flutter build windows --release
+call :langkah "7 dari 8  Membuat versi web" flutter build web --release --no-web-resources-cdn
+call :langkah "8 dari 8  Mencoba build Android" flutter build apk --debug --target-platform android-arm64
 echo.
 echo   SELESAI. Hasilnya di alat\hasil-periksa.txt
 echo.

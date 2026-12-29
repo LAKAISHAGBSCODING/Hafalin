@@ -499,7 +499,7 @@ class _PracticeListState extends ConsumerState<_PracticeList> {
                   : () => context.push('/susun/$id', extra: ids),
             ),
           ]),
-          heading('Dengar'),
+          heading('Dengar dan bicara'),
           _TileGrid([
             _Tile(
               icon: Icons.headphones_rounded,
@@ -517,6 +517,15 @@ class _PracticeListState extends ConsumerState<_PracticeList> {
               HafalinColors.tileGreen,
               'Dengar dan Ketik',
               'Ketik kata yang terdengar',
+            ),
+            _Tile(
+              icon: Icons.mic_rounded,
+              color: HafalinColors.tilePurple,
+              title: 'Ucapkan',
+              line: a.speakReason ?? 'Nilai kejelasan ucapanmu',
+              onTap: a.speakReason != null
+                  ? null
+                  : () => context.push('/ucapkan/$id', extra: ids),
             ),
           ]),
         ],

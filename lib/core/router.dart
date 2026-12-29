@@ -14,6 +14,7 @@ import '../features/course/manage_words_page.dart';
 import '../features/course/word_lists_page.dart';
 import '../features/games/arrange_page.dart';
 import '../features/games/match_page.dart';
+import '../features/games/speak_page.dart';
 import '../features/grammar/grammar_import_page.dart';
 import '../features/grammar/grammar_page.dart';
 import '../features/home/home_page.dart';
@@ -194,6 +195,14 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootKey,
       path: '/dengarkan/:id',
       builder: (_, s) => WidePage(child: ListenPage(
+        courseId: _id(s, 'id'),
+        wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
+      )),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/ucapkan/:id',
+      builder: (_, s) => WidePage(child: SpeakPage(
         courseId: _id(s, 'id'),
         wordIds: s.extra is List<int> ? s.extra! as List<int> : null,
       )),

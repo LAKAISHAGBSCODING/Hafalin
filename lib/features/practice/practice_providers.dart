@@ -12,6 +12,7 @@ import '../../domain/match_round.dart';
 import '../../domain/models.dart';
 import '../../domain/sentence_gap.dart';
 import '../../domain/sentence_order.dart';
+import '../../services/speech_service.dart';
 import '../study/study_service.dart';
 
 /// Kenapa sebuah latihan belum bisa dipakai (null kalau bisa).
@@ -24,6 +25,7 @@ class PracticeAvailability {
     required this.kilatBest,
     required this.matchReason,
     required this.orderReason,
+    required this.speakReason,
   });
 
   final Course course;
@@ -35,6 +37,9 @@ class PracticeAvailability {
   /// Kenapa Cocokkan dan Susun Kalimat belum bisa dipakai.
   final String? matchReason;
   final String? orderReason;
+
+  /// Kenapa Ucapkan belum bisa dipakai.
+  final String? speakReason;
 
   Language get language => Language.of(course.language);
 }
@@ -93,6 +98,13 @@ final practiceAvailabilityProvider = FutureProvider.autoDispose
         orderReason: data.any((w) => sentenceOrder(w) != null)
             ? null
             : 'Butuh contoh kalimat minimal 3 kata.',
+        speakReason: words.isEmpty
+            ? 'Belum ada kata.'
+            : lang.ttsLocale == null
+            ? 'Tidak tersedia untuk bahasa ${lang.name}.'
+            : !SpeechService.supported
+            ? 'Bisa lewat HP atau versi web.'
+            : null,
         reasons: {
           PracticeType.kilat: kilat,
           PracticeType.artikel: artikel,

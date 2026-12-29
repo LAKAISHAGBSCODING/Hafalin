@@ -1,6 +1,6 @@
 # HAFALIN: Blueprint dan Instruksi Kerja
 
-Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.5.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.6.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
 
 ## 1. Ringkasan
 
@@ -134,6 +134,8 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 - **Buku Kata:** halaman baca berisi semua kata atau semua contoh kalimat, dikelompokkan dan bisa disaring per kategori. Tidak ada soal dan status tidak berubah. Kata mirip tampil di bawah cara baca. Ketuk baris untuk membuka detail kata, yang punya tombol Buat kata mirip kalau masih kosong.
 - **Grammar:** daftar materi per kategori yang bisa dicari dan disaring per level. Halaman materi berisi penjelasan, contoh kalimat dengan arti dan tombol suara, serta tautan ke materi berikutnya dan sebelumnya. Materi dan soal bisa ditulis sendiri, diubah, dihapus, atau ditambah dari file.
 - **Percakapan:** daftar dengan pencarian, level, dan kategori yang sama. Satu percakapan tampil sebagai gelembung obrolan, bisa diputar dari awal sampai akhir (layar tetap menyala, berhenti kalau aplikasi ditinggal), dan artinya bisa disembunyikan lalu dibuka satu per satu.
+- **Ucapkan contoh** (grammar): contoh kalimat dibaca keras-keras dan dinilai seperti Ucapkan di bagian F.
+- **Ngobrol** (percakapan): pilih peran, aplikasi membacakan pembicara lain, dan pengguna mengucapkan bagiannya. Mikrofon pertama kali dinyalakan dengan ketukan, giliran berikutnya otomatis (di web selalu diketuk). Nilai mulai 70% langsung lanjut, di bawahnya boleh diulang atau dilewati. Kalimat pengguna bisa disembunyikan supaya diucapkan dari ingatan; ketuk untuk melihatnya. Tidak ada skor atau rekaman yang disimpan.
 - **Latihan grammar dan percakapan:** soal pilihan, per judul atau campuran (paling banyak 10) dari yang sedang tampil. Soal percakapan dibuat otomatis dari kalimatnya: isi bagian kosong (kata yang ditebalkan didahulukan), pilih balasan, dan pilih arti. Alasan atau kalimat lengkapnya tampil setelah menjawab. Yang salah diulang sekali di akhir. Hasilnya tidak disimpan, tidak masuk statistik, dan status kata tidak berubah.
 
 ### F. Latihan
@@ -148,6 +150,7 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 | **Susun Kalimat** | Urutkan kata dari contoh kalimat (3 sampai 14 kata), paling banyak 15 kalimat. Tidak untuk bahasa tanpa spasi |
 | **Dengarkan Otomatis** | Kata, arti, contoh kalimat, dan artinya dibacakan berurutan. Layar tetap menyala, suara berhenti kalau aplikasi ditinggal |
 | **Dengar dan Ketik** | Suara diputar, ketik kata asingnya. Ada putar ulang dan putar pelan |
+| **Ucapkan** | Ucapkan katanya, lalu dinilai 0 sampai 100% per kata: hijau mulai 90, kuning mulai 70, sisanya merah. Yang dinilai adalah seberapa jelas pengenal suara perangkat mengenalinya, bukan bunyi huruf satu per satu. Paling banyak 15 kata, boleh diulang, tidak menyimpan rekaman maupun skor. Tidak ada di aplikasi Windows |
 | **Kata Berbintang** | Kata yang ditandai pengguna dari kartu, Layar Hafalan, atau daftar kata |
 | **Kata Bandel** | Kata yang sering salah, dengan mode Ketik (syarat di bagian 7) |
 | **Sering Tertukar** | Dua kata yang tertukar 2 kali tampil berdampingan. Hilang setelah keduanya dijawab benar 2 kali. Kilat tidak ikut dicatat |

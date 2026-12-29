@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hafalin/domain/language.dart';
 import 'package:hafalin/features/session/word_info.dart';
 import 'package:hafalin/services/sound_service.dart';
+import 'package:hafalin/services/speech_service.dart';
 import 'package:hafalin/services/tts_service.dart';
 import 'package:hafalin/app.dart';
 import 'package:hafalin/core/providers.dart';
@@ -30,6 +31,7 @@ void main() {
   Future<(AppDatabase, ProviderContainer)> boot(
     WidgetTester tester, {
     Future<void> Function(ProviderContainer c)? seed,
+    SpeechService? speech,
   }) async {
     final db = AppDatabase(
       DatabaseConnection(
@@ -41,6 +43,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         soundProvider.overrideWithValue(_SilentSound()),
+        if (speech != null) speechProvider.overrideWithValue(speech),
       ],
     );
     if (seed != null) await tester.runAsync(() => seed(container));
@@ -484,6 +487,120 @@ void main() {
     await shutdown(tester, db, c);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('Ucapkan: dinilai, diulang, lalu dirangkum', (tester) async {
+    appRouter.go('/beranda');
+    late int course;
+    final speech = _FakeSpeech();
+    final (db, c) = await boot(
+      tester,
+      speech: speech,
+      seed: (c) async {
+        course = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman A1', language: 'de', now: DateTime.now());
+        await c.read(wordRepoProvider).addAll(course, const [
+          WordDraft(indonesian: 'rumah', foreign: 'das Haus'),
+        ]);
+      },
+    );
+    await settle(tester);
+    appRouter.push('/ucapkan/$course');
+    await settle(tester);
+    expect(find.text('das Haus'), findsOneWidget);
+
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label).last);
+      await settle(tester);
+    }
+
+    // Mikrofon ditolak: ada penjelasan, dan kata belum dianggap dicoba.
+    speech.next = const SpeechException(SpeechProblem.permission);
+    await tap('Ucapkan');
+    expect(find.textContaining('Mikrofon belum diizinkan'), findsOneWidget);
+    expect(find.text('0/1'), findsOneWidget);
+
+    speech.next = ['guten Morgen'];
+    await tap('Ucapkan');
+    expect(find.text('Belum pas, dengarkan lalu ulangi'), findsOneWidget);
+    expect(find.text('Terdengar: guten Morgen'), findsOneWidget);
+
+    speech.next = ['das Haus'];
+    await tap('Ulangi');
+    expect(find.text('100%'), findsOneWidget);
+    await tap('Lanjut');
+    expect(find.text('1 kata diucapkan, rata-rata 100%.'), findsOneWidget);
+
+    // Hanya latihan: riwayat dan status tidak berubah.
+    final logs = await tester.runAsync(() => c.read(logRepoProvider).answers());
+    expect(logs, isEmpty);
+    await shutdown(tester, db, c);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Ngobrol: aplikasi jadi lawan bicara', (tester) async {
+    late int course;
+    appRouter.go('/beranda');
+    final speech = _FakeSpeech();
+    final (db, c) = await boot(
+      tester,
+      speech: speech,
+      seed: (c) async {
+        course = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman', language: 'de', now: DateTime.now());
+        await c.read(conversationRepoProvider).addAll(course, const [
+          ConversationDraft(
+            title: 'Memesan kopi',
+            lines: [
+              ConversationLine('A', 'Was **möchten** Sie?', 'Mau apa?'),
+              ConversationLine('B', 'Einen Kaffee, bitte.', 'Kopi.'),
+              ConversationLine('A', 'Mit Milch?', 'Pakai susu?'),
+              ConversationLine('B', 'Nein, danke.', 'Tidak.'),
+            ],
+          ),
+        ]);
+      },
+    );
+    await settle(tester);
+    final item = (await tester.runAsync(
+      () => c.read(conversationRepoProvider).byCourse(course),
+    ))!.single;
+    appRouter.push('/percakapan/$course/${item.id}');
+    await settle(tester);
+    await tester.tap(find.text('Ngobrol'));
+    await settle(tester);
+    await tester.tap(find.text('Sembunyikan kalimatku'));
+    await settle(tester);
+    await tester.tap(find.text('Jadi B'));
+    await settle(tester);
+    await settle(tester);
+
+    // A sudah bicara, sekarang giliran B dan kalimatnya tersembunyi.
+    expect(find.text('Was möchten Sie?'), findsOneWidget);
+    expect(find.text('Einen Kaffee, bitte.'), findsNothing);
+    expect(find.text('0/2'), findsOneWidget);
+
+    // Belum jelas: tidak lanjut sendiri.
+    speech.next = ['guten Morgen'];
+    await tester.tap(find.text('Bicara'));
+    await settle(tester);
+    expect(find.text('Lanjut'), findsOneWidget);
+    expect(find.text('Mit Milch?'), findsNothing);
+
+    // Sudah jelas: A menjawab, lalu mikrofon menyala sendiri untuk giliran
+    // terakhir.
+    speech.next = ['einen Kaffee bitte', 'nein danke'];
+    await tester.tap(find.text('Ulangi'));
+    for (var i = 0; i < 6; i++) {
+      await settle(tester);
+    }
+    expect(find.text('Obrolan selesai'), findsOneWidget);
+    expect(find.textContaining('2 kalimat diucapkan'), findsOneWidget);
+    final logs = await tester.runAsync(() => c.read(logRepoProvider).answers());
+    expect(logs, isEmpty);
+    expect(tester.takeException(), isNull);
+    await shutdown(tester, db, c);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('Tombol suara: ketuk normal, tahan pelan', (tester) async {
     final tts = _FakeTts();
     await tester.pumpWidget(
@@ -524,6 +641,27 @@ class _FakeTts extends TtsService {
     calls.add((text, slow));
     return true;
   }
+}
+
+class _FakeSpeech extends SpeechService {
+  /// Teks yang terdengar, atau kesalahan yang dilempar.
+  Object next = const <String>[];
+
+  @override
+  Future<List<String>> listen(
+    Language lang, {
+    bool sentence = false,
+    void Function(String text)? onPartial,
+  }) async {
+    if (next is SpeechException) throw next;
+    return next as List<String>;
+  }
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> cancel() async {}
 }
 
 /// Tes tidak punya pemutar audio; suara efek diabaikan.

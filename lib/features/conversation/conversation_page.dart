@@ -22,11 +22,13 @@ import '../../domain/text_utils.dart';
 import '../../services/screen_service.dart';
 import '../../services/tts_service.dart';
 import '../course/course_providers.dart';
+import '../games/score_view.dart';
 import '../library/marked_text.dart';
 import '../library/quiz_page.dart';
 import '../library/study_list.dart';
 import '../session/word_info.dart';
 import 'conversation_form.dart';
+import 'role_play_page.dart';
 
 List<String> _categories(List<Conversation> all) => [
   for (final g in groupByCategory(all, (x) => x.category))
@@ -398,6 +400,23 @@ class _ConversationPageState extends ConsumerState<ConversationPage> {
             ),
           ],
           const SizedBox(height: Dimens.s4),
+          if (canSpeak(lang) && d.lines.isNotEmpty) ...[
+            ListGroup(
+              children: [
+                ListGroupRow(
+                  icon: Icons.record_voice_over_rounded,
+                  color: HafalinColors.tilePurple,
+                  title: 'Ngobrol',
+                  subtitle: 'Pilih peranmu, lalu jawab dengan suara',
+                  onTap: () {
+                    _stop();
+                    startRolePlay(context, draft: d, language: lang);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: Dimens.s2),
+          ],
           for (final (i, l) in d.lines.indexed)
             _Bubble(
               key: _keys.putIfAbsent(i, GlobalKey.new),

@@ -81,6 +81,7 @@ class GameEnd extends StatelessWidget {
     required this.title,
     required this.message,
     required this.missed,
+    this.missedTitle = 'Sempat salah',
     required this.language,
   });
 
@@ -89,6 +90,7 @@ class GameEnd extends StatelessWidget {
 
   /// Kata atau kalimat yang sempat salah, dengan artinya.
   final List<(String foreign, String meaning)> missed;
+  final String missedTitle;
   final Language language;
 
   @override
@@ -110,7 +112,7 @@ class GameEnd extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           ...resultSection(
-            title: 'Sempat salah',
+            title: missedTitle,
             items: missed,
             language: language,
           ),

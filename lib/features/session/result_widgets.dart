@@ -47,15 +47,11 @@ class ResultSummary extends StatelessWidget {
                 const SizedBox(width: Dimens.s3),
                 Expanded(child: Text(s.label, style: t.bodyLarge)),
                 const SizedBox(width: Dimens.s3),
-                TweenAnimationBuilder<int>(
-                  tween: IntTween(begin: 0, end: s.count),
-                  duration: Motion.of(context, Motion.page),
-                  builder: (_, v, _) => Text(
-                    '$v',
-                    style: t.titleLarge?.copyWith(
-                      color: s.color,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                Text(
+                  '${s.count}',
+                  style: t.titleLarge?.copyWith(
+                    color: s.color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],

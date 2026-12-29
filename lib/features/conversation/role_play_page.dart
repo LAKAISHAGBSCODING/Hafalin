@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,9 +14,9 @@ import '../../domain/text_utils.dart';
 import '../../services/screen_service.dart';
 import '../../services/speech_service.dart';
 import '../games/game_frame.dart';
+import '../games/hold_mic.dart';
 import '../games/score_view.dart';
 import '../library/marked_text.dart';
-import '../session/cards/card_env.dart';
 import '../session/session_page.dart' show answerFeedback, warmUpSounds;
 import '../session/word_info.dart' show SpeakButton;
 
@@ -38,10 +37,8 @@ enum _Step {
   /// Aplikasi membacakan pembicara lain.
   other,
 
-  /// Giliran pengguna, mikrofon belum menyala.
-  ready,
-  listening,
-  scored,
+  /// Giliran pengguna.
+  mine,
 
   /// Berhenti karena aplikasi ditinggal.
   paused,
@@ -60,8 +57,8 @@ class RolePlayPage extends ConsumerStatefulWidget {
 }
 
 class _RolePlayPageState extends ConsumerState<RolePlayPage> {
-  late final _speech = ref.read(speechProvider);
   late final _tts = ref.read(ttsProvider);
+  late final _turn = SpeechTurn(ref.read(speechProvider), _tts);
   late final AppLifecycleListener _lifecycle;
   final _screen = ScreenService();
   final _scroll = ScrollController();
@@ -77,12 +74,6 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   int _at = 0;
   final _scores = <int, PronunciationScore>{};
   final _revealed = <int>{};
-  String _partial = '';
-  String? _problem;
-
-  /// Mikrofon menyala sendiri di giliran berikutnya setelah sekali berhasil.
-  /// Di web tidak, karena sebagian browser mewajibkan ketukan.
-  bool _auto = false;
 
   /// Naik setiap kali alurnya diganti, supaya alur lama tahu ia harus berhenti.
   int _run = 0;
@@ -90,8 +81,7 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   @override
   void initState() {
     super.initState();
-    _speech;
-    _tts;
+    _turn;
     warmUpSounds(ref);
     _lifecycle = AppLifecycleListener(onHide: _pause);
   }
@@ -100,7 +90,7 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   void dispose() {
     _run++;
     _lifecycle.dispose();
-    _speech.cancel();
+    _turn.dispose();
     _tts.stop();
     _screen.keepOn(false);
     _scroll.dispose();
@@ -113,7 +103,7 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   void _pause() {
     if (_step case _Step.setup || _Step.done || _Step.paused) return;
     _run++;
-    _speech.cancel();
+    _turn.cancel();
     _tts.stop();
     _screen.keepOn(false);
     if (mounted) setState(() => _step = _Step.paused);
@@ -142,8 +132,7 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   Future<void> _go() async {
     final run = ++_run;
     _screen.keepOn(true);
-    _problem = null;
-    _partial = '';
+    _turn.clear();
     while (_at < _lines.length && !_mine(_at)) {
       setState(() => _step = _Step.other);
       _toEnd();
@@ -162,9 +151,8 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
       setState(() => _step = _Step.done);
       return;
     }
-    setState(() => _step = _Step.ready);
+    setState(() => _step = _Step.mine);
     _toEnd();
-    if (_auto) await _listen();
   }
 
   void _next() {
@@ -174,57 +162,28 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   }
 
   Future<void> _listen() async {
+    // Mengulang membatalkan lanjut otomatis.
     final run = ++_run;
     final at = _at;
-    setState(() {
-      _step = _Step.listening;
-      _problem = null;
-      _partial = '';
-    });
-    _toEnd();
-    // Suara contoh jangan ikut terdengar mikrofon.
-    await _tts.stop();
-    if (_stale(run)) return;
-    PronunciationScore? score;
-    var problem = SpeechProblem.nothing;
-    try {
-      final heard = await _speech.listen(
-        _lang,
-        sentence: true,
-        onPartial: (text) {
-          if (!_stale(run)) setState(() => _partial = text);
-        },
-      );
-      score = scorePronunciation(
-        plainText(_lines[at].sentence),
-        heard,
-        _lang,
-        sentence: true,
-      );
-    } on SpeechException catch (e) {
-      problem = e.problem;
-    }
-    if (_stale(run)) return;
+    final heard = await _turn.start(_lang);
+    if (_stale(run) || heard == null) return;
+    final score = scorePronunciation(
+      plainText(_lines[at].sentence),
+      heard,
+      _lang,
+      sentence: true,
+    );
     if (score == null) {
-      setState(() {
-        _step = _Step.ready;
-        _problem = speechMessage(problem, _lang);
-      });
-      _toEnd();
+      _turn.fail(speechMessage(SpeechProblem.nothing, _lang));
       return;
     }
-    final result = score;
-    final ok = result.grade != PronunciationGrade.poor;
-    _auto = !kIsWeb;
+    final ok = score.grade != PronunciationGrade.poor;
     answerFeedback(context, correct: ok);
-    setState(() {
-      _scores[at] = result;
-      _step = _Step.scored;
-    });
+    setState(() => _scores[at] = score);
     _toEnd();
     if (!ok) return;
     // Sudah cukup jelas: obrolan jalan terus.
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
     if (!_stale(run)) _next();
   }
 
@@ -250,17 +209,6 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
         children: [
           for (var i = 0; i <= _at && i < _lines.length; i++)
             _bubble(context, i),
-          if (_step == _Step.listening) ...[
-            const SizedBox(height: Dimens.s4),
-            Verdict(
-              kind: VerdictKind.info,
-              text: _partial.isEmpty ? 'Silakan bicara' : _partial,
-            ),
-          ],
-          if (_problem case final String p) ...[
-            const SizedBox(height: Dimens.s4),
-            Verdict(kind: VerdictKind.info, text: p),
-          ],
         ],
       ),
     );
@@ -315,13 +263,6 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
   }
 
   Widget _actions() {
-    Widget pair(Widget a, Widget b) => Row(
-      children: [
-        Expanded(child: a),
-        const SizedBox(width: Dimens.s3),
-        Expanded(child: b),
-      ],
-    );
     return switch (_step) {
       _Step.other => SizedBox(
         width: double.infinity,
@@ -334,29 +275,15 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
         width: double.infinity,
         child: FilledButton(onPressed: _go, child: const Text('Lanjutkan')),
       ),
-      _Step.listening => SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: _speech.stop,
-          icon: const Icon(Icons.stop_rounded),
-          label: const Text('Selesai'),
-        ),
-      ),
-      _Step.scored => pair(
-        OutlinedButton.icon(
-          onPressed: _listen,
-          icon: const Icon(Icons.mic_rounded),
-          label: const Text('Ulangi'),
-        ),
-        FilledButton(onPressed: _next, child: const Text('Lanjut')),
-      ),
-      _ => pair(
-        OutlinedButton(onPressed: _next, child: const Text('Lewati')),
-        FilledButton.icon(
-          onPressed: _listen,
-          icon: const Icon(Icons.mic_rounded),
-          label: const Text('Bicara'),
-        ),
+      _ => HoldMic(
+        turn: _turn,
+        onStart: _listen,
+        left: _scores.containsKey(_at)
+            ? null
+            : TextButton(onPressed: _next, child: const Text('Lewati')),
+        right: _scores.containsKey(_at)
+            ? FilledButton(onPressed: _next, child: const Text('Lanjut'))
+            : null,
       ),
     };
   }
@@ -456,11 +383,8 @@ class _RolePlayPageState extends ConsumerState<RolePlayPage> {
                         ],
                       ),
                     ),
-                    // Contoh suara, kecuali saat aplikasi bicara atau
-                    // mikrofon menyala.
-                    if (!hidden &&
-                        _step != _Step.other &&
-                        _step != _Step.listening)
+                    // Contoh suara, kecuali saat aplikasi sedang bicara.
+                    if (!hidden && _step != _Step.other)
                       SpeakButton(
                         text: plainText(line.sentence),
                         language: _lang,

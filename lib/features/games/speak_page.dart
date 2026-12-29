@@ -17,6 +17,7 @@ import '../session/cards/card_env.dart';
 import '../session/session_page.dart' show answerFeedback, warmUpSounds;
 import '../session/word_info.dart' show SpeakButton;
 import 'game_frame.dart';
+import 'hold_mic.dart';
 import 'score_view.dart';
 
 /// Paling banyak sekali latihan.
@@ -101,17 +102,14 @@ class SpeakPractice extends ConsumerStatefulWidget {
 
 class _SpeakPracticeState extends ConsumerState<SpeakPractice> {
   final _rng = Random();
-  late final _speech = ref.read(speechProvider);
   late final _tts = ref.read(ttsProvider);
   late final AppLifecycleListener _lifecycle;
   late final Language _lang = widget.language;
   late List<SpeakItem> _items;
 
   int _index = 0;
-  bool _listening = false;
-  String _partial = '';
+  late final _turn = SpeechTurn(ref.read(speechProvider), _tts);
   PronunciationScore? _score;
-  String? _problem;
 
   /// Nilai terbaik per urutan yang sudah dicoba.
   final _best = <int, int>{};
@@ -119,17 +117,16 @@ class _SpeakPracticeState extends ConsumerState<SpeakPractice> {
   @override
   void initState() {
     super.initState();
-    _speech;
-    _tts;
+    _turn;
     warmUpSounds(ref);
-    _lifecycle = AppLifecycleListener(onHide: () => _speech.cancel());
+    _lifecycle = AppLifecycleListener(onHide: _turn.cancel);
     _start();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
-    _speech.cancel();
+    _turn.dispose();
     _tts.stop();
     super.dispose();
   }
@@ -138,71 +135,50 @@ class _SpeakPracticeState extends ConsumerState<SpeakPractice> {
     _items = ([...widget.items]..shuffle(_rng)).take(_maxItems).toList();
     _best.clear();
     _index = 0;
-    _clear();
-  }
-
-  void _clear() {
-    _partial = '';
     _score = null;
-    _problem = null;
   }
 
   Future<void> _listen() async {
-    if (_listening) {
-      await _speech.stop();
-      return;
-    }
     final at = _index;
     final item = _items[at];
-    setState(() {
-      _clear();
-      _listening = true;
-    });
-    // Suara contoh jangan ikut terdengar mikrofon.
-    await _tts.stop();
-    PronunciationScore? score;
-    String? problem;
-    try {
-      final heard = await _speech.listen(
-        _lang,
-        sentence: item.sentence,
-        onPartial: (text) {
-          if (mounted && _listening) setState(() => _partial = text);
-        },
-      );
-      score = scorePronunciation(
-        item.text,
-        heard,
-        _lang,
-        reading: item.reading,
-        sentence: item.sentence,
-      );
-      if (score == null) {
-        problem = speechMessage(SpeechProblem.nothing, _lang);
-      }
-    } on SpeechException catch (e) {
-      problem = speechMessage(e.problem, _lang);
+    if (_score != null) setState(() => _score = null);
+    final heard = await _turn.start(_lang);
+    if (!mounted || heard == null || at != _index) return;
+    final score = scorePronunciation(
+      item.text,
+      heard,
+      _lang,
+      reading: item.reading,
+      sentence: item.sentence,
+    );
+    if (score == null) {
+      _turn.fail(speechMessage(SpeechProblem.nothing, _lang));
+      return;
     }
-    if (!mounted) return;
-    if (score != null) {
-      answerFeedback(context, correct: score.grade != PronunciationGrade.poor);
-    }
+    answerFeedback(context, correct: score.grade != PronunciationGrade.poor);
     setState(() {
-      _listening = false;
-      _partial = '';
       _score = score;
-      _problem = problem;
-      if (score != null) {
-        _best[at] = max(_best[at] ?? 0, score.percent);
-      }
+      _best[at] = max(_best[at] ?? 0, score.percent);
     });
+  }
+
+  /// Dengan keyboard: Enter untuk mulai, Enter lagi untuk selesai.
+  void _enter() {
+    if (_turn.active) {
+      _turn.release();
+    } else if (_score != null) {
+      _next();
+    } else {
+      _listen();
+    }
   }
 
   void _next() {
     _tts.stop();
+    _turn.clear();
     setState(() {
       _index++;
-      _clear();
+      _score = null;
     });
   }
 
@@ -226,43 +202,20 @@ class _SpeakPracticeState extends ConsumerState<SpeakPractice> {
 
     final tried = _best.containsKey(_index);
     return AnswerKeys(
-      onEnter: _score != null && !_listening ? _next : _listen,
+      onEnter: _enter,
       child: GameFrame(
         title: title,
         done: _index + (tried ? 1 : 0),
         total: list.length,
-        bottom: Row(
-          children: [
-            Expanded(
-              child: tried
-                  ? OutlinedButton.icon(
-                      onPressed: _listen,
-                      icon: Icon(
-                        _listening ? Icons.stop_rounded : Icons.mic_rounded,
-                      ),
-                      label: Text(_listening ? 'Selesai' : 'Ulangi'),
-                    )
-                  : OutlinedButton(
-                      onPressed: _listening ? null : _next,
-                      child: const Text('Lewati'),
-                    ),
-            ),
-            const SizedBox(width: Dimens.s3),
-            Expanded(
-              child: tried
-                  ? FilledButton(
-                      onPressed: _listening ? null : _next,
-                      child: const Text('Lanjut'),
-                    )
-                  : FilledButton.icon(
-                      onPressed: _listen,
-                      icon: Icon(
-                        _listening ? Icons.stop_rounded : Icons.mic_rounded,
-                      ),
-                      label: Text(_listening ? 'Selesai' : 'Ucapkan'),
-                    ),
-            ),
-          ],
+        bottom: HoldMic(
+          turn: _turn,
+          onStart: _listen,
+          left: tried
+              ? null
+              : TextButton(onPressed: _next, child: const Text('Lewati')),
+          right: tried
+              ? FilledButton(onPressed: _next, child: const Text('Lanjut'))
+              : null,
         ),
         child: _card(context, list[_index]),
       ),
@@ -307,7 +260,6 @@ class _SpeakPracticeState extends ConsumerState<SpeakPractice> {
     final direction = lang.rtl ? TextDirection.rtl : TextDirection.ltr;
     final muted = t.bodyMedium?.copyWith(color: c.textSecondary);
     final score = _score;
-    final problem = _problem;
 
     final big = item.sentence ? t.titleLarge : t.headlineMedium;
     return SingleChildScrollView(
@@ -350,30 +302,18 @@ class _SpeakPracticeState extends ConsumerState<SpeakPractice> {
                     textAlign: TextAlign.center,
                   ),
                 ],
-                if (!_listening) ...[
-                  const SizedBox(height: Dimens.s2),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SpeakButton(text: item.text, language: lang),
-                      SpeakButton(
-                        text: item.text,
-                        language: lang,
-                        slow: true,
-                      ),
-                    ],
-                  ),
-                ],
+                const SizedBox(height: Dimens.s2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SpeakButton(text: item.text, language: lang),
+                    SpeakButton(text: item.text, language: lang, slow: true),
+                  ],
+                ),
               ],
             ),
           ),
           const SizedBox(height: Dimens.s4),
-          if (_listening)
-            Verdict(
-              kind: VerdictKind.info,
-              text: _partial.isEmpty ? 'Silakan bicara' : _partial,
-            ),
-          if (problem != null) Verdict(kind: VerdictKind.info, text: problem),
           if (score != null) ...[
             Semantics(
               liveRegion: true,

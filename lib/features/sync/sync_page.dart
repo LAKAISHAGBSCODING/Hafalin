@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../domain/sync_link.dart';
 import '../../services/sync_client.dart';
+import 'scan_page.dart';
 import 'sync_controller.dart';
 
 /// Menyambungkan HP, laptop, dan web ke data yang sama.
@@ -52,10 +53,11 @@ class _Connect extends ConsumerStatefulWidget {
 }
 
 class _ConnectState extends ConsumerState<_Connect> {
-  late final _input = TextEditingController(
-    text: launchLink == null ? '' : '$launchLink',
-  );
+  final _input = TextEditingController();
   String? _error;
+
+  /// Kotak tautan hanya cadangan; cara utamanya scan QR.
+  bool _typing = isLaptop;
 
   @override
   void dispose() {
@@ -73,12 +75,21 @@ class _ConnectState extends ConsumerState<_Connect> {
     });
   }
 
-  Future<void> _connect() async {
+  Future<void> _scan() async {
+    final link = await scanSyncLink(context);
+    if (link != null && mounted) await _connect(link);
+  }
+
+  Future<void> _submit() async {
     final link = SyncLink.parse(_input.text);
     if (link == null) {
       setState(() => _error = 'Tautannya tidak lengkap. Salin semuanya.');
       return;
     }
+    await _connect(link);
+  }
+
+  Future<void> _connect(SyncLink link) async {
     setState(() => _error = null);
     try {
       await ref.read(syncProvider.notifier).connect(link);
@@ -106,36 +117,71 @@ class _ConnectState extends ConsumerState<_Connect> {
           style: t.bodyMedium,
         ),
         const SizedBox(height: Dimens.s5),
-        const SectionLabel('Tautan sambungan'),
-        TextField(
-          controller: _input,
-          enabled: !busy,
-          autocorrect: false,
-          enableSuggestions: false,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            hintText: 'https://…',
-            errorText: _error,
-            errorMaxLines: 3,
-            suffixIcon: IconButton(
-              tooltip: 'Tempel',
-              onPressed: busy ? null : _paste,
-              icon: const Icon(Icons.content_paste_rounded),
-            ),
+        // Dibuka dari QR atau ikon laptop: tinggal setuju.
+        if (launchLink case final SyncLink link)
+          FilledButton(
+            onPressed: busy ? null : () => _connect(link),
+            child: Text(busy ? 'Menyambungkan' : 'Sambungkan $deviceName'),
+          )
+        else if (!isLaptop) ...[
+          FilledButton.icon(
+            onPressed: busy ? null : _scan,
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: Text(busy ? 'Menyambungkan' : 'Scan QR'),
           ),
-          onSubmitted: (_) => _connect(),
-        ),
-        const SizedBox(height: Dimens.s3),
-        FilledButton(
-          onPressed: busy ? null : _connect,
-          child: Text(busy ? 'Menyambungkan' : 'Sambungkan $deviceName'),
-        ),
+          const SizedBox(height: Dimens.s3),
+          Text(
+            'QR-nya ada di perangkat yang sudah tersambung: Pengaturan > '
+            'Sinkronisasi.',
+            style: t.bodyMedium?.copyWith(color: c.textSecondary),
+            textAlign: TextAlign.center,
+          ),
+        ],
+        if (_error != null && !_typing) ...[
+          const SizedBox(height: Dimens.s3),
+          Text(
+            _error!,
+            style: t.bodyMedium?.copyWith(color: c.error),
+            textAlign: TextAlign.center,
+          ),
+        ],
+        if (launchLink == null && !_typing)
+          TextButton(
+            onPressed: () => setState(() => _typing = true),
+            child: const Text('Pakai tautan'),
+          ),
+        if (_typing) ...[
+          const SizedBox(height: Dimens.s4),
+          TextField(
+            controller: _input,
+            enabled: !busy,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: 'Tautan sambungan',
+              errorText: _error,
+              errorMaxLines: 3,
+              suffixIcon: IconButton(
+                tooltip: 'Tempel',
+                onPressed: busy ? null : _paste,
+                icon: const Icon(Icons.content_paste_rounded),
+              ),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: Dimens.s3),
+          OutlinedButton(
+            onPressed: busy ? null : _submit,
+            child: const Text('Sambungkan'),
+          ),
+        ],
         const SizedBox(height: Dimens.s4),
         Text(
           'Data yang sudah ada di $deviceName digabungkan, bukan dihapus. '
-          'Tautan ini membuka semua data belajarmu, jadi jangan dibagikan ke '
-          'orang lain.',
+          'QR dan tautan sambungan membuka semua data belajarmu, jadi jangan '
+          'dibagikan ke orang lain.',
           style: t.bodySmall?.copyWith(color: c.textSecondary),
         ),
       ],
@@ -206,15 +252,14 @@ class _ConnectedState extends ConsumerState<_Connected> {
             ListGroupRow(
               icon: Icons.qr_code_rounded,
               title: _showQr ? 'Sembunyikan QR' : 'Tampilkan QR',
-              subtitle: 'Scan dengan kamera untuk membuka versi web.',
+              subtitle: 'Scan dari HP yang mau disambungkan.',
               onTap: () => setState(() => _showQr = !_showQr),
             ),
             ListGroupRow(
               icon: Icons.link_rounded,
               color: HafalinColors.tileIndigo,
               title: 'Salin tautan',
-              subtitle:
-                  'Tempel di halaman ini pada aplikasi HP atau laptop lain.',
+              subtitle: 'Kalau kameranya tidak bisa dipakai.',
               onTap: () => _copy(link),
             ),
           ],
@@ -225,10 +270,11 @@ class _ConnectedState extends ConsumerState<_Connected> {
         ],
         const SizedBox(height: Dimens.s4),
         Text(
-          'QR dan tautan ini membuka semua data belajarmu. Pakai hanya untuk '
-          'perangkatmu sendiri.\n\nDi iPhone: salin dulu tautannya, buka '
-          'versi web, pilih Bagikan > Tambah ke Layar Utama, lalu buka dari '
-          'sana dan tempel tautannya sekali di sini.',
+          'Android: buka aplikasi Hafalin > Pengaturan > Sinkronisasi > Scan '
+          'QR.\niPhone: scan dengan kamera untuk membuka versi web. Kalau '
+          'ditambahkan ke Layar Utama, scan sekali lagi dari sana.\n\n'
+          'QR ini membuka semua data belajarmu. Pakai hanya untuk perangkatmu '
+          'sendiri.',
           style: t.bodySmall?.copyWith(color: c.textSecondary),
         ),
         const SizedBox(height: Dimens.s6),

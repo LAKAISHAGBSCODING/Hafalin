@@ -8,14 +8,15 @@ name: Rilis
 
 on:
   push:
-    branches: [main]
+    # Cabang uji/ hanya dites, tidak pernah dirilis.
+    branches: [main, 'uji/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: rilis
+  group: rilis-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -134,7 +135,7 @@ jobs:
           fi
       - name: Rilis
         if: >-
-          needs.tes.result == 'success' && steps.kunci.outputs.ada == 'true'
+          github.ref == 'refs/heads/main' && needs.tes.result == 'success' && steps.kunci.outputs.ada == 'true'
           && steps.versi.outputs.baru == 'true'
         env:
           V: ${{ steps.versi.outputs.versi }}

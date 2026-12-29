@@ -683,7 +683,7 @@ class _ProgressRing extends StatelessWidget {
         children: [
           TweenAnimationBuilder<double>(
             tween: Tween(end: value),
-            duration: Motion.of(context, const Duration(milliseconds: 500)),
+            duration: Motion.of(context, Motion.page),
             curve: Curves.easeOutCubic,
             builder: (_, v, _) => CircularProgressIndicator(
               value: v,

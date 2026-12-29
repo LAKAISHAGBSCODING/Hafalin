@@ -217,8 +217,27 @@ class SyncStore {
   static int _progressTime(Word w) =>
       max(_ms(w.memorizedAt), _ms(w.lastReviewedAt));
 
+  static const _tables = {
+    SyncType.course: 'courses',
+    SyncType.word: 'words',
+    SyncType.grammar: 'grammar_topics',
+    SyncType.talk: 'conversations',
+  };
+
+  /// Ada isi yang belum punya id unik.
+  Future<bool> _hasNew() async {
+    final parts = [
+      for (final MapEntry(key: type, value: table) in _tables.entries)
+        'SELECT 1 FROM $table x WHERE NOT EXISTS (SELECT 1 FROM sync_map m '
+            "WHERE m.t = '${type.id}' AND m.id = x.id)",
+    ];
+    return (await _rows('${parts.join(' UNION ALL ')} LIMIT 1')).isNotEmpty;
+  }
+
   /// Beri id unik pada isi yang belum punya, termasuk yang baru dibuat.
   Future<void> register() => db.transaction(() async {
+    // Biasanya tidak ada yang baru, jadi tidak perlu membaca semua kata.
+    if (!await _hasNew()) return;
     final courses = await _entries(SyncType.course);
     final used = courses.keys.toSet();
     final uidOf = {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,7 @@ import 'package:hafalin/domain/conversation.dart';
 import 'package:hafalin/domain/grammar.dart';
 import 'package:hafalin/domain/import_parser.dart';
 import 'package:hafalin/domain/models.dart';
+import 'package:hafalin/features/games/hold_mic.dart';
 import 'package:hafalin/features/session/cards/card_env.dart';
 import 'package:hafalin/features/session/cards/choice_card.dart';
 import 'package:hafalin/features/study/study_service.dart';
@@ -63,6 +66,16 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
+  }
+
+  /// Tahan mikrofon, tunggu, lalu lepas.
+  Future<void> holdMic(WidgetTester tester) async {
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.mic_rounded)),
+    );
+    await settle(tester);
+    await finger.up();
+    await settle(tester);
   }
 
   Future<void> shutdown(
@@ -513,19 +526,21 @@ void main() {
       await settle(tester);
     }
 
+    Future<void> speak() => holdMic(tester);
+
     // Mikrofon ditolak: ada penjelasan, dan kata belum dianggap dicoba.
     speech.next = const SpeechException(SpeechProblem.permission);
-    await tap('Ucapkan');
+    await speak();
     expect(find.textContaining('Mikrofon belum diizinkan'), findsOneWidget);
     expect(find.text('0/1'), findsOneWidget);
 
     speech.next = ['guten Morgen'];
-    await tap('Ucapkan');
+    await speak();
     expect(find.text('Belum pas, dengarkan lalu ulangi'), findsOneWidget);
     expect(find.text('Terdengar: guten Morgen'), findsOneWidget);
 
     speech.next = ['das Haus'];
-    await tap('Ulangi');
+    await speak();
     expect(find.text('100%'), findsOneWidget);
     await tap('Lanjut');
     expect(find.text('1 kata diucapkan, rata-rata 100%.'), findsOneWidget);
@@ -581,16 +596,21 @@ void main() {
 
     // Belum jelas: tidak lanjut sendiri.
     speech.next = ['guten Morgen'];
-    await tester.tap(find.text('Bicara'));
+    await holdMic(tester);
     await settle(tester);
     expect(find.text('Lanjut'), findsOneWidget);
     expect(find.text('Mit Milch?'), findsNothing);
 
-    // Sudah jelas: A menjawab, lalu mikrofon menyala sendiri untuk giliran
-    // terakhir.
-    speech.next = ['einen Kaffee bitte', 'nein danke'];
-    await tester.tap(find.text('Ulangi'));
-    for (var i = 0; i < 6; i++) {
+    // Sudah jelas: A langsung menjawab, lalu giliran terakhir.
+    speech.next = ['einen Kaffee bitte'];
+    await holdMic(tester);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.text('Mit Milch?'), findsOneWidget);
+    speech.next = ['nein danke'];
+    await holdMic(tester);
+    for (var i = 0; i < 3; i++) {
       await settle(tester);
     }
     expect(find.text('Obrolan selesai'), findsOneWidget);
@@ -600,6 +620,70 @@ void main() {
     expect(tester.takeException(), isNull);
     await shutdown(tester, db, c);
   }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Mikrofon: tahan untuk bicara, lepas untuk selesai', (
+    tester,
+  ) async {
+    final speech = _HeldSpeech();
+    final turn = SpeechTurn(speech, _FakeTts());
+    List<String>? heard;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [settingsProvider.overrideWith(_FakeSettings.new)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: HoldMic(
+              turn: turn,
+              onStart: () async =>
+                  heard = await turn.start(Language.of('de')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final mic = find.byIcon(Icons.mic_rounded);
+    final finger = await tester.startGesture(tester.getCenter(mic));
+    await tester.pump();
+    expect(find.text('Silakan bicara'), findsOneWidget);
+    // Tidak ada suara masuk: diberi tahu.
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining('Belum terdengar'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      speech.level!(0.8);
+    }
+    await tester.pump();
+    expect(find.textContaining('Suaramu terdengar'), findsOneWidget);
+    expect(turn.levels.value.last, 0.8);
+    expect(heard, isNull);
+    await finger.up();
+    await tester.pump();
+    await tester.pump();
+    expect(heard, ['das Haus']);
+    expect(turn.active, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    turn.dispose();
+  });
+
+  testWidgets('Sinkronisasi: scan QR jadi cara utama, tautan cadangan', (
+    tester,
+  ) async {
+    appRouter.go('/beranda');
+    final (db, c) = await boot(tester);
+    await settle(tester);
+    appRouter.push('/sinkron');
+    await settle(tester);
+    expect(find.text('Scan QR'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Pakai tautan'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'https://contoh.com');
+    await tester.tap(find.text('Sambungkan'));
+    await settle(tester);
+    expect(find.textContaining('Tautannya tidak lengkap'), findsOneWidget);
+    appRouter.pop();
+    await settle(tester);
+    await shutdown(tester, db, c);
+  });
 
   testWidgets('Tombol suara: ketuk normal, tahan pelan', (tester) async {
     final tts = _FakeTts();
@@ -641,6 +725,9 @@ class _FakeTts extends TtsService {
     calls.add((text, slow));
     return true;
   }
+
+  @override
+  Future<void> stop() async {}
 }
 
 class _FakeSpeech extends SpeechService {
@@ -650,8 +737,9 @@ class _FakeSpeech extends SpeechService {
   @override
   Future<List<String>> listen(
     Language lang, {
-    bool sentence = false,
     void Function(String text)? onPartial,
+    VoidCallback? onReady,
+    ValueChanged<double>? onLevel,
   }) async {
     if (next is SpeechException) throw next;
     return next as List<String>;
@@ -662,6 +750,27 @@ class _FakeSpeech extends SpeechService {
 
   @override
   Future<void> cancel() async {}
+}
+
+/// Mendengarkan terus sampai tombolnya dilepas.
+class _HeldSpeech extends _FakeSpeech {
+  ValueChanged<double>? level;
+  final _done = Completer<List<String>>();
+
+  @override
+  Future<List<String>> listen(
+    Language lang, {
+    void Function(String text)? onPartial,
+    VoidCallback? onReady,
+    ValueChanged<double>? onLevel,
+  }) {
+    level = onLevel;
+    onReady?.call();
+    return _done.future;
+  }
+
+  @override
+  Future<void> stop() async => _done.complete(['das Haus']);
 }
 
 /// Tes tidak punya pemutar audio; suara efek diabaikan.

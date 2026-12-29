@@ -28,9 +28,9 @@ class Dimens {
 
 class Motion {
   static const page = Duration(milliseconds: 220);
-  static const appear = Duration(milliseconds: 200);
+  static const appear = Duration(milliseconds: 140);
   static const press = Duration(milliseconds: 110);
-  static const flip = Duration(milliseconds: 350);
+  static const flip = Duration(milliseconds: 240);
 
   /// Hormati pengaturan kurangi animasi di HP.
   static Duration of(BuildContext context, Duration d) =>
@@ -327,12 +327,42 @@ class AppTheme {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: _LightSlide(),
+          TargetPlatform.windows: _LightSlide(),
+          TargetPlatform.macOS: _LightSlide(),
+          TargetPlatform.linux: _LightSlide(),
+          // Geser dari tepi untuk kembali tetap jalan di iPhone.
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),
     );
   }
+}
+
+/// Pindah halaman yang ringan: halaman baru bergeser dari samping, halaman
+/// lama diam. Hanya posisi yang berubah, tanpa pudar dan bayangan.
+class _LightSlide extends PageTransitionsBuilder {
+  const _LightSlide();
+
+  static final _tween = Tween(begin: const Offset(1, 0), end: Offset.zero)
+      .chain(CurveTween(curve: Curves.easeOutCubic));
+
+  @override
+  Duration get transitionDuration => Motion.page;
+
+  @override
+  Duration get reverseTransitionDuration => Motion.page;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : SlideTransition(position: animation.drive(_tween), child: child);
 }
 
 /// Gulir memantul seperti iOS, tanpa cahaya di tepi.

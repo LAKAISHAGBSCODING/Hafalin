@@ -53,7 +53,8 @@ bool canSpeak(Language language) =>
 String speechMessage(SpeechProblem problem, Language language) =>
     switch (problem) {
       SpeechProblem.nothing =>
-        'Belum terdengar. Ketuk mikrofon, lalu ucapkan dengan jelas.',
+        'Belum terdengar. Tahan mikrofon dan ucapkan dengan jelas.',
+      SpeechProblem.tooShort => 'Tahan mikrofonnya selama kamu bicara.',
       SpeechProblem.permission =>
         'Mikrofon belum diizinkan. Izinkan lewat setelan '
             '${kIsWeb ? 'browser' : 'aplikasi'}.',

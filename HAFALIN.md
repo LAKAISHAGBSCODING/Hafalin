@@ -1,6 +1,6 @@
 # HAFALIN: Blueprint dan Instruksi Kerja
 
-Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.6.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.7.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
 
 ## 1. Ringkasan
 
@@ -135,7 +135,7 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 - **Grammar:** daftar materi per kategori yang bisa dicari dan disaring per level. Halaman materi berisi penjelasan, contoh kalimat dengan arti dan tombol suara, serta tautan ke materi berikutnya dan sebelumnya. Materi dan soal bisa ditulis sendiri, diubah, dihapus, atau ditambah dari file.
 - **Percakapan:** daftar dengan pencarian, level, dan kategori yang sama. Satu percakapan tampil sebagai gelembung obrolan, bisa diputar dari awal sampai akhir (layar tetap menyala, berhenti kalau aplikasi ditinggal), dan artinya bisa disembunyikan lalu dibuka satu per satu.
 - **Ucapkan contoh** (grammar): contoh kalimat dibaca keras-keras dan dinilai seperti Ucapkan di bagian F.
-- **Ngobrol** (percakapan): pilih peran, aplikasi membacakan pembicara lain, dan pengguna mengucapkan bagiannya. Mikrofon pertama kali dinyalakan dengan ketukan, giliran berikutnya otomatis (di web selalu diketuk). Nilai mulai 70% langsung lanjut, di bawahnya boleh diulang atau dilewati. Kalimat pengguna bisa disembunyikan supaya diucapkan dari ingatan; ketuk untuk melihatnya. Tidak ada skor atau rekaman yang disimpan.
+- **Ngobrol** (percakapan): pilih peran, aplikasi membacakan pembicara lain, dan pengguna mengucapkan bagiannya. Mikrofon ditahan selama bicara, sama seperti Ucapkan. Nilai mulai 70% langsung lanjut, di bawahnya boleh diulang atau dilewati. Kalimat pengguna bisa disembunyikan supaya diucapkan dari ingatan; ketuk untuk melihatnya. Tidak ada skor atau rekaman yang disimpan.
 - **Latihan grammar dan percakapan:** soal pilihan, per judul atau campuran (paling banyak 10) dari yang sedang tampil. Soal percakapan dibuat otomatis dari kalimatnya: isi bagian kosong (kata yang ditebalkan didahulukan), pilih balasan, dan pilih arti. Alasan atau kalimat lengkapnya tampil setelah menjawab. Yang salah diulang sekali di akhir. Hasilnya tidak disimpan, tidak masuk statistik, dan status kata tidak berubah.
 
 ### F. Latihan
@@ -150,7 +150,7 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 | **Susun Kalimat** | Urutkan kata dari contoh kalimat (3 sampai 14 kata), paling banyak 15 kalimat. Tidak untuk bahasa tanpa spasi |
 | **Dengarkan Otomatis** | Kata, arti, contoh kalimat, dan artinya dibacakan berurutan. Layar tetap menyala, suara berhenti kalau aplikasi ditinggal |
 | **Dengar dan Ketik** | Suara diputar, ketik kata asingnya. Ada putar ulang dan putar pelan |
-| **Ucapkan** | Ucapkan katanya, lalu dinilai 0 sampai 100% per kata: hijau mulai 90, kuning mulai 70, sisanya merah. Yang dinilai adalah seberapa jelas pengenal suara perangkat mengenalinya, bukan bunyi huruf satu per satu. Paling banyak 15 kata, boleh diulang, tidak menyimpan rekaman maupun skor. Tidak ada di aplikasi Windows |
+| **Ucapkan** | Ucapkan katanya, lalu dinilai 0 sampai 100% per kata: hijau mulai 90, kuning mulai 70, sisanya merah. Yang dinilai adalah seberapa jelas pengenal suara perangkat mengenalinya, bukan bunyi huruf satu per satu. Mikrofon ditahan selama bicara dan dilepas kalau selesai, dengan gelombang suara dan keterangan apakah suaranya masuk. Paling banyak 15 kata, boleh diulang, tidak menyimpan rekaman maupun skor. Tidak ada di aplikasi Windows |
 | **Kata Berbintang** | Kata yang ditandai pengguna dari kartu, Layar Hafalan, atau daftar kata |
 | **Kata Bandel** | Kata yang sering salah, dengan mode Ketik (syarat di bagian 7) |
 | **Sering Tertukar** | Dua kata yang tertukar 2 kali tampil berdampingan. Hilang setelah keduanya dijawab benar 2 kali. Kilat tidak ikut dicatat |
@@ -358,6 +358,7 @@ Periksa dengan urutan ini:
 ## 16. Sinkronisasi
 
 - **Sambungan:** satu tautan berisi alamat server dan kunci rahasia (`https://alamat/#kunci`). Siapa pun yang punya tautan bisa membuka datanya. Mati dari awal; tanpa disambungkan tidak ada tabel tambahan dan tidak ada koneksi internet.
+- **Cara menyambungkan:** perangkat yang sudah tersambung menampilkan QR, perangkat baru men-scan-nya. Di Android lewat aplikasi, di iPhone lewat kamera (membuka versi web). Di laptop lewat `alat/hafalin-di-laptop.cmd`, yang membuat ikon di desktop. Tautan hanya cadangan. Pemindai QR versi web disimpan di `web/pemindai/` (zxing-wasm), tidak diambil dari situs lain; samakan versinya kalau `mobile_scanner` diperbarui.
 - **Kunci:** isi dikunci AES-256-GCM di perangkat sebelum dikirim. Server hanya menyimpan nama yang disamarkan dan isi terkunci. Kunci rahasia tidak pernah dikirim.
 - **Yang disinkronkan:** pembelajaran, kata beserta progresnya, grammar, percakapan, riwayat jawaban, riwayat status, dan rekor Kilat. Sesi yang belum selesai dan Pengaturan tetap per perangkat.
 - **Penggabungan:** isi kata dan progres kata dinilai terpisah, masing-masing memakai yang terbaru. Riwayat dijumlahkan. Rekor memakai yang tertinggi. Yang dihapus di satu perangkat hilang di semuanya. Kata yang sama di dua perangkat disatukan saat pertama tersambung.

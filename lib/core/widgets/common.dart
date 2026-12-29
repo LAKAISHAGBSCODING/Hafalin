@@ -717,7 +717,7 @@ class _PickerFieldState<T> extends State<PickerField<T>> {
   }
 }
 
-/// Muncul halus: memudar masuk sambil naik sedikit. Dipakai untuk pesan
+/// Muncul halus: memudar masuk sebentar. Dipakai untuk pesan
 /// hasil jawaban dan elemen yang baru tampil.
 class Appear extends StatelessWidget {
   const Appear({super.key, required this.child});
@@ -731,13 +731,7 @@ class Appear extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: d,
       curve: Curves.easeOutCubic,
-      builder: (_, v, child) => Opacity(
-        opacity: v,
-        child: Transform.translate(
-          offset: Offset(0, (1 - v) * 8),
-          child: child,
-        ),
-      ),
+      builder: (_, v, child) => Opacity(opacity: v, child: child),
       child: child,
     );
   }

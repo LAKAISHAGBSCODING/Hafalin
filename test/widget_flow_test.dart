@@ -666,6 +666,50 @@ void main() {
     turn.dispose();
   });
 
+  testWidgets('Mirip tapi Beda: dibandingkan, dilatih, dan ada di detail', (
+    tester,
+  ) async {
+    late int id;
+    appRouter.go('/beranda');
+    final (db, c) = await boot(
+      tester,
+      seed: (c) async {
+        id = await c
+            .read(courseRepoProvider)
+            .create(name: 'Jerman', language: 'de', now: DateTime.now());
+        await c.read(wordRepoProvider).addAll(id, const [
+          WordDraft(indonesian: 'pilihan', foreign: 'die Wahl'),
+          WordDraft(indonesian: 'paus', foreign: 'der Wal'),
+          WordDraft(indonesian: 'datang', foreign: 'kommen'),
+          WordDraft(indonesian: 'mendapat', foreign: 'bekommen'),
+        ]);
+      },
+    );
+    await settle(tester);
+    appRouter.go('/mirip/$id');
+    await settle(tester);
+    expect(find.text('Bunyinya sama'), findsOneWidget);
+    expect(find.text('Dari kata kommen'), findsNothing);
+
+    await tester.tap(find.text('der Wal'));
+    await settle(tester);
+    expect(find.text('Jangan tertukar dengan'), findsOneWidget);
+    expect(find.text('die Wahl (pilihan)'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await settle(tester);
+
+    await tester.tap(find.text('Awalan'));
+    await settle(tester);
+    expect(find.text('Dari kata kommen'), findsOneWidget);
+    await tester.tap(find.text('Latih kata-kata ini'));
+    await settle(tester);
+    expect(find.text('Mana bahasa Jermannya?'), findsOneWidget);
+    await tester.tap(find.text('bekommen'));
+    await settle(tester);
+    expect(find.text('Lanjut'), findsOneWidget);
+    await shutdown(tester, db, c);
+  });
+
   testWidgets('Sinkronisasi: scan QR jadi cara utama, tautan cadangan', (
     tester,
   ) async {

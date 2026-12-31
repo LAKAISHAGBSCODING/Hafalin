@@ -28,6 +28,7 @@ import '../features/session/session_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/setup/hafalin_setup_page.dart';
 import '../features/setup/review_setup_page.dart';
+import '../features/similar/similar_page.dart';
 import '../features/stats/stats_page.dart';
 import '../features/stages/stage_page.dart';
 import '../features/sync/sync_page.dart';
@@ -235,6 +236,11 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootKey,
       path: '/tertukar/:id',
       builder: (_, s) => WidePage(child: ConfusionPage(courseId: _id(s, 'id'))),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootKey,
+      path: '/mirip/:id',
+      builder: (_, s) => WidePage(child: SimilarPage(courseId: _id(s, 'id'))),
     ),
     GoRoute(
       parentNavigatorKey: _rootKey,

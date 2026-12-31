@@ -8,6 +8,8 @@ import '../../core/widgets/common.dart';
 import '../../data/database.dart';
 import '../../data/repositories.dart' show WordX;
 import '../../domain/language.dart';
+import '../../domain/similar_words.dart';
+import '../../domain/word_view.dart';
 import '../course/course_providers.dart';
 import '../course/word_form.dart';
 import '../session/word_info.dart';
@@ -15,6 +17,19 @@ import '../session/word_info.dart';
 final _wordProvider = StreamProvider.autoDispose.family<Word?, int>(
   (ref, id) => ref.watch(wordRepoProvider).watch(id),
 );
+
+/// Kata lain di pembelajaran yang sama yang mudah tertukar dengan kata ini.
+final _similarProvider = FutureProvider.autoDispose
+    .family<List<WordData>, int>((ref, id) async {
+      final word = await ref.watch(_wordProvider(id).future);
+      if (word == null) return const [];
+      final course = await ref.watch(courseProvider(word.courseId).future);
+      final words = await ref.watch(courseWordsProvider(word.courseId).future);
+      if (course == null) return const [];
+      return SimilarWords(
+        german: Language.of(course.language).isGerman,
+      ).of(word.data, [for (final w in words) w.data]);
+    });
 
 /// Lembar detail satu kata: status, semua isinya, bintang, suara, dan ubah.
 Future<void> showWordSheet(BuildContext context, int wordId) =>
@@ -42,6 +57,7 @@ class _WordSheet extends ConsumerWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final lang = Language.of(course.language);
+    final similar = ref.watch(_similarProvider(wordId)).value ?? const [];
     final status = word.memorized ? c.success : c.textSecondary;
     return SafeArea(
       child: SingleChildScrollView(
@@ -87,6 +103,13 @@ class _WordSheet extends ConsumerWidget {
             ),
             const SizedBox(height: Dimens.s3),
             WordInfoPanel(word: word.data, language: lang),
+            if (similar.isNotEmpty) ...[
+              Divider(height: 1, color: c.border),
+              const SizedBox(height: Dimens.s2),
+              Text('Jangan tertukar dengan', style: t.bodySmall),
+              for (final w in similar.take(4))
+                Text('${w.foreign} (${w.indonesian})', style: t.bodyLarge),
+            ],
             const SizedBox(height: Dimens.s3),
             if (word.mnemonic.isEmpty) ...[
               OutlinedButton.icon(

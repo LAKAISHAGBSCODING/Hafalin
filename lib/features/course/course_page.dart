@@ -561,6 +561,13 @@ class _PracticeListState extends ConsumerState<_PracticeList> {
                     ),
             ),
             ListGroupRow(
+              icon: Icons.compare_rounded,
+              color: HafalinColors.tileIndigo,
+              title: 'Mirip tapi Beda',
+              subtitle: 'Bandingkan kata yang mudah tertukar',
+              onTap: () => context.push('/mirip/$id'),
+            ),
+            ListGroupRow(
               icon: Icons.compare_arrows_rounded,
               color: HafalinColors.tileTeal,
               title: 'Sering Tertukar',

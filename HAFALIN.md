@@ -1,6 +1,6 @@
 # HAFALIN: Blueprint dan Instruksi Kerja
 
-Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.7.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
+Dokumen ini adalah acuan utama untuk AI di VS Code, dan hanya berisi aturan yang berlaku sekarang (versi 1.8.0). Riwayat perubahan ada di git. Kalau aturan berubah, ubah langsung di bagiannya, jangan menambah catatan perubahan di akhir. Kalau ada hal yang belum diatur di sini, tanya dulu, jangan menebak.
 
 ## 1. Ringkasan
 
@@ -153,6 +153,7 @@ Kelola Kata (cari, tambah, ubah, hapus) ada di ikon kanan atas.
 | **Ucapkan** | Ucapkan katanya, lalu dinilai 0 sampai 100% per kata: hijau mulai 90, kuning mulai 70, sisanya merah. Yang dinilai adalah seberapa jelas pengenal suara perangkat mengenalinya, bukan bunyi huruf satu per satu. Mikrofon ditahan selama bicara dan dilepas kalau selesai, dengan gelombang suara dan keterangan apakah suaranya masuk. Paling banyak 15 kata, boleh diulang, tidak menyimpan rekaman maupun skor. Tidak ada di aplikasi Windows |
 | **Kata Berbintang** | Kata yang ditandai pengguna dari kartu, Layar Hafalan, atau daftar kata |
 | **Kata Bandel** | Kata yang sering salah, dengan mode Ketik (syarat di bagian 7) |
+| **Mirip tapi Beda** | Kata yang mudah tertukar, dicari sendiri dari kata yang sudah ada dan tidak disimpan: **Bunyi** (bunyi atau tulisan hampir sama), **Awalan** (kata kerja Jerman dari akar yang sama), dan **Arti** (arti Indonesianya sama). Latihannya memilih kata yang tepat di antara yang mirip, paling banyak 10 soal, tidak dicatat, dan tidak mengubah status. Kelompok Arti hanya untuk dibandingkan. Detail kata juga menampilkan sampai 4 kata yang mirip |
 | **Sering Tertukar** | Dua kata yang tertukar 2 kali tampil berdampingan. Hilang setelah keduanya dijawab benar 2 kali. Kilat tidak ikut dicatat |
 
 - Pilihan jumlah terakhir diingat. Rekomendasi tidak mengubah pilihan yang diingat.

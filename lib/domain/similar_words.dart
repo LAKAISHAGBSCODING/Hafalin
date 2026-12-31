@@ -200,6 +200,8 @@ class SimilarWords {
   static const _near = {
     'aä', 'oö', 'uü', 'eä', 'ae', 'eö', 'iü', 'mn', 'bp', 'dt', 'gk', //
     'sz', 'fw',
+    // ei dan ie: Leid dan Lied.
+    '1i',
   };
 
   static double _swap(String a, String b) => a == b
@@ -209,6 +211,7 @@ class SimilarWords {
       : 1;
 
   static double _edits(String a, String b) {
+    var before = const <double>[];
     var prev = [for (var j = 0; j <= b.length; j++) j.toDouble()];
     for (var i = 1; i <= a.length; i++) {
       final row = [i.toDouble()];
@@ -221,9 +224,13 @@ class SimilarWords {
             prev[j] + drop,
             row[j - 1] + add,
             prev[j - 1] + _swap(a[i - 1], b[j - 1]),
+            // Dua huruf bertukar tempat: quite dan quiet.
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+              before[j - 2] + 1,
           ].reduce(min),
         );
       }
+      before = prev;
       prev = row;
     }
     return prev.last;

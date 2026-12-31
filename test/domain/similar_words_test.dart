@@ -53,6 +53,8 @@ void main() {
       w('schon', 'sudah'),
       w('schön', 'indah'),
       w('das Brot', 'roti'),
+      w('das Leid', 'penderitaan'),
+      w('das Lied', 'lagu'),
     ]);
     expect(groups.every((g) => g.kind == SimilarKind.sound), isTrue);
     expect(
@@ -62,6 +64,7 @@ void main() {
         'das Meer|mehr': 'Bunyinya sama',
         'die Kirche|die Kirsche': 'Bunyinya mirip',
         'schon|schön': 'Bunyinya mirip',
+        'das Leid|das Lied': 'Bunyinya mirip',
       },
     );
   });
@@ -119,8 +122,11 @@ void main() {
       w('水', 'air'),
       w('木', 'pohon'),
     ]);
-    expect([for (final g in groups) foreign(g).join('|')], ['desert|dessert']);
-    expect(groups.single.title, 'Tulisannya mirip');
+    expect(
+      {for (final g in groups) foreign(g).join('|')},
+      {'desert|dessert', 'quite|quiet'},
+    );
+    expect(groups.first.title, 'Tulisannya mirip');
   });
 
   test('Kata yang mirip untuk detail kata', () {
